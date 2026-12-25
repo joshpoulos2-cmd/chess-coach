@@ -3,12 +3,15 @@ import { go, store, useStore } from '../app';
 import { newGames } from '../core/autoImport';
 import { makeBackup, shareBackup } from '../core/backup';
 import { buildPlan, nextStep, planStale, stepRoute, topUpPlan } from '../core/daily';
+import { ratingOf, uncertainty } from '../core/rating';
 import { roadmap } from '../core/roadmap';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
 import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
+import { ResetCard } from '../ui/ResetCard';
+import { Sure } from '../ui/Sure';
 import { WeeklyReport } from '../ui/WeeklyReport';
 
 const WEEK = 7 * 86_400_000;
@@ -31,6 +34,7 @@ export function Today() {
   const started = steps.some((x) => x.done > 0);
   const days = streak(p.days);
   const map = roadmap(s.data);
+  const playSure = uncertainty(ratingOf(p, 'none'));
   const incoming = newGames(s.data.games);
   // After a finished plan, once a week. Otherwise only when it has been a long time.
   const weekly = !next && steps.length > 0 && Date.now() - p.lastBackup > WEEK;
@@ -41,6 +45,7 @@ export function Today() {
 
   return (
     <Page title="Today" class="today" right={<Button variant="ghost" icon="flame" label={`${days} day streak`} onClick={() => go('/you')}>{String(days)}</Button>}>
+      <ResetCard />
       <button type="button" class="road-card" onClick={() => go('/roadmap')}>
         <span class="road-head">
           <b>Stage {map.current.n} of {map.stages.length}: {map.current.name}</b>
@@ -85,8 +90,8 @@ export function Today() {
       <WeeklyReport />
 
       <div class="stat-line">
-        <span>Puzzle <b>{p.elo.puzzle}</b></span>
-        <span>Play <b>{p.elo.play}</b></span>
+        <span>Puzzle <b>{p.elo.puzzle}</b><Sure p={p} /></span>
+        <span>Play <b>{p.elo.play}</b>{playSure && <small class="sure"> ± {playSure}</small>}</span>
         <span>To review <b>{due}</b></span>
       </div>
 

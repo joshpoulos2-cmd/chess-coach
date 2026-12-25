@@ -40,3 +40,5 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+.sure { font-size: 13px; font-weight: 500; color: var(--muted); }
+.stat-line span { white-space: nowrap; }

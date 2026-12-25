@@ -39,6 +39,12 @@ function validate(d: unknown): string | null {
   if (p.tc !== undefined && !every(p.tc, (x) => num(x.elo) && num(x.n))) return 'clock ratings';
   if (p.accounts !== undefined && !every(p.accounts, (x) => str(x.name) && typeof x.check === 'boolean' && num(x.last) && num(x.seen))) return 'saved accounts';
   if (p.external !== undefined && !every(p.external, (x) => num(x.elo) && num(x.t))) return 'outside ratings';
+  if ([p.puzzleRd, p.rd].some((v) => v !== undefined && !(num(v) && (v as number) > 0))
+    || [p.puzzleAt, p.ratedAt].some((v) => v !== undefined && !num(v))) return 'rating certainty';
+  if (p.offerReset !== undefined && typeof p.offerReset !== 'boolean') return 'rating offer';
+  if (p.resets !== undefined && !(Array.isArray(p.resets) && p.resets.every((r) => isObj(r) && num(r.t) && num(r.to) && num(r.puzzle)
+    && num(r.play) && every(r.themes, (t) => num(t.elo) && num(t.n)) && (r.tc === undefined || every(r.tc, (x) => num(x.elo) && num(x.n))))))
+    return 'earlier ratings';
   if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
   if (p.best !== undefined && !(isObj(p.best) && Object.values(p.best).every(num))) return 'best scores';
   if (p.units !== undefined && !every(p.units, (x) => num(x.c) && num(x.t))) return 'opening path';

@@ -1,3 +1,4 @@
+import { Sure } from './Sure';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
@@ -60,7 +61,7 @@ export function ScoreCard({ delta = 0, ms }: { delta?: number; ms?: number }) {
   return (
     <div class="score">
       <div class="score-row">
-        <b>{p.elo.puzzle}</b>
+        <b>{p.elo.puzzle}</b><Sure p={p} />
         {delta !== 0 && <em class={delta > 0 ? 'up' : 'down'}>{delta > 0 ? '+' : ''}{delta}</em>}
         <span class="run" aria-label={`${p.pathRun ?? 0} clean solves in a row`}><Icon name="flame" size={16} />{p.pathRun ?? 0}</span>
         {ms !== undefined && <span class="time"><Icon name="clock" size={14} />{clockText(ms)}</span>}

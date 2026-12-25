@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { back, go, store } from '../app';
+import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
-import { category, controlLabel } from '../core/clock';
+import { category, controlLabel, formatClock } from '../core/clock';
 import { loadEco, openingName } from '../core/eco';
 import { colorAt, FriendSession, gameId, myColor, other, PHRASES, type End, type SessionData } from '../core/friend';
 import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
 import { openLink, type Link, type Problem } from '../core/friendLink';
 import { clearFriend, readFriend, writeFriend } from '../core/friendStore';
-import { play } from '../core/sound';
+import { moveSound, play } from '../core/sound';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
-import { BoardScreen, Button, Feedback, Page, Sheet } from '../ui/common';
-import { MoveStrip } from '../ui/MoveStrip';
-import { captures, PlayerRow } from '../ui/PlayerRow';
+import { Button, Feedback, Page, Sheet } from '../ui/common';
+import { BarButton, Bubble, GameBar, GameFrame, Status, Strip, useOpening } from '../ui/GameFrame';
+import { GameOptions } from '../ui/GameOptions';
+import { GameOver } from '../ui/GameOver';
+import { captures } from '../ui/PlayerRow';
+import { dropReview } from '../ui/reviewJob';
 import '../styles/friend.css';
 
 const PROBLEMS: Record<Exclude<Problem, null>, [string, string]> = {
@@ -28,18 +31,15 @@ const REFUSED: Record<NonNullable<SessionData['refused']>, [string, string]> = {
   'old-them': ['Your friend needs to update the app', 'Ask them to close Chess Coach, open it again and take the update.'],
 };
 
-function endText(end: End, me: Color, name: string): { title: string; text: string; tone: 'good' | 'bad' | 'info' } {
+/** How the game ended, as it reads under "You won". */
+function howItEnded(end: End, me: Color, name: string): string {
   const won = end.result === (me === 'white' ? '1-0' : '0-1');
-  const drawn = end.result === '1/2-1/2';
-  const loser = won ? name : 'You';
-  const text = {
-    mate: 'Checkmate.', stalemate: 'Stalemate.', repetition: 'Threefold repetition.', material: 'Not enough material to mate.',
-    fifty: 'Fifty move rule.', agreed: 'Draw agreed.', resign: `${loser} resigned.`,
-    flag: drawn ? 'Time ran out, but there is not enough material to mate.' : `${loser} ran out of time.`,
-    claim: won ? `${name} did not come back.` : 'You were away too long.', unfinished: 'Saved without a result.',
+  return {
+    mate: 'by checkmate', stalemate: 'by stalemate', repetition: 'by threefold repetition', material: 'not enough material to mate',
+    fifty: 'by the fifty move rule', agreed: 'by agreement', resign: 'by resignation',
+    flag: end.result === '1/2-1/2' ? 'time ran out, but there is not enough material to mate' : 'on time',
+    claim: won ? `${name} did not come back` : 'you were away too long', unfinished: 'saved without a result',
   }[end.reason];
-  if (end.result === '*') return { title: 'Game stopped', text, tone: 'info' };
-  return { title: drawn ? 'Draw' : won ? 'You won' : 'You lost', text, tone: drawn ? 'info' : won ? 'good' : 'bad' };
 }
 
 /** One session and its line, for as long as this screen is open. */
@@ -150,8 +150,11 @@ function Table({ session, problem, retry }: Props) {
   const up = session.up();
   const end = game.end;
   const [view, setView] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<'menu' | 'say' | 'resign' | null>(null);
+  const [sheet, setSheet] = useState<'options' | 'say' | 'resign' | null>(null);
   const [flipped, setFlipped] = useState(false);
+  const [card, setCard] = useState(true);
+  const { games, profile } = useStore().data;
+  const sound = profile.settings.sound;
   const at = view === null ? ply : Math.min(view, ply);
   const look = (n: number) => setView(n >= ply ? null : Math.max(0, n));
 
@@ -160,11 +163,16 @@ function Table({ session, problem, retry }: Props) {
   useEffect(() => {
     const was = heard.current;
     heard.current = { n: game.n, ply, ended: !!end };
-    if (was.n !== game.n) return setView(null);
-    if (ply > was.ply) play(chess.history({ verbose: true }).at(-1)?.captured ? 'capture' : 'move');
+    if (was.n !== game.n) { setCard(true); dropReview(); return setView(null); }
+    if (ply > was.ply) play(moveSound(sans[ply - 1]!));
     if (ply !== was.ply) setView(null);
-    if (end && !was.ended) play(end.result === (me === 'white' ? '1-0' : '0-1') ? 'success' : end.result === '*' ? 'move' : 'fail');
+    if (end && !was.ended) {
+      setSheet(null);
+      play(end.result === (me === 'white' ? '1-0' : '0-1') ? 'success' : end.result === '*' || end.result === '1/2-1/2' ? 'end' : 'fail');
+    }
   }, [game.n, ply, !!end]);
+  // The review carries on only if its own screen is what comes next.
+  useEffect(() => () => { if (!location.hash.startsWith('#/analysis/')) dropReview(); }, []);
 
   // Ten seconds left: one tick.
   const low = !!game.clock && !end && turn === me && session.left(me) <= 10_000 && game.clock.base > 10_000;
@@ -173,66 +181,87 @@ function Table({ session, problem, retry }: Props) {
   // The latest phrase from either side, for a few seconds.
   const theirSay = d.theirs.say;
   const mySay = d.mine.say;
-  const said = useRef({ theirs: theirSay?.k ?? 0, mine: mySay?.k ?? 0, text: '', until: 0 });
-  if (theirSay && theirSay.k !== said.current.theirs) Object.assign(said.current, { theirs: theirSay.k, text: `${name}: ${PHRASES[theirSay.i]}`, until: Date.now() + 6000 });
-  if (mySay && mySay.k !== said.current.mine) Object.assign(said.current, { mine: mySay.k, text: `You: ${PHRASES[mySay.i]}`, until: Date.now() + 4000 });
-  const phrase = Date.now() < said.current.until ? said.current.text : '';
+  const said = useRef({ theirs: theirSay?.k ?? 0, mine: mySay?.k ?? 0, text: '', own: false, until: 0 });
+  if (theirSay && theirSay.k !== said.current.theirs) Object.assign(said.current, { theirs: theirSay.k, text: PHRASES[theirSay.i], own: false, until: Date.now() + 6000 });
+  if (mySay && mySay.k !== said.current.mine) Object.assign(said.current, { mine: mySay.k, text: PHRASES[mySay.i], own: true, until: Date.now() + 4000 });
+  const phrase = Date.now() < said.current.until ? said.current : null;
 
   const claimable = session.claimable() && navigator.onLine;
   const offered = session.drawOffered() ? 'draw' : session.takebackOffered() ? 'takeback' : null;
   const answer = (yes: boolean) => (offered === 'draw' ? session.answerDraw(yes) : session.answerTakeback(yes));
+  const score = end ? headToHead(Object.values(games)).find((r) => r.name === name) : undefined;
+  const rematchNote = session.rematchOffered() ? `${name} wants a rematch.` : session.rematchPending() ? 'Rematch asked.' : '';
+  const openingHere = useOpening(fens.slice(0, at + 1));
+  const title = !end ? '' : end.result === '*' ? 'Game stopped' : end.result === '1/2-1/2' ? 'Draw'
+    : end.result === (me === 'white' ? '1-0' : '0-1') ? 'You won' : 'You lost';
 
-  let status;
-  if (end) {
-    const t = endText(end, me, name);
-    const score = headToHead(Object.values(store.data.games)).find((r) => r.name === name);
-    status = (
-      <Feedback tone={t.tone} title={phrase || t.title}>
-        {t.text} {session.rematchOffered() ? `${name} wants a rematch.` : session.rematchPending() ? 'Rematch asked.' : score ? `You and ${name}: ${scoreText(score)}.` : 'Unrated game.'}
-      </Feedback>
-    );
-  } else if (d.conflict) {
-    status = <Feedback tone="warn" title="The two phones disagree">Their copy of the game has different moves. Use theirs, or stop without a result.</Feedback>;
-  } else if (!up) {
-    const trouble = !navigator.onLine ? 'You are offline.' : problem === 'network' || problem === 'broker' ? `${PROBLEMS[problem][0]}.` : '';
-    status = (
-      <Feedback tone="warn" title={trouble ? 'Connection lost' : 'Waiting for your friend to come back'}>
-        {trouble} {game.clock ? 'Both clocks are stopped. ' : ''}{claimable ? 'They have been gone for five minutes.' : ''}
-      </Feedback>
-    );
-  } else if (offered) {
-    status = <Feedback title={offered === 'draw' ? `${name} offers a draw` : `${name} asks to take back`}>{offered === 'draw' ? '' : 'Their last move would be undone.'}</Feedback>;
-  } else {
-    status = (
-      <Feedback title={phrase || (turn === me ? (chess.inCheck() ? 'You are in check' : 'Your move') : `${name} to move`)}>
-        {session.drawPending() ? 'Draw offered.' : session.takebackPending() ? 'Takeback asked.'
-          : ply < 2 && game.clock ? 'Clocks start after both first moves.' : ''}
-      </Feedback>
-    );
-  }
+  const bubble = phrase && (phrase.own ? <Status title={`You: ${phrase.text}`} /> : <Bubble who={name}>{phrase.text}</Bubble>);
+  const showResult = <Button onClick={() => setCard(true)}>Result</Button>;
+  const message = () => {
+    if (end) {
+      return bubble || <Bubble who={name} title={`${title} ${howItEnded(end, me, name)}`} action={showResult}>
+        {rematchNote || (score ? `You and ${name}: ${scoreText(score)}.` : 'Unrated game.')}
+      </Bubble>;
+    }
+    if (d.conflict) return <Status title="The two phones disagree" text="Use their copy of the moves, or stop without a result." />;
+    if (!up) {
+      const trouble = !navigator.onLine ? 'You are offline. ' : problem === 'network' || problem === 'broker' ? `${PROBLEMS[problem][0]}. ` : '';
+      return (
+        <div class="gf-offer plain">
+          <Status title={trouble ? 'Connection lost' : 'Waiting for your friend'}
+            text={`${trouble}${claimable ? 'They have been gone for five minutes.' : game.clock ? 'Both clocks are stopped.' : 'Waiting for them to come back.'}`} />
+          {!claimable && problem && <Button onClick={retry}>Try again</Button>}
+        </div>
+      );
+    }
+    if (offered) {
+      return (
+        <div class="gf-offer" role="alert">
+          <p>{offered === 'draw' ? `${name} offers a draw` : `${name} asks to take back`}</p>
+          <Button onClick={() => answer(false)}>Decline</Button>
+          <Button variant="primary" onClick={() => answer(true)}>Accept</Button>
+        </div>
+      );
+    }
+    return <>
+      {bubble}
+      <Status title={turn === me ? (chess.inCheck() ? 'You are in check' : 'Your move') : `${name} to move`}
+        text={session.drawPending() ? 'Draw offered.' : session.takebackPending() ? 'Takeback asked.'
+          : ply < 2 && game.clock ? 'Clocks start after both first moves.' : bubble ? '' : openingHere} />
+    </>;
+  };
 
-  const done = () => { if (d.seen) clearFriend(); go('/play', true); };
-  const actions = end ? <>
-    <Button onClick={() => go(`/analysis/${gameId(d)}`)} disabled={!ply}>Review</Button>
-    <Button onClick={() => session.rematch()} disabled={!up || session.rematchPending()}>{session.rematchOffered() ? 'Accept' : 'Rematch'}</Button>
-    <Button icon="chat" label="Say something" onClick={() => setSheet('say')} disabled={!up} />
-    <Button variant="primary" onClick={done}>Done</Button>
+  const done = () => { dropReview(); if (d.seen) clearFriend(); go('/play', true); };
+  const rematch = () => session.rematch();
+  const rematchOff = !up || session.rematchPending();
+  const review = () => go(`/analysis/${gameId(d)}`);
+
+  const options = <BarButton icon="menu" label="Options" onClick={() => setSheet('options')} />;
+  const chat = <BarButton icon="chat" label="Chat" disabled={!up} onClick={() => setSheet('say')} />;
+  const steps = <>
+    <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
+    <BarButton icon="next" label="Forward" name="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
+  </>;
+  const bar = end ? <>
+    <BarButton icon="search" label="Review" accent disabled={!ply} onClick={review} />
+    <BarButton icon="refresh" label={session.rematchOffered() ? 'Accept' : 'Rematch'} disabled={rematchOff} onClick={rematch} />
+    {chat}
+    {steps}
   </> : d.conflict ? <>
-    <Button onClick={() => session.saveUnfinished()}>Stop the game</Button>
-    <Button variant="primary" onClick={() => session.adopt()}>Use theirs</Button>
+    {options}
+    <BarButton icon="close" label="Stop game" onClick={() => session.saveUnfinished()} />
+    <BarButton icon="check" label="Use theirs" accent onClick={() => session.adopt()} />
   </> : !up && claimable ? <>
-    <Button onClick={() => session.saveUnfinished()}>Save unfinished</Button>
-    {ply >= 2 && <Button variant="primary" onClick={() => session.claim()}>Claim the win</Button>}
-  </> : offered ? <>
-    <Button onClick={() => answer(false)}>Decline</Button>
-    <Button variant="primary" onClick={() => answer(true)}>Accept</Button>
+    {options}
+    <BarButton icon="close" label="Save unfinished" onClick={() => session.saveUnfinished()} />
+    {ply >= 2 && <BarButton icon="flag" label="Claim the win" accent onClick={() => session.claim()} />}
+    {steps}
   </> : <>
-    <Button icon="chat" label="Say something" onClick={() => setSheet('say')} disabled={!up} />
-    <Button icon="back" label="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
-    <Button icon="next" label="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
-    {d.setup!.takebacks && <Button icon="undo" label="Ask to take back" disabled={!up || !session.canAskTakeback()} onClick={() => session.askTakeback()} />}
-    {!up && problem && <Button icon="refresh" label="Try again" onClick={retry} />}
-    <Button icon="menu" label="Game menu" onClick={() => setSheet('menu')} />
+    {options}
+    {chat}
+    {d.setup!.takebacks && <BarButton icon="undo" label="Takeback" name="Ask to take back"
+      disabled={!up || !session.canAskTakeback()} onClick={() => session.askTakeback()} />}
+    {steps}
   </>;
 
   const canMove = !end && up && !d.conflict && at === ply;
@@ -240,22 +269,39 @@ function Table({ session, problem, retry }: Props) {
   const top: Color = other(orientation);
   const material = captures(START_FEN, game.moves.slice(0, at));
   const kind = category(d.setup!.base ? { base: d.setup!.base, inc: d.setup!.inc } : null);
-  const rating = kind === 'blitz' || kind === 'bullet' ? `Blitz ${d.them!.blitz}` : `Rapid ${d.them!.rapid}`;
+  const fast = kind === 'blitz' || kind === 'bullet';
   const row = (side: Color) => (
-    <PlayerRow name={side === me ? 'You' : name} color={side} taken={material.taken[side]} lead={material.lead[side]}
+    <GameBar who={side === me ? 'you' : name} name={side === me ? 'You' : name} rating={side === me ? (fast ? d.me.blitz : d.me.rapid) : fast ? d.them!.blitz : d.them!.rapid}
+      color={side} taken={material.taken[side]} lead={material.lead[side]} online={side === me ? undefined : up}
       ms={game.clock ? session.left(side) : undefined} active={session.running() && turn === side} />
   );
   const last = at ? game.moves[at - 1]! : null;
+  const lead = captures(START_FEN, game.moves).lead[me];
   return (
     <>
-      <BoardScreen
-        title={name} sub={`${rating}. Unrated game`} onBack={() => back('/friend')}
-        above={row(top)}
+      <GameFrame
+        title={name} sub="Unrated game" onBack={() => back('/friend')}
+        right={<Button variant="ghost" icon={sound ? 'speaker' : 'mute'} label={sound ? 'Turn sound off' : 'Turn sound on'}
+          onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}
+        strip={<Strip startFen={START_FEN} sans={sans} at={at} onPick={look} opening={openingHere} />}
+        top={row(top)}
         board={<Board key={game.n} fen={fens[at]!} orientation={orientation} lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
           movable={canMove ? me : false} premove={at === ply} onMove={(u) => session.move(u)} />}
-        below={row(other(top))}
-        panel={<>{sans.length > 0 && <MoveStrip startFen={START_FEN} sans={sans} at={at} onPick={look} />}{status}</>}
-        actions={actions}
+        bottom={row(other(top))}
+        message={message()}
+        bar={bar}
+        over={end && card && (
+          <GameOver game={games[gameId(d)]} onClose={() => setCard(false)}
+            over={{
+              result: end.result, me, how: howItEnded(end, me, name), rating: null,
+              facts: [['Moves', String(Math.ceil(ply / 2))], ['Material', lead > 0 ? `+${lead}` : lead < 0 ? `${lead}` : 'Level'],
+                game.clock ? ['Time left', formatClock(session.left(me))] : ['Pieces taken', String(captures(START_FEN, game.moves).taken[me].length)]],
+              note: rematchNote || (score ? `You and ${name}: ${scoreText(score)}.` : undefined),
+            }}
+            me={{ who: 'you', name: 'You' }} them={{ who: name, name }}
+            onReview={review} onRematch={rematch} rematchOff={rematchOff}
+            rematch={session.rematchOffered() ? 'Accept rematch' : 'Rematch'} onNew={done} />
+        )}
       />
       {sheet === 'say' && (
         <Sheet title="Say something" onClose={() => setSheet(null)}>
@@ -264,12 +310,11 @@ function Table({ session, problem, retry }: Props) {
           </div>
         </Sheet>
       )}
-      {sheet === 'menu' && (
-        <Sheet title="Game" onClose={() => setSheet(null)}>
-          <Button onClick={() => { setFlipped(!flipped); setSheet(null); }}>Flip board</Button>
-          <Button disabled={!up || !session.canOfferDraw()} onClick={() => { session.offerDraw(); setSheet(null); }}>Offer draw</Button>
-          <Button variant="danger" onClick={() => setSheet('resign')}>Resign</Button>
-        </Sheet>
+      {sheet === 'options' && (
+        <GameOptions onClose={() => setSheet(null)} onFlip={() => setFlipped(!flipped)}
+          draw={end ? undefined : { off: !up || !session.canOfferDraw(), go: () => session.offerDraw() }}
+          end={end ? undefined : { label: 'Resign', go: () => setSheet('resign') }}
+          onNew={end ? done : undefined} />
       )}
       {sheet === 'resign' && !end && (
         <Sheet title="Resign this game?" onClose={() => setSheet(null)}>

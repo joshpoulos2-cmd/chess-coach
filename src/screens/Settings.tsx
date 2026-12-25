@@ -5,6 +5,7 @@ import { play, unlockAudio } from '../core/sound';
 import { canSpeak } from '../core/speech';
 import { setReadAloud } from '../ui/Speak';
 import { SOURCE_NAME } from '../core/autoImport';
+import { puzzleText } from '../core/rating';
 import { listSnapshots, snapshots } from '../core/snapshots';
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
@@ -131,7 +132,7 @@ export function Backup() {
           <List>
             {days.map((d) => (
               <Row key={d.day} title={new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-                sub={`Puzzle Elo ${d.data.profile.elo.puzzle}, ${d.data.log.length} results`}
+                sub={`Puzzle Elo ${puzzleText(d.data.profile)}, ${d.data.log.length} results`}
                 onClick={() => setPending({ data: d.data, summary: d.summary })} />
             ))}
           </List>

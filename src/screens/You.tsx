@@ -98,6 +98,7 @@ export function You() {
       </section>
 
       <List>
+        <Row title="Your ratings" sub="How sure they are, and set them yourself" lead={<Icon name="target" />} onClick={() => go('/ratings')} />
         <Row title="Insights" sub="What your games say to work on" lead={<Icon name="target" />} onClick={() => go('/insights')} />
       </List>
 

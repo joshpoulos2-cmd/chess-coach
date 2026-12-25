@@ -8,8 +8,8 @@ import { bumpPlan } from './daily';
 import { clockCategory, type Category } from './clock';
 import { EXAMPLE_IDS } from './examples';
 import { pointsFor } from './puzzlePath';
-import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
-import { applyResult } from './rating';
+import { applyThemes } from './elo';
+import { applyPuzzleResult, applyResult } from './rating';
 import { autoGrade, newCard, Rating, review, type Attempt } from './srs';
 import { dayKey } from './stats';
 import { replay, START_FEN } from './chess';
@@ -37,20 +37,20 @@ function addPuzzleCard(tx: Tx, puzzle: Puzzle) {
   if (!tx.data.cards[id]) tx.card(review(newCard(id, { kind: 'puzzle', puzzle }), Rating.Again));
 }
 
+/** A first try is right only with no wrong move, hint or solution. */
+export const firstTry = (r: { wrong: boolean; hint: boolean }) => !r.wrong && !r.hint;
+
 /** Called once per new puzzle, with the result of the first attempt. */
 export function recordPuzzle(
-  store: Store, puzzle: Puzzle, r: { ok: boolean; ms: number; mode: PuzzleMode; placementIndex?: number },
+  store: Store, puzzle: Puzzle, r: { ok: boolean; ms: number; mode: PuzzleMode },
 ) {
   return store.commit((tx) => {
     const p = tx.profile;
     const score = r.ok ? 1 : 0;
-    if (r.mode === 'train' || r.mode === 'theme') applyPuzzle(p, puzzle.themes, puzzle.rating, score);
-    if (r.mode === 'drill') applyThemes(p, puzzle.themes, puzzle.rating, score);
-    if (r.mode === 'placement') {
+    if (r.mode === 'train' || r.mode === 'theme' || r.mode === 'drill' || r.mode === 'placement')
       applyThemes(p, puzzle.themes, puzzle.rating, score);
-      p.elo.puzzle = updateElo(p.elo.puzzle, puzzle.rating, score, PLACEMENT_K[r.placementIndex ?? 0] ?? 40);
-      p.count.puzzle++;
-    }
+    // Only puzzles you were told nothing about move your puzzle rating.
+    if (r.mode === 'train' || r.mode === 'placement') applyPuzzleResult(p, puzzle.rating, score);
     logPuzzle(tx, puzzle, r.ok, r.ms, r.mode);
     if (!r.ok && PATH_MODES.has(r.mode)) p.pathRun = 0;
     if (!r.ok && r.mode !== 'placement') addPuzzleCard(tx, puzzle);

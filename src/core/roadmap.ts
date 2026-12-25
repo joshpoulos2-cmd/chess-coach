@@ -1,4 +1,5 @@
 import endgames, { type Endgame } from '#endgames';
+import { heldPuzzle } from './rating';
 import games, { type ModelGame } from '#games';
 import lessons, { type Lesson } from '#lessons';
 import openings, { type Opening } from '#openings';
@@ -70,10 +71,12 @@ const lessonGoal: Provider = ({ data, content, stage }) => {
 
 const eloGoal: Provider = ({ data, stage }) => {
   const elo = data.profile.elo.puzzle;
+  // Setting your ratings lower does not take a finished stage away.
+  const before = elo < stage.top && heldPuzzle(data.profile) >= stage.top;
   return goal({
-    kind: 'elo', title: `Reach ${stage.top} puzzle Elo`, detail: `You are at ${elo}`,
-    progress: clamp((elo - stage.floor) / (stage.top - stage.floor)), route: '/puzzles/train',
-    next: 'Solve new puzzles', reason: `${Math.max(0, stage.top - elo)} Elo to go. Only new puzzles move your rating.`,
+    kind: 'elo', title: `Reach ${stage.top} puzzle Elo`, detail: before ? 'Reached before you set your rating' : `You are at ${elo}`,
+    progress: before ? 1 : clamp((elo - stage.floor) / (stage.top - stage.floor)), route: '/puzzles/train',
+    next: 'Solve new puzzles', reason: `${Math.max(0, stage.top - elo)} Elo to go. Only new mixed puzzles move your rating.`,
   });
 };
 
@@ -84,7 +87,8 @@ const themeGoal: Provider = ({ data, stage }) => {
     const s = data.profile.themes[name];
     const n = s?.n ?? 0;
     const elo = s?.elo ?? data.profile.elo.puzzle;
-    const done = n >= THEME_TRIES && elo >= need;
+    const done = (n >= THEME_TRIES && elo >= need)
+      || !!data.profile.resets?.some((r) => (r.themes[name]?.n ?? 0) >= THEME_TRIES && r.themes[name]!.elo >= need);
     const progress = done ? 1 : (Math.min(1, n / THEME_TRIES) + (n ? clamp((elo - stage.floor) / 150) : 0)) / 2;
     return { name, n, elo, done, progress };
   });

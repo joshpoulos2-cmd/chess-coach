@@ -3,13 +3,13 @@ import { openingNote, pathOpenings } from '../core/path';
 import { Mistakes } from '../ui/Mistakes';
 import { back, go, store, useStore } from '../app';
 import { Chess } from 'chess.js';
-import { replay, tryMove } from '../core/chess';
-import { loadEco, openingName } from '../core/eco';
+import { replay, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
-import { newCard } from '../core/srs';
-import { acceptedMoves, analyseGame, biggestMistakes } from '../core/review';
+import { acceptedMoves } from '../core/review';
 import { CLASS_NAME, CLASS_ORDER, isError, isSlip, performance, phaseOf, PHASES } from '../core/classify';
-import type { Card, Color, Game, GameReview } from '../core/types';
+import { moveSound, play } from '../core/sound';
+import { gameStory } from '../core/story';
+import type { Color, Game, GameReview, MoveClass } from '../core/types';
 import { AidsSheet } from '../ui/AidsSheet';
 import { ClassIcon } from '../ui/badges';
 import { EvalBar } from '../ui/EvalBar';
@@ -17,34 +17,16 @@ import { Explorer } from '../ui/Explorer';
 import { analyseLink } from '../core/position';
 import { Overlay } from '../ui/Overlay';
 import { Story } from '../ui/Story';
-import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
 import { Board } from '../ui/Board';
-import { BoardScreen, Button, Feedback, Progress } from '../ui/common';
+import { Button, Feedback, Page, Progress } from '../ui/common';
 import { EvalGraph } from '../ui/EvalGraph';
+import { BarButton, Bubble, GameFrame, Portrait, useOpening } from '../ui/GameFrame';
+import { analyseOnly, dropReview, reviewJob, saveReview } from '../ui/reviewJob';
 import { Spoken } from '../ui/Speak';
 
 export async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal) {
-  const engine = getEngine();
-  const eco = await loadEco();
-  const review = await analyseGame(engine, game.startFen, game.moves, (k) => !!eco[k],
-    (done, total) => progress((done / total) * 0.92), signal);
-  const { fens } = replay(game.startFen, game.moves);
-  const cards: Card[] = [];
-  const worst = biggestMistakes(review, game.startFen, game.userColor);
-  for (const [n, i] of worst.entries()) {
-    const move = review.moves[i]!;
-    const accept = await acceptedMoves(engine, fens[i]!, signal);
-    if (!accept.length) continue;
-    const best = accept[0]!;
-    cards.push(newCard(`m:${game.id}:${i}`, { kind: 'mistake', fen: fens[i]!, accept, best, note: move.note, gameId: game.id }));
-    progress(0.92 + (0.08 * (n + 1)) / worst.length);
-  }
-  const opening = openingName(eco, fens);
-  await store.commit((tx) => {
-    tx.game({ ...(tx.data.games[game.id] ?? game), review, ...(opening ? { opening } : {}) });
-    for (const c of cards) if (!tx.data.cards[c.id]) tx.card(c);
-  });
+  await saveReview(game, await analyseOnly(game, progress, signal), progress, signal);
 }
 
 /** Counts of each grade, accuracy and an estimate by phase, for both players. */
@@ -63,7 +45,6 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
       <table class="counts">
         <thead><tr><th>{game.white} vs {game.black}</th><th>You</th><th>Them</th></tr></thead>
         <tbody>
-          <tr><th>Accuracy</th>{sides.map((s) => <td key={s}>{review.accuracy[s === 'w' ? 'white' : 'black']}%</td>)}</tr>
           {CLASS_ORDER.filter((c) => review.moves.some((m) => m.cls === c)).map((c) => (
             <tr key={c}>
               <th><span><ClassIcon cls={c} size={16} />{CLASS_NAME[c]}</span></th>
@@ -80,96 +61,185 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
   );
 }
 
+type Mode = 'summary' | 'key' | 'all';
+
+const toneOf = (c: MoveClass) => (isError(c) ? 'bad' : c === 'inaccuracy' ? 'warn' : 'good');
+
 function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const [practice, setPractice] = useState(false);
   const { fens, sans } = useMemo(() => replay(game.startFen, game.moves), [game.id]);
+  const [mode, setMode] = useState<Mode>('summary');
   const [at, setAt] = useState(0);
   const black = game.startFen.split(' ')[1] === 'b' ? 1 : 0;
   const [showBest, setShowBest] = useState(false);
   const [aidsOpen, setAidsOpen] = useState(false);
   const [explore, setExplore] = useState(false);
+  /** Trying a better move: what was played on the board, if anything, and whether it holds. */
+  const [retry, setRetry] = useState<{ n: number; uci?: string; ok?: boolean; checking?: boolean } | null>(null);
+  const attempt = useRef(new AbortController());
   const aids = useStore().data.profile.settings.studyAids;
   const list = useRef<HTMLDivElement>(null);
   const move = at > 0 ? review.moves[at - 1] : null;
-  const pick = (i: number) => { setAt(Math.max(0, Math.min(sans.length, i))); setShowBest(false); };
-  useEffect(() => { list.current?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }, [at]);
+  const me = game.userColor[0];
+  const mineAt = (ply: number) => ply > 0 && fens[ply - 1]!.split(' ')[1] === me;
+  const stopRetry = () => { attempt.current.abort(); setRetry(null); };
+  const pick = (i: number) => { stopRetry(); setAt(Math.max(0, Math.min(sans.length, i))); setShowBest(false); };
+  useEffect(() => () => attempt.current.abort(), []);
+  useEffect(() => {
+    const on = list.current?.querySelector<HTMLElement>('.on');
+    if (list.current) list.current.scrollLeft = on ? on.offsetLeft - list.current.clientWidth / 2 : 0;
+  }, [at, mode]);
+
+  // The walk: the moments that decided it, and every slip of yours.
+  const keys = useMemo(() => [...new Set([
+    ...gameStory(game, review, fens).moments.map((m) => m.ply),
+    ...review.moves.flatMap((m, i) => (isError(m.cls) && fens[i]!.split(' ')[1] === me ? [i + 1] : [])),
+  ])].sort((a, b) => a - b), [game.id, review]);
+  const nextKey = keys.find((k) => k > at);
 
   const better = move && move.uci !== move.best && move.best;
-  const viewingBest = showBest && better;
+  const trying = retry && move;
+  const viewingBest = !trying && showBest && better;
   const uci = at > 0 ? game.moves[at - 1]! : null;
-  const shown = viewingBest ? fens[at - 1]! : fens[at]!;
-  const live = useLive(viewingBest ? null : shown, aids);
+  const tried = trying && retry.ok ? replay(fens[at - 1]!, [retry.uci!]).fens[1] : undefined;
+  const shown = trying ? tried ?? fens[at - 1]! : viewingBest ? fens[at - 1]! : fens[at]!;
+  const live = useLive(viewingBest || trying || mode === 'summary' ? null : shown, aids);
+  // The walk shows the move and the better one, nothing else.
+  const extras = mode === 'all';
+  const opening = useOpening(fens);
   const acc = review.accuracy[game.userColor];
-  const count = review.moves.filter((m, i) => isError(m.cls) && fens[i]!.split(' ')[1] === game.userColor[0]).length;
+  const count = review.moves.filter((m, i) => isError(m.cls) && fens[i]!.split(' ')[1] === me).length;
 
   // Your slips worth a second look, in the order they happened.
-  const slips = review.moves.flatMap((m, i) => (isSlip(m.cls) && fens[i]!.split(' ')[1] === game.userColor[0] ? [i + 1] : []));
+  const slips = review.moves.flatMap((m, i) => (isSlip(m.cls) && fens[i]!.split(' ')[1] === me ? [i + 1] : []));
   const nextSlip = slips.find((i) => i > at) ?? slips[0];
-  const top: Color = game.userColor === 'white' ? 'black' : 'white';
-  const material = captures(game.startFen, game.moves.slice(0, viewingBest ? at - 1 : at));
-  const row = (side: Color) => (
-    <PlayerRow name={side === 'white' ? game.white : game.black} color={side} taken={material.taken[side]} lead={material.lead[side]} />
-  );
+
+  const onTry = async (played: string) => {
+    const before = fens[at - 1]!;
+    const m = tryMove(new Chess(before), played);
+    if (!m || !retry) return;
+    play(moveSound(m.san));
+    const n = retry.n + 1;
+    const settle = (ok: boolean) => {
+      // A wrong try gets a fresh board; a right one stays.
+      setRetry({ n, uci: uciOf(m), ok });
+      play(ok ? 'success' : 'fail');
+    };
+    if (uciOf(m) === move!.best) return settle(true);
+    attempt.current = new AbortController();
+    setRetry({ ...retry, checking: true });
+    try {
+      settle((await acceptedMoves(getEngine(), before, attempt.current.signal)).includes(uciOf(m)));
+    } catch { /* left the move */ }
+  };
 
   if (practice) return <Mistakes game={game} review={review} onBack={() => setPractice(false)} />;
 
+  const sideName = (color: Color) => (color === 'white' ? game.white : game.black);
+  if (mode === 'summary') {
+    const sides: Color[] = game.userColor === 'white' ? ['white', 'black'] : ['black', 'white'];
+    return (
+      <Page title="Game review" class="review-summary" back={() => back('/you')}>
+        {opening && <p class="muted small">{opening}</p>}
+        <div class="sum-faces">
+          {sides.map((c) => (
+            <div key={c}>
+              <Portrait id={c === game.userColor ? 'you' : game.bot ?? sideName(c)} />
+              <span>{sideName(c)}</span>
+              <b>{review.accuracy[c]}%</b>
+              <small>accuracy</small>
+            </div>
+          ))}
+        </div>
+        <Button variant="primary" block onClick={() => { pick(keys[0] ?? 0); setMode(keys.length ? 'key' : 'all'); }}>Start review</Button>
+        <Summary game={game} review={review} fens={fens} />
+        <Story game={game} review={review} fens={fens} onPick={(ply) => { pick(ply); setMode('key'); }} />
+        {count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
+        <Button onClick={() => { pick(0); setMode('all'); }}>Every move</Button>
+        <Button onClick={() => go(`/board/game/${encodeURIComponent(game.id)}/0`)}>Analyse</Button>
+      </Page>
+    );
+  }
+
+  const number = at > 0 ? `${Math.floor((at - 1 + black) / 2) + 1}${(at - 1 + black) % 2 ? '...' : '.'} ` : '';
+  /** The review's note speaks to the mover, so the opponent's slips are told from your side. */
+  const note = () => {
+    if (!move) return '';
+    if (mineAt(at) || !(isError(move.cls) || move.cls === 'inaccuracy')) return move.note;
+    const reply = review.moves[at];
+    if (!reply) return 'The game ended here.';
+    return isSlip(reply.cls) ? `A chance for you. ${reply.bestSan} would have made use of it.` : `You answered with ${reply.san}.`;
+  };
+  const stripMoves = (
+    <div class="movestrip" ref={list}>
+      {sans.map((san, i) => (
+        <>
+          {((i + black) % 2 === 0 || i === 0) && <span>{Math.floor((i + black) / 2) + 1}{(i + black) % 2 ? '...' : '.'}</span>}
+          <button type="button" class={at === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)}>
+            <i class={`dot ${review.moves[i]!.cls}`} />{san}
+          </button>
+        </>
+      ))}
+    </div>
+  );
+  const arrows = trying ? [] : viewingBest ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }]
+    : mode === 'key' && better ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }] : [];
+  const bubble = !move
+    ? <Bubble who="coach" title="The start">Step through with the arrows.</Bubble>
+    : trying ? <Bubble who="coach" tone={retry.ok === undefined ? undefined : retry.ok ? 'good' : 'bad'}
+        title={retry.checking ? 'Checking' : retry.ok ? 'That works' : retry.ok === false ? 'Not that one' : 'Find a better move'}>
+        {retry.ok ? `${move.bestSan} was the engine's first choice.` : retry.ok === false ? 'Have another go, or show the answer.' : `Play something better than ${sans[at - 1]}.`}
+      </Bubble>
+    : <Bubble who="coach" tone={toneOf(move.cls)} title={<><ClassIcon cls={move.cls} />{number}{sans[at - 1]}: {CLASS_NAME[move.cls]}</>}
+        action={mode === 'all' && better
+          ? <Button onClick={() => setShowBest(!showBest)}>{showBest ? 'Back to the game' : `Show ${move.bestSan}`}</Button> : undefined}>
+        {viewingBest ? `${move.bestSan} from the position before.` : note()}
+      </Bubble>;
+  const canRetry = !!move && isSlip(move.cls) && mineAt(at) && !!better;
+
   return (
     <>
-    <BoardScreen
-      title={game.opening ?? 'Game review'} sub={`Your accuracy ${acc}%, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
-      onBack={() => back('/you')}
-      right={<Button variant={explore ? 'primary' : 'ghost'} icon="learn" label="Explorer" onClick={() => setExplore(!explore)} />}
-      above={<><EvalBar value={live.a ?? review.evals[at]!} orientation={game.userColor} on={aids.bar} />{row(top)}</>}
-      board={<Board
-        fen={shown} orientation={game.userColor}
-        lastMove={!viewingBest && uci ? [uci.slice(0, 2), uci.slice(2, 4)] : null}
-        arrows={viewingBest ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }] : []}>
-        {!viewingBest && <Overlay orientation={game.userColor} {...marks(shown, game.userColor, aids, live.a, live.threat)}
-          badge={aids.feedback && move && uci ? { square: uci.slice(2, 4), cls: move.cls } : null} />}
-      </Board>}
-      below={explore ? null : row(game.userColor)}
-      panel={explore ? <Explorer startFen={game.startFen} moves={game.moves.slice(0, viewingBest ? at - 1 : at)}
-        onPlay={(u) => {
-          if (!viewingBest && u === game.moves[at]) return pick(at + 1);
-          const after = new Chess(shown);
-          tryMove(after, u);
-          go(analyseLink(after.fen()));
-        }} /> : <>
-        {at === 0 && <Story game={game} review={review} fens={fens} onPick={pick} />}
-        <Spoken text={move ? `${sans[at - 1]}. ${move.note}` : ''} />
-        <EvalGraph evals={review.evals} at={at} onPick={pick} />
-        {sans.length > 0 && <div class="movestrip" ref={list}>
-          {sans.map((san, i) => (
-            <>
-              {((i + black) % 2 === 0 || i === 0) && <span>{Math.floor((i + black) / 2) + 1}{(i + black) % 2 ? '...' : '.'}</span>}
-              <button type="button" class={at === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)}>
-                <i class={`dot ${review.moves[i]!.cls}`} />{san}
-              </button>
-            </>
-          ))}
-        </div>}
-        {move
-          ? <Feedback tone={move.cls === 'blunder' || move.cls === 'mistake' || move.cls === 'miss' ? 'bad' : move.cls === 'inaccuracy' ? 'warn' : 'info'}
-              title={`${sans[at - 1]}: ${CLASS_NAME[move.cls]}`}>
-              {move.note}
-              {better && <> <button type="button" class="chip good" onClick={() => setShowBest(!showBest)}>
-                {showBest ? 'Back to the game' : `Show ${move.bestSan}`}</button></>}
-            </Feedback>
-          : <>
-              {count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
-              <Summary game={game} review={review} fens={fens} />
-            </>}
-      </>}
-      actions={<>
-        <Button icon="aids" label="Aids" onClick={() => setAidsOpen(true)} />
-        <Button icon="back" label="Previous move" disabled={at === 0} onClick={() => pick(at - 1)} />
-        <Button icon="next" label="Next move" disabled={at === sans.length} onClick={() => pick(at + 1)} />
-        <Button icon="search" label="Analyse" onClick={() => go(`/board/game/${encodeURIComponent(game.id)}/${at}`)} />
-        {nextSlip && <Button variant="primary" onClick={() => pick(nextSlip)}>Next slip</Button>}
-      </>}
-    />
-    {aidsOpen && <AidsSheet aids={aids} onClose={() => setAidsOpen(false)}
-      onChange={(next) => void store.commit((tx) => { tx.profile.settings.studyAids = next; })} />}
+      <GameFrame compact
+        title={opening || 'Game review'} sub={`Your accuracy ${acc}%, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
+        onBack={() => { stopRetry(); setMode('summary'); }}
+        right={<span class={explore ? 'head-on' : ''}><Button variant="ghost" icon="learn" label="Explorer" onClick={() => { setExplore(!explore); setMode('all'); stopRetry(); }} /></span>}
+        strip={stripMoves}
+        top={<div class="review-graph"><EvalGraph evals={review.evals} at={at} onPick={pick} /></div>}
+        board={<>
+          {aids.bar && <div class="gf-eval"><EvalBar value={live.a ?? review.evals[at]!} orientation={game.userColor} on /></div>}
+          <Board key={retry ? retry.n : 'view'} fen={shown} orientation={game.userColor}
+            lastMove={!viewingBest && !trying && uci ? [uci.slice(0, 2), uci.slice(2, 4)] : null}
+            arrows={arrows} movable={trying && !retry.ok && !retry.checking ? game.userColor : false} onMove={(u) => void onTry(u)}>
+            {!viewingBest && !trying && <Overlay orientation={game.userColor} {...(extras ? marks(shown, game.userColor, aids, live.a, live.threat) : {})}
+              badge={(mode === 'key' || aids.feedback) && move && uci ? { square: uci.slice(2, 4), cls: move.cls } : null} />}
+          </Board>
+        </>}
+        message={explore ? <Explorer startFen={game.startFen} moves={game.moves.slice(0, viewingBest ? at - 1 : at)}
+          onPlay={(u) => {
+            if (!viewingBest && u === game.moves[at]) return pick(at + 1);
+            const after = new Chess(shown);
+            tryMove(after, u);
+            go(analyseLink(after.fen()));
+          }} /> : <>{bubble}<Spoken text={move ? `${sans[at - 1]}. ${note()}` : ''} /></>}
+        bar={mode === 'key' ? <>
+          <BarButton icon="info" label="Summary" onClick={() => { stopRetry(); setMode('summary'); }} />
+          <BarButton icon="back" label="Previous" disabled={!keys.some((k) => k < at)} onClick={() => pick([...keys].reverse().find((k) => k < at)!)} />
+          {canRetry && (trying
+            ? <BarButton icon="eye" label="Show" onClick={() => { stopRetry(); setShowBest(true); }} />
+            : <BarButton icon="undo" label="Retry" onClick={() => { setShowBest(false); setRetry({ n: 0 }); }} />)}
+          <BarButton icon="menu" label="All moves" onClick={() => { stopRetry(); setMode('all'); }} />
+          <BarButton icon={nextKey ? 'next' : 'check'} label={nextKey ? 'Next' : 'Done'} accent
+            onClick={() => { if (nextKey) return pick(nextKey); stopRetry(); setMode('summary'); }} />
+        </> : <>
+          <BarButton icon="aids" label="Aids" onClick={() => setAidsOpen(true)} />
+          <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => pick(at - 1)} />
+          <BarButton icon="next" label="Forward" name="Next move" disabled={at === sans.length} onClick={() => pick(at + 1)} />
+          <BarButton icon="search" label="Analyse" onClick={() => go(`/board/game/${encodeURIComponent(game.id)}/${at}`)} />
+          {nextSlip && <BarButton icon="arrow" label="Next slip" accent onClick={() => pick(nextSlip)} />}
+        </>}
+      />
+      {aidsOpen && <AidsSheet aids={aids} onClose={() => setAidsOpen(false)}
+        onChange={(next) => void store.commit((tx) => { tx.profile.settings.studyAids = next; })} />}
     </>
   );
 }
@@ -183,25 +253,29 @@ export function Analysis({ id }: { id: string }) {
 
   useEffect(() => {
     if (!needs) return;
-    const abort = new AbortController();
+    // The result card may already have this run under way.
+    const current = store.data.games[id]!;
+    const job = reviewJob(current);
     setError('');
-    setProgress(0);
-    runReview(store.data.games[id]!, setProgress, abort.signal)
+    setProgress(job.progress);
+    job.listen = setProgress;
+    job.done.then((r) => saveReview(current, r, setProgress, job.abort.signal))
       .catch((e: Error) => { if (e.name !== 'AbortError') setError(e.message); });
-    return () => abort.abort();
+    return () => dropReview();
   }, [id, run]);
 
   if (!game) { go('/you', true); return null; }
   if (game.review) return <Viewer key={id} game={game} review={game.review} />;
   const fens = replay(game.startFen, game.moves).fens;
   return (
-    <BoardScreen title="Game review" sub={`${game.white} vs ${game.black}`} onBack={() => back('/you')}
+    <GameFrame compact title="Game review" sub={`${game.white} vs ${game.black}`} onBack={() => back('/you')}
+      strip={<span class="strip-name">{game.opening ?? ''}</span>}
       board={<Board fen={fens[fens.length - 1]!} orientation={game.userColor} />}
-      panel={error
+      message={error
         ? <Feedback tone="warn" title="Review failed">{error}</Feedback>
         : <><Feedback title="Analysing your game">{Math.round(progress * 100)}% done</Feedback><Progress value={progress} /></>}
-      actions={error
-        ? <Button variant="primary" onClick={() => setRun(run + 1)}>Try again</Button>
-        : <Button onClick={() => back('/you')}>Cancel</Button>} />
+      bar={error
+        ? <BarButton icon="refresh" label="Try again" accent onClick={() => setRun(run + 1)} />
+        : <BarButton icon="close" label="Cancel" onClick={() => back('/you')} />} />
   );
 }

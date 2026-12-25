@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import lessons from '#lessons';
 import openings from '#openings';
 import { Chess } from 'chess.js';
-import { expected, kFor, updateElo, applyPuzzle } from '../src/core/elo';
+import { expected, updateElo, applyThemes } from '../src/core/elo';
 import { bandsFor, pickTheme, selectPuzzle, targetRating, weakThemes } from '../src/core/select';
 import { defaultProfile } from '../src/core/store';
 import { buildLine, buildTree, parseAnnotated } from '../src/core/pgn';
@@ -15,9 +15,6 @@ describe('elo', () => {
     expect(expected(1000, 1000)).toBe(0.5);
     expect(expected(1400, 1000)).toBeCloseTo(10 / 11, 5);
   });
-  it('steps K down with experience', () => {
-    expect([kFor(0), kFor(29), kFor(30), kFor(149), kFor(150)]).toEqual([40, 40, 24, 24, 16]);
-  });
   it('updates and clamps', () => {
     expect(updateElo(1000, 1000, 1, 40)).toBe(1020);
     expect(updateElo(1000, 1000, 0, 40)).toBe(980);
@@ -26,10 +23,9 @@ describe('elo', () => {
   });
   it('rates puzzle themes from the current puzzle Elo', () => {
     const p = defaultProfile();
-    applyPuzzle(p, ['fork'], 800, 1);
-    expect(p.elo.puzzle).toBe(820);
+    applyThemes(p, ['fork'], 800, 1);
     expect(p.themes.fork).toEqual({ elo: 816, n: 1, ok: 1 });
-    expect(p.count.puzzle).toBe(1);
+    expect(p.elo.puzzle).toBe(800);
   });
 });
 

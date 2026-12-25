@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { fetchPuzzle, loadIndex } from '../core/puzzleData';
-import { recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
+import { firstTry, recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
 import { pickTheme, targetRating } from '../core/select';
 import { themeLabel } from '../core/stats';
 import { mainTheme, THEMES } from '../core/themes';
@@ -78,7 +78,7 @@ export function Train({ theme }: { theme?: string }) {
       key={puzzle.id} puzzle={puzzle} focusTheme={shown.theme} title={title} onBack={() => back('/puzzles')}
       sub={step && step.done < step.target ? `Today: ${step.done} of ${step.target}` : undefined}
       onResult={(r) => {
-        const ok = !r.wrong && !r.hint;
+        const ok = firstTry(r);
         void recordPuzzle(store, puzzle, { ok, ms: r.ms, mode: shown.theme ? 'theme' : 'train' });
         const main = shown.theme ?? mainTheme(puzzle.themes);
         if (ok || !main) return;

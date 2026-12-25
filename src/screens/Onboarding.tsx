@@ -1,17 +1,17 @@
 import { useState } from 'preact/hooks';
 import { go, store } from '../app';
 import { levelFor } from '../core/elo';
-import { seedRatings } from '../core/rating';
+import { puzzleMargin, puzzleText, RD_NEW, seedRatings, START_ELO } from '../core/rating';
 import type { Experience } from '../core/types';
 import { Button, List, Row } from '../ui/common';
 import { Placement } from './Placement';
 import { Primer } from './Primer';
 
-const LEVELS: [Experience, string, string, number][] = [
-  ['new', 'New to chess', 'Teach me how the pieces move', 500],
-  ['rules', 'I know the rules', 'But I rarely win', 800],
-  ['casual', 'Casual player', 'I play now and then', 1200],
-  ['club', 'Club player', 'I play often and study a bit', 1600],
+const LEVELS: [Experience, string, string][] = [
+  ['new', 'New to chess', 'Teach me how the pieces move'],
+  ['rules', 'I know the rules', 'But I rarely win'],
+  ['casual', 'Casual player', 'I play now and then'],
+  ['club', 'Club player', 'I play often and study a bit'],
 ];
 
 export function InstallHint({ onClose }: { onClose: () => void }) {
@@ -34,15 +34,17 @@ export function InstallHint({ onClose }: { onClose: () => void }) {
 export function Onboarding() {
   const [stage, setStage] = useState<'choose' | 'primer' | 'intro' | 'placement' | 'result'>('choose');
 
-  const choose = (experience: Experience, start: number) => {
+  const choose = (experience: Experience) => {
     void store.commit((tx) => {
       tx.profile.experience = experience;
-      tx.profile.elo = { puzzle: start, play: start - 100 };
+      tx.profile.elo = { puzzle: START_ELO, play: START_ELO };
+      tx.profile.puzzleRd = tx.profile.rd = RD_NEW;
     });
     setStage(experience === 'new' ? 'primer' : 'intro');
   };
-  const placed = () => {
-    void store.commit((tx) => { tx.profile.elo.play = Math.max(100, tx.profile.elo.puzzle - 100); });
+  const placed = (finished: boolean) => {
+    // Game ratings usually sit well below puzzle ratings. Without placement both stay where they started.
+    if (finished) void store.commit((tx) => { tx.profile.elo.play = Math.max(100, tx.profile.elo.puzzle - 250); });
     setStage('result');
   };
   const finish = () => {
@@ -63,7 +65,7 @@ export function Onboarding() {
         <p class="muted">Ten puzzles, one try each. They get harder or easier as you go. Take your time, and it is fine to miss some.</p>
         <div class="grow" />
         <Button variant="primary" block onClick={() => setStage('placement')}>Start placement</Button>
-        <Button variant="ghost" block onClick={placed}>Skip for now</Button>
+        <Button variant="ghost" block onClick={() => placed(false)}>Skip for now</Button>
       </div>
     );
   }
@@ -72,8 +74,9 @@ export function Onboarding() {
       <div class="welcome">
         <h1>You are set</h1>
         <div>
-          <div class="big">{store.data.profile.elo.puzzle}</div>
-          <p class="muted">Your starting puzzle Elo. It adjusts with every new puzzle.</p>
+          <div class="big">{puzzleText(store.data.profile)}</div>
+          <p class="muted">Your starting puzzle rating. It adjusts with every new mixed puzzle.</p>
+          {puzzleMargin(store.data.profile) && <p class="muted">The number after ± is how unsure it still is.</p>}
         </div>
         <div class="grow" />
         <Button variant="primary" block onClick={finish}>See today's plan</Button>
@@ -84,9 +87,9 @@ export function Onboarding() {
     <div class="welcome">
       <img class="mark" src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="" />
       <h1>How well do you play?</h1>
-      <p class="muted">This sets your starting level. You can be wrong, it corrects itself.</p>
+      <p class="muted">Everyone starts at {START_ELO}. Your rating moves quickly to your real level.</p>
       <List>
-        {LEVELS.map(([key, title, sub, start]) => <Row key={key} title={title} sub={sub} onClick={() => choose(key, start)} />)}
+        {LEVELS.map(([key, title, sub]) => <Row key={key} title={title} sub={sub} onClick={() => choose(key)} />)}
       </List>
     </div>
   );

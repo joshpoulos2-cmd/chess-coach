@@ -32,6 +32,7 @@ import { PracticeRoute } from '../screens/PracticeHub';
 import { PuzzleHistory } from '../screens/PuzzleHistory';
 import { PuzzleStats } from '../screens/PuzzleStats';
 import { Puzzles } from '../screens/Puzzles';
+import { Ratings } from '../screens/Ratings';
 import { Review } from '../screens/Review';
 import { RoadmapScreen } from '../screens/Roadmap';
 import { Rush } from '../screens/Rush';
@@ -142,6 +143,7 @@ function screen(route: string[]) {
     case 'import': return <Import />;
     case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
     case 'you': return <You />;
+    case 'ratings': return <Ratings />;
     case 'games': return <Library />;
     case 'insights': return <Insights />;
     case 'settings': return <Settings />;

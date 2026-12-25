@@ -38,8 +38,8 @@ describe('rating', () => {
     expect(runs[0]!.rd).toBeGreaterThanOrEqual(RD_FLOOR);
   });
   it('is provisional until settled and widens when idle', () => {
-    expect(describeRating({ elo: 1180, n: 3, rd: 92, t: 0 }, 0)).toBe('1180, give or take 90');
-    expect(uncertainty({ elo: 1180, n: 30, rd: 60, t: 0 }, 0)).toBeUndefined();
+    expect(describeRating({ elo: 1180, n: 3, rd: 92, t: 0 }, 0)).toBe('1180 ± 180');
+    expect(uncertainty({ elo: 1180, n: 30, rd: 59, t: 0 }, 0)).toBeUndefined();
     expect(idleRd(45, 0, 60 * 86_400_000)).toBeCloseTo(100, 0);
     expect(idleRd(45, 0, 3650 * 86_400_000)).toBe(RD_START);
   });

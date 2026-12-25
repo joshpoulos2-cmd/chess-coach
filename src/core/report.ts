@@ -39,7 +39,9 @@ export function weeklyReport(data: AppData, now = Date.now()): Report | null {
   const played = Object.values(data.games).filter((g) => g.source !== 'pgn' && within(g.t));
   const series = (e: LogEntry) => (e.k === 'puzzle' ? 'puzzle' : (e.tc ?? 'none'));
   const changes = (Object.keys(RATING_NAME) as (keyof typeof RATING_NAME)[]).flatMap((key) => {
-    const all = data.log.filter((e) => series(e) === key && e.t < end);
+    // Ratings you set yourself are not a week's gain or loss.
+    const since = data.profile.resets?.at(-1)?.t ?? 0;
+    const all = data.log.filter((e) => series(e) === key && e.t >= since && e.t < end);
     const during = all.filter((e) => within(e.t));
     // A change needs a figure from before the week.
     const before = all.filter((e) => e.t < start).at(-1);

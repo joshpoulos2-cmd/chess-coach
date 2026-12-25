@@ -1,4 +1,5 @@
 // "Learn every move": the track files, loaded when first needed, and where you are in each.
+import { heldPuzzle } from './rating';
 import { levelFor } from './elo';
 import type { Profile } from './types';
 
@@ -88,7 +89,7 @@ export const doneIn = (p: Profile, track: Track) => unitsIn(track).filter((u) =>
 /** Where someone of your Elo starts: the first unit at your level, or the hardest there is. */
 export function startOf(p: Profile, track: Track): number {
   const all = unitsIn(track);
-  const level = Math.min(levelFor(p.elo.puzzle), Math.max(...all.map((u) => u.section.level)));
+  const level = Math.min(levelFor(heldPuzzle(p)), Math.max(...all.map((u) => u.section.level)));
   return Math.max(0, all.findIndex((u) => u.section.level >= level));
 }
 

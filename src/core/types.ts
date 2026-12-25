@@ -99,6 +99,13 @@ export interface Profile {
   /** Deviation and last rated game of elo.play. */
   rd?: number;
   ratedAt?: number;
+  /** Deviation and last rated puzzle of elo.puzzle. */
+  puzzleRd?: number;
+  puzzleAt?: number;
+  /** True until the one offer to start every rating again has been answered. */
+  offerReset?: boolean;
+  /** Each time you set your ratings yourself, with what they were before. */
+  resets?: Reset[];
   /** Monday of the last weekly report that was read. */
   reportSeen?: string;
   tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
@@ -106,6 +113,12 @@ export interface Profile {
   accounts?: Partial<Record<ImportSource, Account>>;
   /** Ratings read from imported games, keyed "chesscom:rapid". */
   external?: Partial<Record<`${ImportSource}:${'bullet' | 'blitz' | 'rapid'}`, { elo: number; t: number }>>;
+}
+
+export interface Reset {
+  t: number; to: number; puzzle: number; play: number;
+  tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
+  themes: Record<string, { elo: number; n: number }>;
 }
 
 export interface SetPass { t: number; ms: number; ok: number }

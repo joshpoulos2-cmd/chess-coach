@@ -5,6 +5,8 @@ import { attempts, bestRun, ranked, share } from '../core/puzzleStats';
 import { streak, themeLabel, themeRates } from '../core/stats';
 import { Button, Page, Progress, Segmented } from '../ui/common';
 import { EloChart } from '../ui/EloChart';
+import { THEMED_NOTE } from '../core/rating';
+import { Sure } from '../ui/Sure';
 import '../styles/puzzles.css';
 
 const DAY = 86_400_000;
@@ -24,7 +26,7 @@ export function PuzzleStats() {
   return (
     <Page title="Puzzle stats" back={() => back('/puzzles')}>
       <div class="stats">
-        <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo</span></div>
+        <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo<Sure p={p} /></span></div>
         <div class="stat"><b>{streak(p.days)}</b><span>Day streak</span></div>
         <div class="stat"><b>{pathLevel(p).level}</b><span>Level</span></div>
         <div class="stat"><b>{p.pathRun ?? 0}</b><span>Clean run now</span></div>
@@ -61,7 +63,7 @@ export function PuzzleStats() {
               <b>{share(s)}%</b>
             </button>
           ))}
-          <p class="muted small">Tap a theme to practise it.</p>
+          <p class="muted small">Tap a theme to practise it. {THEMED_NOTE}</p>
         </section>
       )}
       <Button onClick={() => go('/puzzles/history')}>Puzzle history</Button>

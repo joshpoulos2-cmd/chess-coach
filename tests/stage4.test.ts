@@ -16,6 +16,7 @@ const ready = async () => {
   const s = new Store(memoryBackend());
   await s.init();
   s.data.profile.onboarded = true;
+  s.data.profile.puzzleRd = 350;
   s.data.profile.tc = seedRatings(s.data.profile);
   s.data.profile.roadmapStart = 1;
   return s;

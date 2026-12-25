@@ -3,11 +3,12 @@ import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
 import { findBot, opponentName } from '../core/bots';
 import { bookOpponent } from '../core/path';
-import { posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
+import { NAME, posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
 import { isSetUp } from '../core/odds';
-import { CLASS_NAME, judge, praise } from '../core/classify';
+import { CLASS_NAME, isError, judge, praise } from '../core/classify';
+import { chatEvent, chatLine } from '../core/botChat';
 import {
-  botThink, clockCategory, flagResult, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
+  botThink, clockCategory, flagResult, formatClock, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
 } from '../core/clock';
 import { addTime } from '../core/times';
 import { getEngine, type Analysis } from '../core/engine';
@@ -17,21 +18,28 @@ import { cached } from '../core/live';
 import { ratingOf } from '../core/rating';
 import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
 import { terminalEval, winDrop } from '../core/review';
-import { play } from '../core/sound';
+import { moveSound, play } from '../core/sound';
 import type { Aids, Color, CurrentGame, Evaluation, Game as GameRecord, MoveClass, Result } from '../core/types';
-import { AidsSheet, anyAid } from '../ui/AidsSheet';
-import { Blindfold, BlindfoldSwitch } from '../ui/Blindfold';
+import { Chess, type Square } from 'chess.js';
+import { anyAid } from '../ui/AidsSheet';
+import { Blindfold } from '../ui/Blindfold';
 import { ClassIcon } from '../ui/badges';
 import { Board, type Arrow } from '../ui/Board';
-import { BoardScreen, Button, Feedback, Sheet } from '../ui/common';
-import { EvalBar } from '../ui/EvalBar';
+import { Button, Sheet } from '../ui/common';
+import { EvalBar, evalText } from '../ui/EvalBar';
+import { BarButton, Bubble, GameBar, GameFrame, Status, Strip, useOpening } from '../ui/GameFrame';
+import { GameOptions } from '../ui/GameOptions';
+import { GameOver, type Over } from '../ui/GameOver';
+import { dropReview } from '../ui/reviewJob';
 import { Overlay } from '../ui/Overlay';
+import { Spoken } from '../ui/Speak';
 import { usePlanStep } from '../ui/PlanNext';
-import { MoveStrip } from '../ui/MoveStrip';
-import { captures, PlayerRow } from '../ui/PlayerRow';
+import { captures } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
 
-interface Ending { title: string; text: string; tone: 'good' | 'bad' | 'info'; gameId: string; /** The opponent's parting line. */ said?: string }
+interface Ending extends Over { gameId: string; /** The opponent's parting line. */ said?: string }
+/** What the coach holds up before the bot replies. */
+interface Warning { text: string; cls: MoveClass; san: string; square: string; best: string; ply: number }
 
 const CATEGORY_NAME = { none: 'Play', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
 
@@ -67,10 +75,15 @@ function Table({ game }: { game: CurrentGame }) {
   const clock = game.clock;
   const cat = clockCategory(clock);
   const [ending, setEnding] = useState<Ending | null>(null);
-  const [warning, setWarning] = useState<string | null>(null);
+  const [warning, setWarning] = useState<Warning | null>(null);
   const [checking, setChecking] = useState(false);
   const [hinting, setHinting] = useState(false);
-  const [hint, setHint] = useState<Arrow | null>(null);
+  /** A hint or the better move, shown on the position after `ply` moves. */
+  const [hint, setHint] = useState<(Arrow & { ply: number }) | null>(null);
+  const [asking, setAsking] = useState<(() => void) | null>(null);
+  const [card, setCard] = useState(true);
+  /** Coach aids switched off for this sitting. */
+  const [off, setOff] = useState<Partial<Aids>>({});
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [confirm, setConfirm] = useState(false);
@@ -79,15 +92,19 @@ function Table({ game }: { game: CurrentGame }) {
   const abort = useRef(new AbortController());
   const baseline = useRef<{ fen: string; a: Promise<Analysis> } | null>(null);
   const plan = usePlanStep('game');
-  const settings = useStore().data.profile.settings;
+  const { profile, games } = useStore().data;
+  const settings = profile.settings;
+  // In an unrated coach game the coach shows the evaluation, threats and a grade for each move.
+  const coaching = game.coach && !game.rated;
   // A rated game shows no help, whatever is switched on elsewhere.
-  const aids = game.rated ? NO_AIDS : settings.aids;
-  const [sheet, setSheet] = useState<'aids' | 'menu' | null>(null);
+  const aids: Aids = game.rated ? NO_AIDS : coaching
+    ? { bar: !off.bar, feedback: !off.feedback, threats: !off.threats, suggest: settings.aids.suggest } : settings.aids;
+  const [sheet, setSheet] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [view, setView] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const offered = useRef(-99);
-  const [graded, setGraded] = useState<{ ply: number; square: string; cls: MoveClass; text: string } | null>(null);
+  const [graded, setGraded] = useState<{ ply: number; square: string; cls: MoveClass; text: string; best: string } | null>(null);
   const toGrade = useRef<{ fen: string; uci: string; ply: number } | null>(null);
   const grading = useRef(new AbortController());
   const lastAfter = useRef<Evaluation | null>(null);
@@ -124,7 +141,11 @@ function Table({ game }: { game: CurrentGame }) {
   const left = (side: Color) => (frozen.current ? frozen.current[side]
     : !clock || fallen.current === side ? 0 : remaining(clock, side, side === turn ? used() : 0));
 
-  useEffect(() => () => abort.current.abort(), []);
+  useEffect(() => () => {
+    abort.current.abort();
+    // The review carries on only if its own screen is what comes next.
+    if (!location.hash.startsWith('#/analysis/')) dropReview();
+  }, []);
 
   useEffect(() => {
     const on = () => setVisible(document.visibilityState === 'visible');
@@ -157,14 +178,22 @@ function Table({ game }: { game: CurrentGame }) {
     const now = ratingOf(store.data.profile, cat).elo;
     const delta = now - before;
     const said = score === 0 ? findBot(g.bot)?.lines.win : score === 1 ? findBot(g.bot)?.lines.lose : undefined;
+    const mine = g.userColor;
+    const lead = captures(g.startFen, g.moves).lead[mine];
+    const taken = captures(g.startFen, g.moves).taken[mine].length;
+    setSheet(false);
+    setConfirm(false);
+    setView(null);
     setEnding({
-      gameId: g.id,
-      said,
-      tone: score === 1 ? 'good' : score === 0 ? 'bad' : 'info',
-      title: score === 1 ? 'You won' : score === 0 ? 'You lost' : 'Draw',
-      text: `${text} ${g.rated ? `${CATEGORY_NAME[cat]} Elo ${now} (${delta >= 0 ? '+' : ''}${delta}).` : 'Unrated game.'}`,
+      gameId: g.id, said, result, me: mine, how: text,
+      rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta } : null,
+      facts: [
+        ['Moves', String(Math.ceil(g.moves.length / 2))],
+        ['Material', lead > 0 ? `+${lead}` : lead < 0 ? `${lead}` : 'Level'],
+        frozen.current ? ['Time left', formatClock(frozen.current[mine])] : ['Pieces taken', String(taken)],
+      ],
     });
-    play(score === 0 ? 'fail' : 'success');
+    play(score === 0 ? 'fail' : score === 1 ? 'success' : 'end');
     const name = openingName(await loadEco(), replay(g.startFen, g.moves).fens);
     const saved = store.data.games[g.id];
     if (name && saved) void store.commit((tx) => tx.game({ ...saved, opening: name }));
@@ -174,8 +203,7 @@ function Table({ game }: { game: CurrentGame }) {
     if (!clock) return;
     fallen.current = turn;
     const result = flagResult(fen, turn);
-    const who = myTurn ? 'You ran out of time.' : 'Your opponent ran out of time.';
-    void finish(result, result === '1/2-1/2' ? `${who} There is not enough material to mate.` : who,
+    void finish(result, result === '1/2-1/2' ? 'time ran out, but there is not enough material to mate' : 'on time',
       { clock: { ...clock, [turn]: 0, used: 0 } });
   };
 
@@ -216,11 +244,11 @@ function Table({ game }: { game: CurrentGame }) {
   useEffect(() => {
     if (!store.data.current || ending) return;
     if (chess.isCheckmate()) {
-      void finish(chess.turn() === 'w' ? '0-1' : '1-0', 'Checkmate.');
+      void finish(chess.turn() === 'w' ? '0-1' : '1-0', 'by checkmate');
       return;
     }
     if (chess.isDraw()) {
-      void finish('1/2-1/2', chess.isStalemate() ? 'Stalemate.' : chess.isThreefoldRepetition() ? 'Threefold repetition.' : chess.isInsufficientMaterial() ? 'Not enough material to mate.' : 'Fifty move rule.');
+      void finish('1/2-1/2', chess.isStalemate() ? 'by stalemate' : chess.isThreefoldRepetition() ? 'by threefold repetition' : chess.isInsufficientMaterial() ? 'not enough material to mate' : 'by the fifty move rule');
       return;
     }
     if (warning || checking) return;
@@ -247,7 +275,7 @@ function Table({ game }: { game: CurrentGame }) {
         if (!m) return;
         const next = pressed();
         if (next === null) return flag();
-        play(m.captured ? 'capture' : 'move');
+        play(moveSound(m.san));
         void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next, times: addTime(game, next[turn]) } : {}) });
       },
       (e: Error) => { if (e.name !== 'AbortError') setError(e.message); },
@@ -281,7 +309,7 @@ function Table({ game }: { game: CurrentGame }) {
     setEvalShown(after);
     const { cls } = judge({ fen: job.fen, uci: job.uci, before, after, prev, book: job.ply < 30 && !!eco[posKey(nextFen)] });
     setGraded({
-      ply: job.ply, square: job.uci.slice(2, 4), cls,
+      ply: job.ply, square: job.uci.slice(2, 4), cls, best: before.best,
       text: cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
         ? explain({ fen: job.fen, played: job.uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [] }).text
         : praise(cls, next.sans[0]!, job.fen, before.best),
@@ -306,7 +334,7 @@ function Table({ game }: { game: CurrentGame }) {
     setView(null);
     setHint(null);
     setError('');
-    play(m.captured ? 'capture' : 'move');
+    play(moveSound(m.san));
     if (coachCheck) setChecking(true);
     void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next, times: addTime(game, next[turn]) } : {}) });
     if (!coachCheck) return;
@@ -319,9 +347,13 @@ function Table({ game }: { game: CurrentGame }) {
       const loss = (clamp(before.cp) - clamp(after.cp)) * sign;
       // Skip slips that leave the result unchanged, such as a slower win.
       if (loss >= 200 && winDrop(before, after, me) >= 8 && uci !== before.best) {
-        setWarning(explain({
-          fen, played: uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [],
-        }).hint);
+        const { cls } = judge({ fen, uci: uciOf(m), before, after });
+        setWarning({
+          cls: isError(cls) ? cls : 'inaccuracy', san: m.san, square: m.to, best: before.best, ply,
+          text: explain({
+            fen, played: uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [],
+          }).hint,
+        });
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -353,7 +385,7 @@ function Table({ game }: { game: CurrentGame }) {
     setHinting(true);
     try {
       const a = await getEngine().analyse(fen, { movetime: 700, signal: abort.current.signal });
-      setHint({ from: a.best.slice(0, 2), color: 'blue' });
+      setHint({ from: a.best.slice(0, 2), color: 'blue', ply });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
     } finally {
@@ -367,7 +399,7 @@ function Table({ game }: { game: CurrentGame }) {
   // Before your second move the game can be called off. After it, leaving is a loss.
   const abortable = movesMade(game) < 2;
   const offerDraw = async () => {
-    setSheet(null);
+    setSheet(false);
     offered.current = ply;
     live.stop();
     setHinting(true);
@@ -375,7 +407,7 @@ function Table({ game }: { game: CurrentGame }) {
       const a = await getEngine().analyse(fen, { depth: 12, signal: abort.current.signal });
       // How the position looks from the bot's side.
       const botCp = a.cp * (me === 'w' ? -1 : 1);
-      if (botCp <= -150 || (sans.length >= 40 && botCp <= 30)) void finish('1/2-1/2', 'Draw agreed.');
+      if (botCp <= -150 || (sans.length >= 40 && botCp <= 30)) void finish('1/2-1/2', 'by agreement');
       else setNotice(`${opponentName(game)} declines the draw.`);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -384,6 +416,7 @@ function Table({ game }: { game: CurrentGame }) {
     }
   };
   const rematch = () => {
+    dropReview();
     // A set start is replayed as it was, same colour and still unrated.
     const setUp = isSetUp(game);
     const moves = game.moves.slice(0, game.from ?? 0);
@@ -399,7 +432,7 @@ function Table({ game }: { game: CurrentGame }) {
 
   const resign = () => {
     setConfirm(false);
-    if (!abortable) void finish(me === 'w' ? '0-1' : '1-0', 'You resigned.');
+    if (!abortable) void finish(me === 'w' ? '0-1' : '1-0', 'by resignation');
     else {
       abort.current.abort();
       void abandonGame(store);
@@ -407,79 +440,150 @@ function Table({ game }: { game: CurrentGame }) {
     }
   };
 
-  // The opponent greets you once, on your first turn.
-  const greeting = myTurn && game.moves.length - (game.from ?? 0) <= 1 ? findBot(game.bot)?.lines.start : undefined;
-  const status = ending ? (
-    <Feedback tone={ending.tone} title={ending.title}>{ending.text}{ending.said && <q class="said">{ending.said}</q>}</Feedback>
-  )
-    : error ? <Feedback tone="warn" title="Engine problem">{error}</Feedback>
-    : warning ? <Feedback tone="warn" title="Take it back?">{warning}</Feedback>
-    : view !== null && view < ply ? <Feedback title="Looking back">Tap the latest move or the arrow to return to the game.</Feedback>
-    : graded ? (
-      <div class="feedback info graded">
-        <strong><ClassIcon cls={graded.cls} />{sans[graded.ply]}: {CLASS_NAME[graded.cls]}</strong>
-        <p>{graded.text}</p>
-      </div>
-    )
-    : <Feedback title={notice || (checking ? 'Checking your move' : myTurn ? (chess.inCheck() ? 'You are in check' : 'Your move') : 'Thinking')}>
-      {greeting ? <q class="said">{greeting}</q> : sans.length || game.startFen !== START_FEN ? '' : 'Start by taking the centre.'}
-    </Feedback>;
-  const look = (n: number) => setView(n >= ply ? null : Math.max(0, n));
+  const look = (n: number) => { setView(n >= ply ? null : Math.max(0, n)); };
+  /** The better move on the board it applied to. */
+  const reveal = (from: number, best: string) => {
+    setHint({ from: best.slice(0, 2), to: best.slice(2, 4), color: 'blue', ply: from });
+    setView(from);
+  };
+  const show = (from: number, best: string) => {
+    if (!game.rated || ending) return reveal(from, best);
+    setAsking(() => () => { void save({ rated: false }); reveal(from, best); });
+  };
+  const keep = () => { setWarning(null); setView(null); setHint(null); };
+
+  const bot = findBot(game.bot);
+  const oppName = bot?.name ?? 'Coach';
+  const oppFace = game.bot ?? 'coach';
+  const openingHere = useOpening(fens.slice(0, at + 1));
+  const slip = coaching && graded && (isError(graded.cls) || graded.cls === 'inaccuracy') && !ending ? graded : null;
+  const showing = hint && hint.to && at === hint.ply ? hint : null;
+  const threat = coaching && aids.threats && myTurn && !checking && at === ply ? live.threat : null;
+  const threatened = threat && new Chess(fen).get(threat.to as Square);
+  const turnText = checking ? 'Checking your move' : myTurn ? (chess.inCheck() ? 'You are in check' : 'Your move') : 'Thinking';
+  const result = <Button onClick={() => setCard(true)}>Result</Button>;
+  const endTitle = !ending ? '' : ending.result === '1/2-1/2' ? 'Draw' : (ending.result === '1-0') === (me === 'w') ? 'You won' : 'You lost';
+
+  const gradeBubble = (cls: MoveClass, san: string, text: string) => (
+    <Bubble who="coach" tone={isError(cls) ? 'bad' : cls === 'inaccuracy' ? 'warn' : 'good'}
+      title={<><ClassIcon cls={cls} />{san}: {CLASS_NAME[cls]}</>}>{text}</Bubble>
+  );
+  /** The opponent's own remark, moved on by captures. */
+  const remark = () => {
+    const event = chatEvent(game.startFen, game.moves, me === 'w' ? 'b' : 'w', game.from ?? 0);
+    if (event) return chatLine(bot?.style, event.kind, event.ply);
+    return bot?.lines.start ?? (game.startFen === START_FEN && !game.from ? 'Good luck. Start by taking the centre.' : 'Good luck.');
+  };
+
+  const message = () => {
+    if (ending) return <Bubble who={game.coach ? 'coach' : oppFace} title={`${endTitle} ${ending.how}`} action={result}>{ending.said}</Bubble>;
+    if (error) return <Status title="Engine problem" text={error} />;
+    if (warning) return gradeBubble(warning.cls, warning.san, showing ? `The arrow shows the better move from before ${warning.san}.` : warning.text);
+    if (showing && graded) return gradeBubble(graded.cls, sans[graded.ply]!, `The arrow shows the better move from before ${sans[graded.ply]}.`);
+    if (view !== null && view < ply) return <Status title="Looking back" text="Tap the latest move to carry on." />;
+    if (notice) return <Status title={notice} text={turnText} />;
+    if (slip && !checking) return gradeBubble(slip.cls, sans[slip.ply]!, slip.text);
+    if (threat) {
+      return <Bubble who="coach" tone="warn" title="Careful">{threat.mate ? 'They are threatening checkmate.'
+        : threatened ? `Your ${NAME[threatened.type]} on ${threat.to} is under threat.` : `Look at what they can do on ${threat.to}.`}</Bubble>;
+    }
+    if (graded && !checking) return gradeBubble(graded.cls, sans[graded.ply]!, graded.text);
+    if (game.coach) {
+      const start = movesMade(game) < 1;
+      return <Bubble who="coach" title={turnText}
+        action={game.rated && start ? <Button onClick={() => void save({ rated: false })}>Full help, unrated</Button> : undefined}>
+        {start ? (game.rated ? 'I only step in after a big mistake.' : 'I will grade each of your moves.')
+          : openingHere || (game.rated ? 'I am watching for big mistakes.' : '')}
+      </Bubble>;
+    }
+    return <>
+      <Bubble who={oppFace}>{remark()}</Bubble>
+      <Status title={turnText} text={openingHere} />
+    </>;
+  };
 
   const canTakeBack = played && myTurn && !checking;
-  const actions = ending ? <>
-    <Button onClick={() => go(`/analysis/${ending.gameId}`, true)}>Review</Button>
-    <Button onClick={rematch}>Rematch</Button>
-    <Button variant="primary" onClick={plan.complete ? plan.next : () => go('/play', true)}>{plan.complete ? 'Continue plan' : 'New game'}</Button>
+  const options = <BarButton icon="menu" label="Options" onClick={() => setSheet(true)} />;
+  const steps = <>
+    <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
+    <BarButton icon="next" label="Forward" name="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
+  </>;
+  const bar = ending ? <>
+    <BarButton icon="search" label="Review" accent onClick={() => go(`/analysis/${ending.gameId}`, true)} />
+    <BarButton icon="refresh" label="Rematch" onClick={rematch} />
+    <BarButton icon="plus" label={plan.complete ? 'Continue' : 'New game'} onClick={plan.complete ? plan.next : () => go('/play', true)} />
+    {steps}
   </> : warning ? <>
-    <Button onClick={() => setWarning(null)}>Keep it</Button>
-    <Button variant="primary" onClick={takeback}>Take it back</Button>
-  </> : error ? <Button onClick={() => { setError(''); setRetry(retry + 1); }}>Try again</Button> : <>
-    <Button icon="aids" label="Aids" onClick={() => setSheet('aids')} />
-    <Button icon="back" label="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
-    <Button icon="next" label="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
-    <Button icon="hint" label="Hint" onClick={() => { setView(null); void askHint(); }} disabled={!myTurn || checking || hinting} />
-    <Button icon="undo" label="Undo" onClick={takeback} disabled={!canTakeBack} />
-    <Button icon="menu" label="Game menu" onClick={() => setSheet('menu')} />
+    {options}
+    <BarButton icon="eye" label="Show" onClick={() => show(warning.ply, warning.best)} />
+    <BarButton icon="undo" label="Retry" accent onClick={takeback} />
+    <BarButton icon="check" label="Keep it" onClick={keep} />
+  </> : error ? <>
+    {options}
+    <BarButton icon="refresh" label="Try again" accent onClick={() => { setError(''); setRetry(retry + 1); }} />
+  </> : slip ? <>
+    {options}
+    <BarButton icon="eye" label="Show" disabled={!slip.best} onClick={() => show(slip.ply, slip.best)} />
+    <BarButton icon="undo" label="Retry" accent disabled={checking || slip.ply < (game.from ?? 0)} onClick={takeback} />
+    {steps}
+  </> : <>
+    {options}
+    <BarButton icon="hint" label="Hint" disabled={!myTurn || checking || hinting} onClick={() => { setView(null); void askHint(); }} />
+    <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={takeback} />
+    {steps}
   </>;
 
   const canMove = !ending && !warning && !checking && at === ply && (myTurn || !!clock);
   const orientation: Color = flipped ? (game.userColor === 'white' ? 'black' : 'white') : game.userColor;
   const top: Color = orientation === 'white' ? 'black' : 'white';
   const material = captures(game.startFen, game.moves.slice(0, at));
+  const myRating = ratingOf(profile, cat).elo;
   const row = (side: Color) => (
-    <PlayerRow name={side === game.userColor ? 'You' : opponentName(game)} color={side} taken={material.taken[side]} lead={material.lead[side]}
+    <GameBar who={side === game.userColor ? 'you' : oppFace} name={side === game.userColor ? 'You' : oppName}
+      rating={side === game.userColor ? myRating : game.botElo} color={side} taken={material.taken[side]} lead={material.lead[side]}
       ms={clock ? left(side) : undefined} active={running && turn === side} />
   );
   const shownLast = gameMoves[at - 1];
   const overlay = marks(shownFen, game.userColor, aids, live.a, live.threat);
-  const badge = graded && (at === graded.ply + 1 || at === graded.ply + 2) ? { square: graded.square, cls: graded.cls } : null;
+  const marked = warning ?? graded;
+  const badge = marked && (at === marked.ply + 1 || (marked === graded && at === marked.ply + 2)) ? { square: marked.square, cls: marked.cls } : null;
+  const mode = `${game.rated ? (clock ? `Rated ${CATEGORY_NAME[cat].toLowerCase()}` : 'Rated') : 'Unrated'}${game.coach ? ', coach mode' : ''}`;
   return (
     <>
-      <BoardScreen
-        title={opponentName(game)} sub={`${game.rated ? 'Rated' : 'Unrated'}${game.coach ? ', coach mode' : ''}`}
-        onBack={() => back('/play')}
-        above={<><EvalBar value={evalShown} orientation={orientation} on={aids.bar} />{row(top)}</>}
-        board={<Board fen={shownFen} orientation={orientation} lastMove={shownLast ? [shownLast.from, shownLast.to] : null}
-          arrows={hint && at === ply ? [hint] : []} movable={canMove ? game.userColor : false} premove={!!clock && at === ply}
-          onMove={(u) => void onMove(u)}>
-          <Overlay orientation={orientation} {...overlay} badge={badge} />
-          {game.blind && !ending && <Blindfold />}
-        </Board>}
-        below={row(top === 'white' ? 'black' : 'white')}
-        panel={<>{sans.length > 0 && <MoveStrip startFen={game.startFen} sans={sans} at={at} onPick={look} />}{status}</>}
-        actions={actions}
+      <GameFrame
+        title={oppName} sub={mode} onBack={() => back('/play')}
+        right={<Button variant="ghost" icon={settings.sound ? 'speaker' : 'mute'} label={settings.sound ? 'Turn sound off' : 'Turn sound on'}
+          onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !settings.sound; })} />}
+        strip={<Strip startFen={game.startFen} sans={sans} at={at} onPick={look} opening={openingHere}
+          chip={aids.bar && evalShown ? evalText(evalShown) : undefined} />}
+        top={row(top)}
+        board={<>
+          {aids.bar && <div class="gf-eval"><EvalBar value={evalShown} orientation={orientation} on /></div>}
+          <Board fen={shownFen} orientation={orientation} lastMove={shownLast ? [shownLast.from, shownLast.to] : null}
+            arrows={hint && at === hint.ply ? [hint] : []} movable={canMove ? game.userColor : false} premove={!!clock && at === ply}
+            onMove={(u) => void onMove(u)}>
+            <Overlay orientation={orientation} {...overlay} badge={badge} />
+            {game.blind && !ending && <Blindfold />}
+          </Board>
+        </>}
+        bottom={row(top === 'white' ? 'black' : 'white')}
+        message={<>{message()}{game.coach && <Spoken text={warning?.text ?? graded?.text ?? ''} />}</>}
+        bar={bar}
+        over={ending && card && (
+          <GameOver over={ending} game={games[ending.gameId]} onClose={() => setCard(false)}
+            me={{ who: 'you', name: 'You' }} them={{ who: oppFace, name: oppName }}
+            onReview={() => go(`/analysis/${ending.gameId}`, true)} onRematch={rematch}
+            next={plan.complete ? 'Continue plan' : 'New game'} onNew={plan.complete ? plan.next : () => go('/play', true)} />
+        )}
       />
-      {sheet === 'aids' && (
-        <AidsSheet aids={aids} rated={game.rated && !ending} onUnrate={() => void save({ rated: false })} onChange={setAids} onClose={() => setSheet(null)} />
-      )}
-      {sheet === 'menu' && (
-        <Sheet title="Game" onClose={() => setSheet(null)}>
-          <Button onClick={() => { setFlipped(!flipped); setSheet(null); }}>Flip board</Button>
-          <BlindfoldSwitch on={!!game.blind} onChange={() => { void save(game.blind ? { blind: false } : { blind: true, rated: false }); setSheet(null); }} />
-          <Button disabled={!myTurn || ply - offered.current < 10} onClick={() => void offerDraw()}>Offer draw</Button>
-          <Button variant="danger" onClick={() => { setSheet(null); setConfirm(true); }}>{abortable ? 'Abort' : 'Resign'}</Button>
-        </Sheet>
+      {sheet && (
+        <GameOptions onClose={() => setSheet(false)} onFlip={() => setFlipped(!flipped)}
+          draw={ending ? undefined : { off: !myTurn || ply - offered.current < 10, go: () => void offerDraw() }}
+          end={ending ? undefined : { label: abortable ? 'Abort' : 'Resign', go: () => setConfirm(true) }}
+          aids={aids} rated={game.rated && !ending} onUnrate={() => void save({ rated: false })}
+          onAid={(key, on) => (game.coach && key !== 'suggest' ? setOff({ ...off, [key]: !on }) : setAids({ ...settings.aids, [key]: on }))}
+          blind={game.blind} onBlind={ending ? undefined : () => void save(game.blind ? { blind: false } : { blind: true, rated: false })}
+          onNew={() => go('/play')} />
       )}
       {confirm && (
         <Sheet title={abortable ? 'Abort this game?' : 'Resign this game?'} onClose={() => setConfirm(false)}>
@@ -488,6 +592,13 @@ function Table({ game }: { game: CurrentGame }) {
               : losing ? 'It counts as a loss.' : 'This game is unrated.'}</p>
           <Button variant="danger" onClick={resign}>{abortable ? 'Abort' : 'Resign'}</Button>
           <Button onClick={() => setConfirm(false)}>Keep playing</Button>
+        </Sheet>
+      )}
+      {asking && (
+        <Sheet title="Make this game unrated?" onClose={() => setAsking(null)}>
+          <p class="muted">Seeing the better move means this game will not change your rating.</p>
+          <Button variant="primary" onClick={() => { asking(); setAsking(null); }}>Show it, unrated</Button>
+          <Button onClick={() => setAsking(null)}>Stay rated</Button>
         </Sheet>
       )}
     </>

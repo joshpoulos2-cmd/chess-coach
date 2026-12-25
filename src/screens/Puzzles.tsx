@@ -9,6 +9,8 @@ import { List, Loading, Progress, Row, Sheet } from '../ui/common';
 import { Icon, type IconName } from '../ui/icons';
 import { PuzzleTrail, roundOf, themeAt, Tile } from '../ui/PuzzleTrail';
 import { ListIcon, PuzzleBadge, StatsIcon, ThemeIcon } from '../ui/themeIcons';
+import { Sure } from '../ui/Sure';
+import { THEMED_NOTE } from '../core/rating';
 import '../styles/puzzletab.css';
 
 const ABOUT: Record<string, string> = {
@@ -75,8 +77,9 @@ function LevelSheet({ n, profile: p, onClose }: { n: number; profile: Profile; o
       )}
       <p class="muted small">
         {n < at.level ? 'You have passed this level. ' : n > at.level ? `This level comes after level ${n - 1}. You can practise it now. ` : ''}
-        {stat?.n ? `Your Elo here is ${stat.elo}, with ${stat.ok} of ${stat.n} right first time.` : 'You have no rated tries at this pattern yet.'}
+        {stat?.n ? `Your Elo here is ${stat.elo}, with ${stat.ok} of ${stat.n} right first time.` : 'You have not tried this pattern yet.'}
       </p>
+      <p class="muted small">{THEMED_NOTE}</p>
       <div class="pzs-actions">
         <button type="button" class="pz-btn plain" onClick={() => go(`/puzzles/theme/${theme}`)}>Learn it</button>
         <button type="button" class="pz-btn" onClick={() => go(`/puzzles/train/${theme}`)}>Practise</button>
@@ -107,6 +110,7 @@ function MoreSheet({ profile: p, onClose }: { profile: Profile; onClose: () => v
         </List>
       )}
       {error && <div class="banner"><p>{error}</p></div>}
+      <p class="muted small">{THEMED_NOTE}</p>
       {!themes && !error && <Loading />}
       {themes && !groups.length && <p class="muted">No pattern matches that.</p>}
       {groups.map(([name, list]) => (
@@ -158,7 +162,7 @@ export function Puzzles() {
       <section class="pz-level" aria-label="Your level">
         <div class="pz-level-top">
           <h2>{themeLabel(at.theme)}</h2>
-          <span class="pz-elo">Elo <b>{p.elo.puzzle}</b></span>
+          <span class="pz-elo">Elo <b>{p.elo.puzzle}</b><Sure p={p} /></span>
         </div>
         <div class="pz-level-bar">
           <span>Level {at.level}{roundOf(at.level) > 1 && `, round ${roundOf(at.level)}`}</span>

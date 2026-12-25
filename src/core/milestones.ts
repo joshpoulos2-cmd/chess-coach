@@ -1,3 +1,4 @@
+import { heldPuzzle } from './rating';
 import type { Content } from './roadmap';
 import { activeDay, dayKey } from './stats';
 import type { AppData, DayStat } from './types';
@@ -33,7 +34,7 @@ export function milestones(data: AppData, content: Content): Milestone[] {
   const count = (title: string) => (n: number) => `${n} ${title}`;
   return [
     ladder('solved', solved.length, [10, 50, 100, 250, 500, 1000, 2500, 5000], count('puzzles solved'), count('puzzles solved')),
-    ladder('elo', p.elo.puzzle, [900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1800, 2000],
+    ladder('elo', heldPuzzle(p), [900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1800, 2000],
       (n) => `Puzzle Elo ${n} or more`, (n) => `Puzzle Elo ${n}`),
     ladder('streak', longestStreak(p.days), [3, 7, 14, 30, 100, 365], (n) => `${n} days in a row`, (n) => `${n} days in a row`),
     ladder('beaten', Math.max(0, ...beaten.map((g) => g.botElo!)), [600, 800, 1000, 1100, 1200, 1300, 1400, 1500, 1700, 2000],

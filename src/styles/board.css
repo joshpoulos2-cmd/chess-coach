@@ -26,10 +26,12 @@ cg-board square.move-dest:hover { background: rgba(24, 40, 14, 0.28); }
 .cg-wrap coords coord:nth-child(even) { color: var(--sq-dark); }
 .cg-wrap coords.ranks.black coord:nth-child(odd), .cg-wrap coords.files.black coord:nth-child(odd) { color: var(--sq-dark); }
 .cg-wrap coords.ranks.black coord:nth-child(even), .cg-wrap coords.files.black coord:nth-child(even) { color: var(--sq-light); }
-.promo { position: absolute; inset: 0; z-index: 20; background: rgba(10, 12, 8, 0.6); display: grid; place-items: center; }
-.promo-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 88%; padding: 10px; border-radius: 16px; background: var(--raised-2); }
-.promo-box button { aspect-ratio: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); padding: 4px; }
-.promo-box img { width: 100%; height: 100%; }
+.promo { position: absolute; inset: 0; z-index: 20; background: rgba(10, 12, 8, 0.55); }
+.promo-col { position: absolute; top: 0; width: 12.5%; min-width: 44px; display: flex; flex-direction: column; border-radius: 0 0 10px 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+.promo-col.up { top: auto; bottom: 0; flex-direction: column-reverse; border-radius: 10px 10px 0 0; }
+.promo-col button { width: 100%; aspect-ratio: 1; border: 0; border-radius: 0; padding: 2px; background: #f4f2e8; }
+.promo-col button:active { background: #dcead0; }
+.promo-col img { width: 100%; height: 100%; }
 .cg-wrap piece.pawn.white { background-image: url('/pieces/wood/wP.webp'); }
 .cg-wrap piece.knight.white { background-image: url('/pieces/wood/wN.webp'); }
 .cg-wrap piece.bishop.white { background-image: url('/pieces/wood/wB.webp'); }

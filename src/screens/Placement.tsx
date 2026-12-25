@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
-import { PLACEMENT_K } from '../core/elo';
+import { puzzleText } from '../core/rating';
 import { fetchPuzzle } from '../core/puzzleData';
 import { recordPuzzle, seenPuzzles } from '../core/record';
 import type { Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading } from '../ui/common';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
-/** Ten puzzles that move quickly towards the right rating. */
-export function Placement({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
-  const elo = useStore().data.profile.elo.puzzle;
+const COUNT = 10;
+
+/** Ten puzzles that move quickly towards the right rating. `finished` is false when you stop early. */
+export function Placement({ onDone, onBack }: { onDone: (finished: boolean) => void; onBack: () => void }) {
+  const { profile } = useStore().data;
+  const stop = () => onDone(false);
   const [n, setN] = useState(0);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState('');
@@ -23,7 +26,7 @@ export function Placement({ onDone, onBack }: { onDone: () => void; onBack: () =
   useEffect(load, []);
 
   const next = () => {
-    if (n + 1 >= PLACEMENT_K.length) return onDone();
+    if (n + 1 >= COUNT) return onDone(true);
     setN(n + 1);
     load();
   };
@@ -32,14 +35,14 @@ export function Placement({ onDone, onBack }: { onDone: () => void; onBack: () =
     return (
       <BoardScreen title="Placement" onBack={onBack} board={<div class="board" />}
         panel={error ? <Feedback tone="warn" title="Puzzles unavailable">{error}</Feedback> : <Loading />}
-        actions={error ? <><Button onClick={load}>Try again</Button><Button variant="primary" onClick={onDone}>Skip placement</Button></> : null} />
+        actions={error ? <><Button onClick={load}>Try again</Button><Button variant="primary" onClick={stop}>Skip placement</Button></> : null} />
     );
   }
   return (
     <PuzzleSolver key={puzzle.id} puzzle={puzzle} strict revealTheme={false}
-      title={`Puzzle ${n + 1} of ${PLACEMENT_K.length}`} sub={`Estimate ${elo}`} onBack={onBack}
-      right={<Button variant="ghost" onClick={onDone}>Skip test</Button>}
-      onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'placement', placementIndex: n })}
+      title={`Puzzle ${n + 1} of ${COUNT}`} sub={`Estimate ${puzzleText(profile)}`} onBack={onBack}
+      right={<Button variant="ghost" onClick={stop}>Skip test</Button>}
+      onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'placement' })}
       onNext={next} />
   );
 }

@@ -40,7 +40,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       addPieceZIndex: false,
       trustAllEvents: import.meta.env.DEV, // scripted UI tests
       blockTouchScroll: true,
-      animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches, duration: 180 },
+      animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches, duration: 150 },
       movable: {
         free: false,
         events: {
@@ -91,18 +91,31 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     <div class="board">
       <div class="cg-wrap" ref={el} />
       {children}
-      {promo && (
-        <div class="promo" onClick={() => { setPromo(null); setResync((n) => n + 1); }}>
-          <div class="promo-box" role="dialog" aria-label="Choose a piece">
-            {(['q', 'r', 'b', 'n'] as PieceSymbol[]).map((p) => (
-              <button type="button" key={p} aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p as 'q']}
-                onClick={(e) => { e.stopPropagation(); setPromo(null); onMove?.(promo.from + promo.to + p); }}>
-                <img src={pieceUrl(promo.color + p.toUpperCase())} alt="" />
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {promo && <Promotion {...promo} orientation={orientation}
+        onCancel={() => { setPromo(null); setResync((n) => n + 1); }}
+        onPick={(p) => { setPromo(null); onMove?.(promo.from + promo.to + p); }} />}
+    </div>
+  );
+}
+
+const PROMOTIONS: [PieceSymbol, string][] = [['q', 'Queen'], ['n', 'Knight'], ['r', 'Rook'], ['b', 'Bishop']];
+
+/** A column of pieces on the promotion file, the queen on the square itself. */
+function Promotion({ to, color, orientation, onPick, onCancel }: {
+  to: string; color: 'w' | 'b'; orientation: Color; onPick: (p: PieceSymbol) => void; onCancel: () => void;
+}) {
+  const file = to.charCodeAt(0) - 97;
+  const atTop = (to[1] === '8') === (orientation === 'white');
+  return (
+    <div class="promo" onClick={onCancel}>
+      <div class={`promo-col${atTop ? '' : ' up'}`} role="dialog" aria-label="Choose a piece"
+        style={{ left: `${(orientation === 'white' ? file : 7 - file) * 12.5}%` }}>
+        {PROMOTIONS.map(([p, name]) => (
+          <button type="button" key={p} aria-label={name} onClick={(e) => { e.stopPropagation(); onPick(p); }}>
+            <img src={pieceUrl(color + p.toUpperCase())} alt="" />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

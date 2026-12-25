@@ -357,7 +357,7 @@ export function PuzzleSolver(p: Props) {
 
   const say =
     status === 'showing' || solved ? <>{offer}{explanation}</>
-      : hint.step ? <><p>{hint.text}</p>{!p.gradeAtEnd && <p class="quiet">A hint counts as a miss for your rating. It is still the better way to learn.</p>}</>
+      : hint.step ? <><p>{hint.text}</p>{!p.gradeAtEnd && <p class="quiet">A hint counts as a miss. It is still the better way to learn.</p>}</>
         : status === 'wrong' && miss ? <><p>{miss.text}</p>{offer}</>
           : told ? <p>The clue: {told}</p> : null;
 
