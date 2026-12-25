@@ -43,7 +43,7 @@ export function Library() {
     g.opening ? g : { ...g, opening: openingName(eco, replay(g.startFen, g.moves.slice(0, 30)).fens) })), openings) : null), [view, eco, all]);
 
   return (
-    <Page title="Games" back={() => back('/you')}>
+    <Page title="Game library" back={() => back('/you')}>
       <Backfill />
       {!all.length ? (
         <>

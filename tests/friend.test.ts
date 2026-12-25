@@ -20,6 +20,8 @@ class World {
   /** No line at all, as when a phone is asleep or out of signal. */
   cut = false;
   asleep = new Set<'host' | 'guest'>();
+  /** Nothing reaches this phone, though it can still be heard. */
+  deaf: 'host' | 'guest' | null = null;
   private queue: Packet[] = [];
   private conn = 0;
   private dialled = 0;
@@ -45,7 +47,7 @@ class World {
     const to = side === 'host' ? 'guest' : 'host';
     return new FriendSession(data, {
       send: (conn, text) => {
-        if (this.cut || this.rng() < this.loss) return;
+        if (this.cut || this.deaf === to || this.rng() < this.loss) return;
         const copies = this.rng() < this.dup ? 2 : 1;
         for (let i = 0; i < copies; i++) this.queue.push({ at: this.now + this.rng() * this.delay, to, conn, text });
       },
@@ -247,12 +249,9 @@ describe('a game', () => {
     expect(w.host.data.seen && w.guest.data.seen).toBe(true);
   });
 
-  it('refuses a move out of turn or with the line down', () => {
+  it('refuses a move out of turn', () => {
     const w = new World();
     expect(w.black.move('e7e5', w.now)).toBe(false);
-    w.cut = true;
-    w.run(8000);
-    expect(w.white.move('e2e4', w.now)).toBe(false);
   });
 
   it('gets through a bad line', () => {
@@ -293,6 +292,25 @@ describe('a game', () => {
     w.play('f1c4', 'g8f6');
     w.same();
     expect(w.host.data.game!.moves).toHaveLength(6);
+  });
+
+  it('notices a line that only works one way, and mends it', () => {
+    for (const deaf of ['host', 'guest'] as const) {
+      const w = new World({ base: 0 });
+      w.play('e2e4');
+      w.deaf = deaf;
+      if (deaf === 'host') {
+        // The one who is not being heard finds out, though the other's messages keep arriving.
+        w.run(13_000);
+        expect(w.guest.up(w.now)).toBe(false);
+      }
+      w.run(20_000);
+      expect(w.host.up(w.now), deaf).toBe(false);
+      expect(w.guest.up(w.now), deaf).toBe(false);
+      w.deaf = null;
+      w.run(20_000);
+      expect(w.host.up(w.now) && w.guest.up(w.now)).toBe(true);
+    }
   });
 
   it('delivers a last move made just before the line dropped', () => {
@@ -345,14 +363,60 @@ describe('clocks', () => {
     expect(w.guest.left('white')).toBe(0);
   });
 
-  it('stops while the line is down', () => {
+  it('keeps running on a locked phone, counted down on the other one, and they agree after', () => {
     const w = new World({ base: 600, inc: 0 });
     w.play('e2e4', 'e7e5');
-    w.sleep('guest', 60_000);
-    const left = w.host.left('white');
-    expect(left).toBeGreaterThan(598_000);
-    w.run(1000);
-    expect(w.host.up(w.now)).toBe(true);
+    expect(w.white).toBe(w.host);
+    w.sleep('host', 60_000);
+    expect(w.guest.left('white')).toBeLessThan(540_000);
+    w.run(3000);
+    expect(w.host.left('white')).toBeLessThan(537_000);
+    expect(Math.abs(w.host.left('white') - w.guest.left('white'))).toBeLessThan(500);
+    expect(w.guest.left('black')).toBe(600_000);
+  });
+
+  it('loses on time on waking if it ran out while locked', () => {
+    const w = new World({ base: 60, inc: 0 });
+    w.play('e2e4', 'e7e5');
+    w.sleep('host', 90_000);
+    // The one waiting sees nothing left, but leaves the flag to the phone that knows.
+    expect(w.guest.left('white')).toBe(0);
+    expect(w.guest.data.game!.end).toBeNull();
+    w.run(5000);
+    w.same();
+    expect(w.host.data.game!.end).toEqual({ result: '0-1', reason: 'flag' });
+  });
+
+  it('loses on time after being swiped away and opened again', () => {
+    const w = new World({ base: 60, inc: 0 });
+    w.play('e2e4', 'e7e5');
+    w.asleep.add('host');
+    w.run(90_000);
+    w.asleep.delete('host');
+    w.reload('host');
+    w.run(5000);
+    w.same();
+    expect(w.guest.data.game!.end).toEqual({ result: '0-1', reason: 'flag' });
+  });
+
+  it('charges a move made with no signal only up to when it was made', () => {
+    const w = new World({ base: 600, inc: 0 });
+    w.play('e2e4', 'e7e5');
+    w.cut = true;
+    w.run(20_000);
+    expect(w.white.move('g1f3', w.now)).toBe(true);
+    w.run(100_000);
+    // Black has not had the move, so black's clock has not started.
+    expect(w.black.left('black')).toBe(600_000);
+    w.cut = false;
+    w.run(15_000);
+    w.same();
+    for (const s of [w.host, w.guest]) {
+      expect(s.left('white')).toBeGreaterThan(578_000);
+      expect(s.left('white')).toBeLessThan(581_000);
+    }
+    expect(w.black.left('black')).toBeLessThan(600_000);
+    expect(w.black.left('black')).toBeGreaterThan(584_000);
   });
 
   it('keeps the times as they stood when the game ends', () => {
@@ -363,14 +427,6 @@ describe('clocks', () => {
     w.run(1000);
     w.same();
     for (const s of [w.host, w.guest]) expect(s.left('white')).toBeLessThan(581_000);
-  });
-
-  it('charges a frozen phone nothing', () => {
-    const w = new World({ base: 600, inc: 0 });
-    w.play('e2e4', 'e7e5', 'g1f3');
-    w.sleep('guest', 120_000);
-    w.run(1000);
-    expect(w.guest.left('black')).toBeGreaterThan(597_000);
   });
 });
 
@@ -471,7 +527,7 @@ describe('resign, draw and takeback', () => {
 
 describe('a friend who does not come back', () => {
   it('lets the one still there claim after five minutes, and the other accepts it later', () => {
-    const w = new World();
+    const w = new World({ base: 0 });
     w.play('e2e4', 'e7e5');
     w.host.away();
     w.cut = true;
@@ -489,7 +545,7 @@ describe('a friend who does not come back', () => {
   });
 
   it('saves as unfinished instead', () => {
-    const w = new World();
+    const w = new World({ base: 0 });
     w.play('e2e4', 'e7e5');
     w.cut = true;
     w.run(CLAIM + 10_000);
@@ -501,7 +557,7 @@ describe('a friend who does not come back', () => {
   });
 
   it('does not count time before a reload as waiting', () => {
-    const w = new World();
+    const w = new World({ base: 0 });
     w.play('e2e4', 'e7e5');
     w.cut = true;
     w.asleep.add('host');
@@ -582,7 +638,7 @@ describe('bad moments', () => {
   });
 
   it('does not count our own time without a network as waiting for them', () => {
-    const w = new World();
+    const w = new World({ base: 0 });
     w.play('e2e4', 'e7e5');
     w.cut = true;
     w.run(CLAIM + 10_000);

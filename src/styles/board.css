@@ -17,10 +17,10 @@ cg-board square.check { background: radial-gradient(ellipse at center, rgba(228,
 cg-board square.move-dest { background: radial-gradient(rgba(24, 40, 14, 0.38) 19%, transparent 20%); cursor: pointer; }
 cg-board square.move-dest.oc { background: radial-gradient(transparent 0%, transparent 79%, rgba(24, 40, 14, 0.38) 80%); }
 @media (hover: hover) { cg-board square.move-dest:hover { background: rgba(24, 40, 14, 0.28); } }
-.cg-wrap coords { font: 600 10px/1 var(--font); opacity: 0.85; text-transform: none; z-index: 1; }
-.cg-wrap coords.ranks { left: 2px; top: 0; height: 100%; width: 10px; }
+.cg-wrap coords { font: 600 12px/1 var(--font); opacity: 0.85; text-transform: none; z-index: 1; }
+.cg-wrap coords.ranks { left: 2px; top: 0; height: 100%; width: 12px; }
 .cg-wrap coords.ranks coord { transform: none; display: flex; padding-top: 3px; }
-.cg-wrap coords.files { bottom: 1px; left: 0; height: 13px; width: 100%; text-transform: none; }
+.cg-wrap coords.files { bottom: 1px; left: 0; height: 14px; width: 100%; text-transform: none; }
 .cg-wrap coords.files coord { text-align: right; padding-right: 3px; }
 .cg-wrap coords coord:nth-child(odd) { color: var(--sq-light); }
 .cg-wrap coords coord:nth-child(even) { color: var(--sq-dark); }
@@ -90,11 +90,11 @@ cg-board square.current-premove { background: rgba(32, 100, 180, 0.55); }
 [data-board='wood'] .cg-wrap coords coord:nth-child(odd),
 [data-board='wood'] .cg-wrap coords.ranks.black coord:nth-child(even),
 [data-board='wood'] .cg-wrap coords.files.black coord:nth-child(even),
-[data-board='wood'] .coord-board button.dark { color: #ecd9bd; text-shadow: none; }
+[data-board='wood'] .coord-board button.dark { color: #fff4e0; text-shadow: none; }
 [data-board='wood'] .cg-wrap coords coord:nth-child(even),
 [data-board='wood'] .cg-wrap coords.ranks.black coord:nth-child(odd),
 [data-board='wood'] .cg-wrap coords.files.black coord:nth-child(odd),
-[data-board='wood'] .coord-board button.light { color: #6f4f3d; text-shadow: none; }
+[data-board='wood'] .coord-board button.light { color: #3f2814; text-shadow: none; }
 /* Marks chosen for wood: each has to show on pale maple and on walnut. */
 [data-board='wood'] cg-board square.last-move { background: rgba(200, 151, 56, 0.62); }
 [data-board='wood'] cg-board square.selected { background: rgba(86, 132, 32, 0.66); }

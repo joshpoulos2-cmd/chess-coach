@@ -8,8 +8,8 @@
 }
 :root[data-theme='light'] {
   --bg: #f4f4ee; --raised: #ffffff; --raised-2: #e9eae1; --line: #dddfd3;
-  --text: #1b1e17; --muted: #5f6455; --accent: #5f9a32; --accent-press: #4b7b27; --on-accent: #0d1a06;
-  --accent-soft: rgba(95, 154, 50, 0.15); --warn: #93640f; --warn-soft: rgba(196, 137, 30, 0.15);
+  --text: #1b1e17; --muted: #5f6455; --accent: #3f6e1c; --accent-press: #2e5212; --on-accent: #fff;
+  --accent-soft: rgba(63, 110, 28, 0.13); --warn: #93640f; --warn-soft: rgba(196, 137, 30, 0.15);
   --bad: #ad3f32; --bad-soft: rgba(173, 63, 50, 0.12);
   color-scheme: light;
 }
@@ -30,10 +30,13 @@ input, select, textarea {
 textarea { resize: none; }
 input[type='range'] { border: 0; background: transparent; padding: 0; accent-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1:focus { outline: none; }
 h1 { font-size: 30px; line-height: 1.15; font-weight: 750; letter-spacing: -0.02em; }
 h2 { font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
 h3 { font-size: 15px; font-weight: 650; color: var(--muted); }
 a { color: var(--accent); }
+/* Read by VoiceOver, not seen. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
 .center { text-align: center; }

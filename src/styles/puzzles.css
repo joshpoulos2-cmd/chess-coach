@@ -38,11 +38,11 @@
 .score .time { margin-left: auto; color: var(--muted); font-size: 14px; }
 .score .bar { flex: 1; height: 6px; border-radius: 9px; background: var(--raised-2); overflow: hidden; }
 .score .bar i { display: block; height: 100%; background: var(--bar); border-radius: 9px; transition: width 0.25s; }
-.score .lvl { flex: none; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 5px; display: grid; place-items: center; background: var(--puzzle); color: #fff; font-size: 11px; font-weight: 800; }
+.score .lvl { flex: none; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 5px; display: grid; place-items: center; background: var(--puzzle); color: #fff; font-size: 12px; font-weight: 800; }
 
 .ps-bar { flex: none; min-height: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 0 8px env(safe-area-inset-bottom); }
 .ps-bar > .btn { flex: 1; min-width: 0; height: 48px; white-space: nowrap; padding: 0 4px; gap: 4px; font-size: 15px; }
-.act { flex: none; width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.15; text-align: center; }
+.act { flex: none; width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.15; text-align: center; }
 .act:active:not(:disabled) { color: var(--text); transform: translateY(2px); }
 .act:disabled { opacity: 0.4; }
 .ps-bar > .act:first-child:nth-last-child(2), .ps-bar > .act:first-child:nth-last-child(2) ~ .act { flex: 1; }

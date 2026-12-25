@@ -3,19 +3,28 @@ import { trainerDef, TRAINERS } from '../core/trainers';
 import { List, Page, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { resultText } from '../ui/Round';
+import { ClockTrainer } from './trainers/Clock';
 import { CountTrainer } from './trainers/Count';
 import { EvaluateTrainer } from './trainers/Evaluate';
 import { ForcingTrainer } from './trainers/Forcing';
+import { GuessTrainer } from './trainers/Guess';
 import { HoldoutTrainer } from './trainers/Holdout';
 import { KnightTrainer } from './trainers/Knight';
 import { MemoryTrainer } from './trainers/Memory';
+import { NameSquareTrainer, ReadMoveTrainer } from './trainers/Notation';
 import { QuickTrainer } from './trainers/Quick';
+import { SafeTrainer } from './trainers/Safe';
 import { SquaresTrainer } from './trainers/Squares';
 import { VisualiseTrainer } from './trainers/Visualise';
 
 export function PracticeRoute({ id }: { id: string }) {
+  if (id === 'guess') return <GuessTrainer />;
   if (!trainerDef(id)) return <PracticeHub />;
   switch (trainerDef(id)!.id) {
+    case 'safe': return <SafeTrainer />;
+    case 'clock': return <ClockTrainer />;
+    case 'naming': return <NameSquareTrainer />;
+    case 'read': return <ReadMoveTrainer />;
     case 'checks': return <ForcingTrainer />;
     case 'count': return <CountTrainer />;
     case 'convert': return <HoldoutTrainer key={id} mode="convert" />;
@@ -33,11 +42,8 @@ function PracticeHub() {
   const stats = useStore().data.profile.trainers ?? {};
   const groups = [...new Set(TRAINERS.map((t) => t.group))];
   return (
-    <Page title="Practice" back={() => back('/puzzles')}>
-      <p class="muted">Short rounds, one to three minutes. Each one gets harder as you do.</p>
-      <List>
-        <Row title="Custom puzzle sets" sub="Choose theme and number, then beat your time" lead={<Icon name="puzzle" />} onClick={() => go('/puzzles/sets')} />
-      </List>
+    <Page title="Trainers" back={() => back('/puzzles')}>
+      <p class="muted">Most rounds take one to three minutes. Each one gets harder as you do.</p>
       {groups.map((g) => (
         <section class="section" key={g}>
           <h3>{g}</h3>
@@ -50,9 +56,14 @@ function PracticeHub() {
                   trail={s ? `Level ${Math.min(s.level, t.max)}` : 'New'} onClick={() => go(`/practice/${t.id}`)} />
               );
             })}
+            {g === 'Judgement' && <Row title="Guess the move" sub="Play through a whole game, move by move" onClick={() => go('/practice/guess')} />}
+            {g === 'Notation' && <Row title="Coordinates" sub="Find the square in 30 seconds" onClick={() => go('/puzzles/coords')} />}
           </List>
         </section>
       ))}
+      <List>
+        <Row title="Custom puzzle sets" sub="Choose theme and number, then beat your time" lead={<Icon name="puzzle" />} onClick={() => go('/puzzles/sets')} />
+      </List>
       <section class="section">
         <h3>In a game</h3>
         <List>

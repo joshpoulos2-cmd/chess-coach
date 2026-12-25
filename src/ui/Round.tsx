@@ -53,8 +53,10 @@ export interface ItemProps<T> {
 }
 
 /** A round of several questions: an intro, one screen per question, then the result. */
-export function Series<T>({ id, about, load, Item }: {
+export function Series<T>({ id, about, load, Item, summary }: {
   id: TrainerId; about: ComponentChildren;
+  /** Said under the score, about the round just played. */
+  summary?: () => ComponentChildren;
   load: (level: number) => Promise<T[]>;
   Item: (p: ItemProps<T>) => JSX.Element;
 }) {
@@ -100,12 +102,13 @@ export function Series<T>({ id, about, load, Item }: {
           : state.phase === 'done'
             ? <Feedback tone={share >= 0.5 ? 'good' : 'info'} title={`${score} of ${total}`}>
               {level > state.level ? `Up to level ${level}.` : level < state.level ? `Back to level ${level}.` : `Staying at level ${level}.`}
+              {summary && <> {summary()}</>}
             </Feedback>
             : <Feedback title={def.sub}>{about}</Feedback>}
         <Record id={id} pick={!error} />
       </>}
       actions={state.phase === 'loading' ? null : <>
-        {state.phase === 'done' && <Button onClick={leave}>Practice</Button>}
+        {state.phase === 'done' && <Button onClick={leave}>Trainers</Button>}
         <Button variant="primary" onClick={start}>{state.phase === 'done' ? 'Again' : 'Start'}</Button>
       </>}
     />

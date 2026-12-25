@@ -14,7 +14,7 @@ export function loadEco(): Promise<Eco> {
 export function openingName(eco: Eco, fens: string[]): string | undefined {
   for (let i = fens.length - 1; i > 0; i--) {
     const hit = eco[posKey(fens[i]!)];
-    if (hit) return `${hit[0]} ${hit[1]}`;
+    if (hit) return `${hit[0]} ${hit[1]}`.replace(/Defense/g, 'Defence');
   }
   return undefined;
 }

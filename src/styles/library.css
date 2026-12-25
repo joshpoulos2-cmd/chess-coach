@@ -1,4 +1,5 @@
-.term { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.term { display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: var(--muted); position: relative; }
+.term::after { content: ''; position: absolute; inset: -12px -6px; min-width: 44px; }
 .see { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .course-sub { display: flex; flex-direction: column; gap: 6px; }
 .course-sub .progress { height: 5px; }

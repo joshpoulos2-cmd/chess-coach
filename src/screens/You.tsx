@@ -1,4 +1,5 @@
 // More: who you are and one chart, then plain groups of rows.
+import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
 import { newGames } from '../core/autoImport';
 import { backupDue } from '../core/home';
@@ -11,8 +12,12 @@ import { HabitRows } from '../ui/Habits';
 import { MyGamesLinks } from '../ui/MyGamesLinks';
 import { WeeklyReport } from '../ui/WeeklyReport';
 import '../styles/simple.css';
+import '../styles/lean.css';
 
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+// Kept while the app is open, so coming back finds a fold as you left it.
+let kept = { tools: false, app: false };
 
 export function You() {
   const data = useStore().data;
@@ -22,6 +27,15 @@ export function You() {
   const incoming = newGames(games);
   const count = Object.keys(games).length;
   const due = backupDue(data);
+  const [open, setOpen] = useState(kept);
+  const fold = (key: keyof typeof kept, title: string, icon: IconName, sub: string, dot = false) => (
+    <button type="button" class="row" aria-expanded={open[key]} onClick={() => setOpen((kept = { ...open, [key]: !open[key] }))}>
+      <span class="row-lead"><Icon name={icon} /></span>
+      <span class="row-main"><span class="row-title">{title}</span><span class="row-sub">{sub}</span></span>
+      {dot && !open[key] && <span class="row-dot" role="img" aria-label="Due" />}
+      <span class="fold-mark"><Icon name="next" size={18} /></span>
+    </button>
+  );
   const row = (title: string, icon: IconName, to: string, sub?: string, dot = false) => (
     <Row title={title} sub={sub} lead={<Icon name={icon} />} trail={dot ? <span class="row-dot" role="img" aria-label="Due" /> : undefined} onClick={() => go(to)} />
   );
@@ -67,21 +81,20 @@ export function You() {
         </section>
 
         <section class="section">
-          <h3>Training tools</h3>
-          <List>
-            {row('Trainers', 'bolt', '/practice')}
-            <HabitRows />
-            {row('Board editor', 'plus', '/board/edit', 'Set up any position')}
-            {row('Analysis board', 'search', '/board', 'Try moves with the engine')}
-          </List>
-        </section>
-
-        <section class="section">
-          <h3>App</h3>
           <List>
             {row('Settings', 'settings', '/settings')}
-            {row('Backup', 'share', '/backup', p.lastBackup ? `Last saved ${day(p.lastBackup)}` : 'Not saved yet', due)}
-            {row('About', 'info', '/about')}
+            {fold('tools', 'Training tools', 'bolt', 'Trainers, board editor, analysis')}
+            {open.tools && <>
+              {row('Trainers', 'bolt', '/practice')}
+              <HabitRows />
+              {row('Board editor', 'plus', '/board/edit', 'Set up any position')}
+              {row('Analysis board', 'search', '/board', 'Try moves with the engine')}
+            </>}
+            {fold('app', 'Backup and about', 'share', p.lastBackup ? `Last saved ${day(p.lastBackup)}` : 'Not saved yet', due)}
+            {open.app && <>
+              {row('Backup', 'share', '/backup', undefined, due)}
+              {row('About', 'info', '/about')}
+            </>}
           </List>
         </section>
       </Page>

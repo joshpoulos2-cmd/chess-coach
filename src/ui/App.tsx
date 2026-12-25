@@ -77,6 +77,15 @@ function useRoute() {
   return route;
 }
 
+/** A new screen starts VoiceOver at its heading, unless something on it has taken focus. */
+function useHeadingFocus(route: string) {
+  useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const h = document.querySelector<HTMLElement>('main h1');
+    if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+  }, [route]);
+}
+
 /** Counts time while you are actively training. */
 function useTrainingTime(training: boolean) {
   useEffect(() => {
@@ -171,6 +180,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
+  useHeadingFocus(route.join('/'));
   useTrainingTime((route[0] === 'cards' && route.length > 1) || ['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.

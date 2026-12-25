@@ -145,7 +145,7 @@ const ITALD5 = 'Re1 a6 a4 Ba7 h3 d5';
 const openings = [
 U('ital-centre', 'Italian: build with c3 and d4', 'use c3 and d4 to take the centre when your pieces are ready', [
   S(F('e4 e5 Nf3 Nc6 Bc4 Bc5'), 'In the Italian, c3 prepares d4. Then a pawn can take back on d4 and you keep two pawns in the centre.', 'c2c3 d2d4'),
-  L(F('e4 e5 Nf3 Nc6 Bc4 Bc5'), 'Black is slow with ...d6. Take the centre.',
+  L(F('e4 e5 Nf3 Nc6 Bc4 Bc5'), 'Get ready with c3, then take the centre.',
     ['c3', 'This gets ready for d4.'], 'd6',
     ['d4', 'You hit the bishop and the e5 pawn at once.'], 'exd4',
     ['cxd4', 'Two centre pawns side by side.'], 'Bb6',
@@ -192,7 +192,7 @@ U('ital-d5', 'Italian: answer ...d5', 'meet Black\'s central break without losin
   S(F(ITAL, ITALD5), 'Black strikes with ...d5 and attacks your bishop. Do not just retreat. Look at taking on d5 and then at e5.', 'd5c4'),
   L(F(ITAL, ITALD5), 'Take, then use your rook on the e-file.',
     ['exd5', 'You remove the pawn that attacks your bishop.'], 'Nxd5',
-    ['Nxe5', 'The e5 pawn has lost its support, and your rook backs this up.'], 'Nxe5',
+    ['Nxe5', 'Only one knight guards e5, and both your knight and your rook attack it.'], 'Nxe5',
     ['Rxe5', 'You have won a pawn, and your rook is active.']),
   C(F(ITAL, ITALD5, 'exd5 Nxd5'), 'Black\'s d-pawn has gone. Which weakness should you look at?',
     ['The e5 pawn, which your knight and rook can attack', 'The a6 pawn, which your king can attack', 'Nothing: swap everything off'], 0,
@@ -279,7 +279,7 @@ U('london', 'London: the e5 knight', 'plant a knight on e5 and build behind it',
     'A pawn on e5 attacks f6 and d6. The knight has to leave its post in front of the king.'),
   C(F(LONDON), 'How do you usually support a knight on e5?',
     ['By moving the d4 pawn away', 'With the d4 pawn, and often f2-f4 as well', 'By putting the king next to it'], 1,
-    'Pawns are the best guards. They make a trade on e5 bring another pawn or piece forward.'),
+    'Pawns are the best guards. If Black trades on e5, another pawn takes its place.'),
   C(F(LONDON), 'Which move keeps your good position?', ['Bxh7+', 'Bf5', 'O-O'], 2,
     'Castle first. Bxh7+ and Bf5 both give your bishop away.'),
 ], 'outpost'),
@@ -382,7 +382,7 @@ U('kid', 'King\'s Indian: the ...f5 attack', 'play on the kingside when the cent
 ];
 
 const UPKNIGHT = '3r2k1/pp3ppp/2n5/8/8/2N2N2/PP3PPP/3R2K1 w - - 0 1';
-const UPPAWN = '2r3k1/5pp1/7p/8/8/1P6/P4PP1/2R3K1 w - - 0 1';
+const UPPAWN = '2rk4/5pp1/7p/8/8/1P6/P4PP1/2R3K1 w - - 0 1';
 const RACE = '4r3/5kpp/8/PP6/8/8/5KPP/4R3 w - - 0 1';
 const DOWNPAWN = '3r4/pp2kpp1/7p/8/8/8/P4PPP/3R2K1 w - - 0 1';
 const BATTERY = '5rk1/pp2qppp/8/7Q/8/3B4/PP3PPP/4R1K1 w - - 0 1';
@@ -396,8 +396,8 @@ U('trade-ahead', 'Trade when you are ahead', 'swap pieces to make a material lea
     ['Ne5', 'The second knight joins. You have two against one.']),
   M(UPPAWN, 'You are a pawn up. Find the trade that helps you most.', 'Rxc8+', 'Think about what is left after the rooks go.', 'In the king and pawn ending your extra pawn decides.'),
   L(UPPAWN, 'Trade, then bring the king to the centre.',
-    ['Rxc8+', 'The last pieces come off.'], 'Kh7',
-    ['Kf1', 'In a pawn ending the king is your best piece.'], 'g6',
+    ['Rxc8+', 'The last pieces come off.'], 'Kxc8',
+    ['Kf1', 'In a pawn ending the king is your best piece.'], 'Kd7',
     ['Ke2', 'Keep walking forward before pushing pawns.']),
   L(RACE, 'Two pawns side by side: trade rooks and run.',
     ['Rxe8', 'Black\'s king has to take back, and now the rooks are gone.'], 'Kxe8',
@@ -490,7 +490,7 @@ U('break-c', 'The c-pawn break', 'use a c-pawn to challenge the centre and open 
     ['Nc3', 'The knight adds pressure to d5.'], 'a6',
     ['O-O', 'You castle and keep the choice of when to take.']),
   C(F('d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3'), 'Black wants to challenge the centre. Which move?', ['g5', 'c5', 'e5'], 1,
-    'c5 hits d4 safely. ...e5 just drops a pawn, and ...g5 loosens your own king.'),
+    'c5 hits d4 safely. After ...e5, dxe5 forks a bishop and knight. ...g5 drops a pawn and opens your king.'),
   C(F('d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 O-O'), 'What can happen to the c-file after ...c5?',
     ['It can open for a rook if the c-pawn is traded', 'It disappears', 'It can only be used by White'], 0,
     'A break often ends in a trade, and that opens a line for your rooks.'),
@@ -536,7 +536,7 @@ U('break-f', 'The f-pawn break', 'use the f-pawn to open lines or break a chain'
     'Your pawns and pieces point to the kingside, and f5 is how they get in.'),
   C(F('e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6 Ne2 cxd4 cxd4 f6 exf6 Nxf6'), 'What did Black gain with ...f6?',
     ['An extra queen', 'Nothing, the position is the same', 'A half-open f-file and freer pieces'], 2,
-    'The cramping e5 pawn has gone, and the f8 rook can use the f-file.'),
+    'The cramping e5 pawn has gone, and after castling, a rook can use the f-file.'),
   C(F('e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6 f4 Nf6 Nf3 O-O O-O Rb8'), 'What is the risk of an f-pawn push?',
     ['It can leave your own king more open', 'It is against the rules after castling', 'It can never be supported'], 0,
     'The f-pawn helped to shelter your king. Check for queen and bishop checks before you push.'),
@@ -579,7 +579,7 @@ U('break-open', 'The d5 break', 'push your d-pawn to open the position when your
     ['O-O', 'Your king is safe and the lone d4 pawn gives you a target.']),
   C(F('d4 d5 c4 e6 Nc3 Nf6 Nf3 c5 cxd5 Nxd5 e4 Nxc3 bxc3 cxd4 cxd4 Nc6'), 'Your king is still in the middle. What about d5?',
     ['Develop and castle first, and save d5 for later', 'Push d5 at once, since a break is always good', 'Never push it, as the d-pawn must stay on d4'], 0,
-    'd5 now just loses a pawn to ...exd5, because your pieces are not ready to support it.'),
+    'After ...exd5, Black can check on b4 while your king is still in the middle, and does better.'),
   C(F('d4 d5 c4 e6 Nc3 Nf6 Nf3 c5 cxd5 Nxd5 e4 Nxc3 bxc3 cxd4 cxd4 Bb4+ Bd2 Bxd2+ Qxd2 O-O Bc4 Nc6 O-O b6 Rad1 Bb7 Rfe1 Rc8'), 'Who does an open position usually favour?',
     ['The side that has moved fewer pieces', 'The side whose pieces are more active', 'The side with its king in the centre'], 1,
     'Open lines reward the pieces that are ready to use them.'),
@@ -741,7 +741,7 @@ U('convert', 'Turn pressure into material', 'use pins and double attacks to win 
   T('4k3/pp3ppp/4n3/8/3P4/8/PP3PPP/4R1K1 w - - 0 1', 'Tap the Black piece that is pinned.', 'e6', 'If the knight moved, the king would be in check from your rook.'),
   L('4k3/pp3ppp/4n3/8/3P4/8/PP3PPP/4R1K1 w - - 0 1', 'Win the pinned knight.',
     ['d5', 'The pawn attacks the knight, which cannot move.'], 'f6',
-    ['dxe6', 'You have won a knight for a pawn.']),
+    ['dxe6', 'The pinned knight falls to a pawn.']),
   L('r3k3/ppp2ppp/8/1N6/8/8/PPP2PPP/4K3 w - - 0 1', 'Find the check that wins a rook.',
     ['Nxc7+', 'The knight takes a pawn, checks the king and attacks the rook.'], 'Kd8',
     ['Nxa8', 'The rook is yours.']),

@@ -1,5 +1,5 @@
 import { useAwake } from '../ui/useAwake';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
 import { category, controlLabel, formatClock } from '../core/clock';
@@ -8,6 +8,7 @@ import { colorAt, FriendSession, gameId, myColor, other, PHRASES, type End, type
 import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
 import { openLink, type Link, type Problem } from '../core/friendLink';
 import { clearFriend, readFriend, writeFriend } from '../core/friendStore';
+import { qrMatrix, qrPath } from '../core/qr';
 import { moveSound, play } from '../core/sound';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
@@ -103,8 +104,9 @@ function Lobby({ session, problem, retry }: Props) {
   const host = d.role === 'host';
   const leave = () => back('/friend');
   const drop = () => { clearFriend(); go('/friend', true); };
+  const link = `${location.origin}${location.pathname}#/friend/${d.code}`;
+  const qr = useMemo(() => (host ? qrPath(qrMatrix(link)) : null), [link]);
   const share = async () => {
-    const link = `${location.origin}${location.pathname}#/friend/${d.code}`;
     const text = `Play chess with me. Tap ${link} then type your name and tap Join game. If you already have Chess Coach, you can open Play, Play a friend, and enter ${d.code}.`;
     try {
       if (navigator.share) await navigator.share({ text });
@@ -120,7 +122,13 @@ function Lobby({ session, problem, retry }: Props) {
   return (
     <Page title={host ? 'Your game' : 'Joining'} class="friend" back={leave}>
       <section class="hero">
-        <h2 class="friend-status">{host ? 'Send this code to your friend' : 'Code'}</h2>
+        <h2 class="friend-status">{host ? 'Your friend can scan this' : 'Code'}</h2>
+        {qr && (
+          <svg class="friend-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" role="img" aria-label="QR code of the invitation link">
+            <rect width={qr.size} height={qr.size} fill="#fff" />
+            <path d={qr.path} fill="#000" />
+          </svg>
+        )}
         <p class="friend-code">{d.code}</p>
         {host && setup && (
           <p class="friend-status">{controlLabel(setup.base ? `${setup.base}+${setup.inc}` : 'none')}, you play {setup.hostColor === 'white' ? 'White' : 'Black'}, takebacks {setup.takebacks ? 'allowed' : 'off'}.</p>
@@ -213,7 +221,7 @@ function Table({ session, problem, retry }: Props) {
       return (
         <div class="gf-offer plain">
           <Status title={trouble ? 'Connection lost' : 'Waiting for your friend'}
-            text={`${trouble}${claimable ? 'They have been gone for five minutes.' : game.clock ? 'Both clocks are stopped.' : 'Waiting for them to come back.'}`} />
+            text={`${trouble}${claimable ? 'They have been gone for five minutes.' : turn === me ? 'You can still move. It is sent when the line is back.' : 'Waiting for them to come back.'}`} />
           {!claimable && problem && <Button onClick={retry}>Try again</Button>}
         </div>
       );
@@ -268,7 +276,7 @@ function Table({ session, problem, retry }: Props) {
     {steps}
   </>;
 
-  const canMove = !end && up && !d.conflict && at === ply;
+  const canMove = !end && !d.conflict && at === ply;
   const orientation: Color = flipped ? other(me) : me;
   const top: Color = other(orientation);
   const material = captures(START_FEN, game.moves.slice(0, at));

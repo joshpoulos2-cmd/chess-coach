@@ -16,10 +16,10 @@ Elo in the app is its own estimate and is not an official rating.
 
 ## How playing a friend connects
 
-The game travels straight from phone to phone over a WebRTC data channel. The free public PeerJS broker only introduces the two, and PeerJS's relay passes the encrypted traffic on when no direct path exists. So:
+The game travels straight from phone to phone over a WebRTC data channel. The free public PeerJS broker only introduces the two. There is no working relay (PeerJS's relay hosts did not resolve in December 2026), so two networks that block direct connections cannot play. So:
 
 - your friend's phone can see your internet address, and you can see theirs;
-- the broker and relay see both addresses, but not the moves (the data channel is encrypted);
+- the broker sees both addresses, but not the moves (the data channel is encrypted);
 - your friend's phone receives your chosen name, ratings, the clock, moves and game actions. Nothing else is sent, and there are no analytics.
 
 Each phone checks everything that arrives, but each also keeps its own clock, so this is for friends, not for strangers you do not trust. The protocol is in `src/core/friend.ts`; raise `PROTOCOL` when an older app could no longer follow.

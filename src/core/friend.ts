@@ -46,6 +46,9 @@ export function cleanName(value: unknown): string {
   return !name || name.toLowerCase() === 'you' ? 'Friend' : name;
 }
 
+/** The one rule for the clocks, as the app states it. */
+export const CLOCK_RULE = 'Your clock runs from when your friend’s move reaches your phone until you move, even with the screen locked or no signal.';
+
 /** base and inc in seconds; base 0 means no clock. */
 export interface Setup { base: number; inc: number; takebacks: boolean; hostColor: Color }
 export interface Person { name: string; blitz: number; rapid: number }
@@ -90,6 +93,12 @@ export interface SessionData {
   /** Time spent on the turn at ply usedPly. */
   used: number;
   usedPly: number;
+  /**
+   * When that turn's clock started, by this phone's own time. Time is reckoned from this, never counted
+   * up, so a locked, closed or offline phone loses none of it. Null while we do not know that the other
+   * side has the move to answer.
+   */
+  since?: number | null;
   seq: number;
   heardAt: number;
   /** The line was down long enough for the other side to claim the game. */
@@ -108,7 +117,7 @@ const noOffers = (): Offers => ({ draw: null, takeback: null, again: 0, noDraw: 
 export function newSession(role: 'host' | 'guest', code: string, me: Person, setup: Setup | null = null): SessionData {
   return {
     v: PROTOCOL, role, code, me, them: null, setup, sid: null, token: null, nonce: role === 'guest' ? randomText(16) : null,
-    confirmed: false, game: null, mine: noOffers(), theirs: noOffers(), k: 0, used: 0, usedPly: 0, seq: 0, heardAt: 0,
+    confirmed: false, game: null, mine: noOffers(), theirs: noOffers(), k: 0, used: 0, usedPly: 0, since: null, seq: 0, heardAt: 0,
     longGap: false, conflict: null, seen: false, refused: null, line: randomText(16),
   };
 }
@@ -155,7 +164,7 @@ export function boardEnd(moves: string[]): End | null {
 const winFor = (c: Color): Result => (c === 'white' ? '1-0' : '0-1');
 /** When both phones ended the game at once, the higher rank stands; a tie goes to the host. */
 const RANK: Record<Reason, number> = {
-  mate: 5, stalemate: 5, repetition: 5, material: 5, fifty: 5, flag: 4, resign: 3, agreed: 2, claim: 1, unfinished: 1,
+  mate: 5, stalemate: 5, repetition: 5, material: 5, fifty: 5, resign: 4, flag: 3, agreed: 2, claim: 1, unfinished: 1,
 };
 
 const isPrefix = (short: string[], long: string[]) => short.length <= long.length && short.every((m, i) => long[i] === m);
@@ -172,7 +181,8 @@ export const MAX_BYTES = 16_000;
 const MAX_PLIES = 1200;
 const MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
-type Wire = { g: { n: number; rev: number; moves: string[]; w: number; b: number; end: End | null }; o: Offers; u: number };
+/** a is the last message of ours they have had. Older apps do not send it. */
+type Wire = { g: { n: number; rev: number; moves: string[]; w: number; b: number; end: End | null }; o: Offers; u: number; a?: number };
 export type Message =
   | { t: 'hello'; nonce: string; token: string | null; person: Person }
   | { t: 'welcome'; nonce: string; token: string; sid: string; setup: Setup; person: Person }
@@ -237,7 +247,7 @@ export function parseMessage(raw: unknown): Message | null {
       if (e === undefined || !int(g.n, 1) || !int(g.rev) || !int(g.w) || !int(g.b)) return null;
       const moves = g.moves;
       if (!Array.isArray(moves) || moves.length > MAX_PLIES || !moves.every((u) => typeof u === 'string' && MOVE.test(u))) return null;
-      return { t: 'state', seq: m.seq, u: m.u, o, g: { n: g.n, rev: g.rev, moves: moves as string[], w: g.w, b: g.b, end: e } };
+      return { t: 'state', seq: m.seq, u: m.u, a: int(m.a) ? m.a : undefined, o, g: { n: g.n, rev: g.rev, moves: moves as string[], w: g.w, b: g.b, end: e } };
     }
     default: return null;
   }
@@ -251,6 +261,8 @@ export const BEAT = 1500;
 /** Silence for this long means the line is down. */
 export const DOWN = 6000;
 export const CLAIM = 5 * 60_000;
+/** We hear them, but nothing we send has been confirmed for this long: our side of the line is dead. */
+export const CONFIRM = 10_000;
 
 export interface Io {
   send(conn: number, text: string): void;
@@ -265,6 +277,11 @@ export class FriendSession {
   private peerAway = false;
   private lastSeq = 0;
   private visible = true;
+  /** The newest of our messages they say they have, and when that last moved on. */
+  private acked = 0;
+  /** They have answered on this line, so it carries both ways. A greeting alone does not show that. */
+  private answered = false;
+  private confirmedAt = 0;
   private lastTick: number;
   private sentAt = 0;
   private presentSince: number;
@@ -273,6 +290,14 @@ export class FriendSession {
   constructor(public data: SessionData, public io: Io, private changed: () => void, now = Date.now()) {
     this.lastTick = now;
     this.presentSince = now;
+    // Stored by an app that counted time up: carry on from what it had counted.
+    const g = data.game;
+    if (data.since === undefined) data.since = g && data.usedPly === g.moves.length && colorAt(data.usedPly) === myColor(data) ? now - data.used : null;
+  }
+
+  /** Hearing them while they have stopped hearing us. */
+  unheard(now = Date.now()) {
+    return this.conn !== null && this.authed && !this.peerAway && !!this.confirmedAt && now - this.confirmedAt > CONFIRM;
   }
 
   // The line -----------------------------------------------------------------
@@ -287,6 +312,8 @@ export class FriendSession {
     this.authed = false;
     this.peerAway = false;
     this.lastSeq = 0;
+    this.confirmedAt = 0;
+    this.answered = false;
     this.hello(now);
   }
 
@@ -299,7 +326,7 @@ export class FriendSession {
   }
 
   up(now = Date.now()) {
-    return this.conn !== null && this.authed && !this.peerAway && now - this.data.heardAt < DOWN;
+    return this.conn !== null && this.authed && this.answered && !this.peerAway && now - this.data.heardAt < DOWN && !this.unheard(now);
   }
 
   setVisible(visible: boolean, now = Date.now()) {
@@ -309,6 +336,7 @@ export class FriendSession {
     if (visible) {
       this.presentSince = now;
       this.lastTick = now;
+      this.confirmedAt = 0;
       this.send(now);
     } else this.away();
     this.changed();
@@ -317,7 +345,7 @@ export class FriendSession {
   /** Our own network came back: time spent without one is not time spent waiting for them. */
   returned(now = Date.now()) { this.presentSince = now; }
 
-  /** Tell the other phone we are going, so its clock stops at once. */
+  /** Tell the other phone we are going, so it does not take our silence for a fault. */
   away() {
     if (this.conn !== null && this.authed) this.io.send(this.conn, encode({ t: 'away', seq: ++this.data.seq }));
   }
@@ -335,7 +363,7 @@ export class FriendSession {
     const g = d.game!;
     this.sentAt = now;
     this.io.send(this.conn, encode({
-      t: 'state', seq: ++d.seq, u: Math.round(d.used), o: d.mine,
+      t: 'state', seq: ++d.seq, a: this.lastSeq, u: Math.round(d.used), o: d.mine,
       g: { n: g.n, rev: g.rev, moves: g.moves, w: Math.round(g.clock?.white ?? 0), b: Math.round(g.clock?.black ?? 0), end: g.end },
     }));
   }
@@ -378,6 +406,11 @@ export class FriendSession {
     if (m.seq <= this.lastSeq) return;
     this.lastSeq = m.seq;
     this.heard(now);
+    this.answered = true;
+    if (m.t === 'state' && m.a !== undefined && (m.a > this.acked || !this.confirmedAt)) {
+      this.acked = m.a;
+      this.confirmedAt = now;
+    }
     if (m.t === 'away') this.peerAway = true;
     else {
       this.peerAway = false;
@@ -410,6 +443,8 @@ export class FriendSession {
       if (this.conn !== null) this.io.close(this.conn);
       this.conn = conn;
       this.lastSeq = 0;
+      this.confirmedAt = 0;
+      this.answered = false;
     }
     this.authed = true;
     this.peerAway = false;
@@ -456,11 +491,13 @@ export class FriendSession {
     const moves = g.moves;
 
     if (their.end && this.acceptEnd(their.end, their.moves, m.o)) { /* the game is over */ }
-    else if (!g.end) this.mergeMoves(their.rev, their.moves);
+    else if (!g.end) this.mergeMoves(their.rev, their.moves, now);
 
     if (!g.end || their.end) this.mergeClock(before, their.moves.length, their.w, their.b);
     if (colorAt(g.moves.length) !== myColor(d) && their.moves.length === g.moves.length && !g.end) {
+      // They have the move, so their clock is running: count it down here from their figure.
       d.used = Math.min(m.u, g.clock?.[colorAt(g.moves.length)] ?? 0);
+      d.since = now - d.used;
       d.usedPly = g.moves.length;
     }
     if (!g.end && g.moves !== moves) g.end = boardEnd(g.moves);
@@ -470,7 +507,7 @@ export class FriendSession {
   }
 
   /** Their moves, if they follow from ours. */
-  private mergeMoves(rev: number, moves: string[]) {
+  private mergeMoves(rev: number, moves: string[], now: number) {
     const d = this.data;
     const g = d.game!;
     const me = myColor(d);
@@ -482,7 +519,7 @@ export class FriendSession {
       if (rev === g.rev + 1 && target >= 0 && moves.length === target && isPrefix(moves, g.moves)) {
         g.moves = moves;
         g.rev = rev;
-        this.newTurn();
+        this.newTurn(now);
         d.conflict = null;
       } else disagree();
       return;
@@ -495,7 +532,7 @@ export class FriendSession {
     g.moves = moves;
     d.longGap = false;
     d.conflict = null;
-    this.newTurn();
+    this.newTurn(now);
   }
 
   /** Their clock can only be lowered by what they say, apart from the increment their moves earn. */
@@ -558,21 +595,27 @@ export class FriendSession {
     d.theirs = { ...noOffers(), again: d.theirs.again };
     d.used = 0;
     d.usedPly = 0;
+    d.since = null;
     d.seen = false;
     d.longGap = false;
     d.conflict = null;
   }
 
-  private newTurn() {
-    this.data.used = 0;
-    this.data.usedPly = this.data.game!.moves.length;
+  /** Our clock starts as the move reaches us. Theirs waits until they say they have it. */
+  private newTurn(now: number) {
+    const d = this.data;
+    d.used = 0;
+    d.usedPly = d.game!.moves.length;
+    d.since = colorAt(d.usedPly) === myColor(d) ? now : null;
   }
 
   // Time ---------------------------------------------------------------------
 
-  running(now = Date.now()) {
-    const g = this.data.game;
-    return !!g?.clock && !g.end && !this.data.conflict && this.visible && this.up(now) && !isFree(g.clock, g.moves.length);
+  /** A clock is going down. The line has nothing to do with it. */
+  running() {
+    const d = this.data;
+    const g = d.game;
+    return !!g?.clock && !g.end && !d.conflict && !isFree(g.clock, g.moves.length) && d.since != null && d.usedPly === g.moves.length;
   }
 
   /** Time left as it should be shown. */
@@ -588,11 +631,13 @@ export class FriendSession {
     this.lastTick = now;
     // Frozen by the phone: we were not here, so none of it counts. Longer than any timer throttling.
     if (gap > 90_000) this.presentSince = now;
+    // Nothing we sent could be confirmed while we were frozen.
+    if (gap > 5000) this.confirmedAt = 0;
     const d = this.data;
     const g = d.game;
-    if (this.running(now)) {
-      if (d.usedPly !== g!.moves.length) this.newTurn();
-      d.used += Math.max(0, Math.min(gap, 1000));
+    if (this.running()) {
+      d.used = Math.max(0, now - d.since!);
+      // Only the phone of the player to move calls the flag: it alone knows when they moved.
       if (colorAt(g!.moves.length) === myColor(d) && this.left(myColor(d)) <= 0) this.flag(now);
       this.changed();
     }
@@ -636,7 +681,8 @@ export class FriendSession {
     this.tick(now);
     const d = this.data;
     const g = this.live();
-    if (!g || d.conflict || !this.up(now) || colorAt(g.moves.length) !== myColor(d)) return false;
+    // A move needs no line: it is made now, on our own clock, and delivered when the line is back.
+    if (!g || d.conflict || colorAt(g.moves.length) !== myColor(d)) return false;
     const { chess } = replay(START_FEN, g.moves);
     const m = tryMove(chess, uci);
     if (!m) return false;
@@ -648,7 +694,7 @@ export class FriendSession {
     g.moves = [...g.moves, uciOf(m)];
     // Moving on turns their offer down.
     if (d.theirs.draw) d.mine.noDraw = Math.max(d.mine.noDraw, d.theirs.draw.k);
-    this.newTurn();
+    this.newTurn(now);
     g.end = boardEnd(g.moves);
     this.send(now);
     this.changed();
@@ -717,9 +763,13 @@ export class FriendSession {
     const d = this.data;
     const g = d.game!;
     if (yes) {
+      // Time we have already spent on our own turn stays spent.
+      this.tick(now);
+      if (g.end) return;
+      if (colorAt(g.moves.length) === myColor(d)) this.bank();
       g.moves = g.moves.slice(0, takebackTarget(d.theirs.takeback!.ply, other(myColor(d))));
       g.rev++;
-      this.newTurn();
+      this.newTurn(now);
     } else d.mine.noTakeback = d.theirs.takeback!.k;
     this.send(now);
     this.changed();
@@ -773,7 +823,7 @@ export class FriendSession {
     g.moves = c.moves;
     g.rev = c.rev;
     d.conflict = null;
-    this.newTurn();
+    this.newTurn(now);
     g.end = boardEnd(g.moves);
     this.send(now);
     this.changed();

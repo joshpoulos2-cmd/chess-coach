@@ -6,6 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { dests } from '../core/chess';
+import { describeBoard } from '../core/describe';
 import type { Color } from '../core/types';
 import { pieceUrl } from './piece';
 
@@ -92,7 +93,8 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
 
   return (
     <div class="board">
-      <div class="cg-wrap" ref={el} />
+      <div class="cg-wrap" ref={el} aria-hidden="true" />
+      <p class="sr-only">{describeBoard(fen, lastMove, arrows)}</p>
       {children}
       {promo && <Promotion {...promo} orientation={orientation}
         onCancel={() => { setPromo(null); setResync((n) => n + 1); }}

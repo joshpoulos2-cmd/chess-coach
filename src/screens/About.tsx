@@ -18,7 +18,7 @@ export function About() {
   return (
     <Page title="About" back={() => back('/you')}>
       <p class="muted">Lessons, puzzles, openings, endgames and model games, a review queue, and games against computer opponents with analysis. It works offline, and your progress stays on this device.</p>
-      <p class="muted">Playing a friend needs the internet. The two phones connect directly, so each can see the other's internet address. The free PeerJS service introduces them, and sees those addresses too. When no direct line is possible it passes the game along, encrypted, so it cannot read it. Your friend's phone receives your name, rating and the game, nothing else.</p>
+      <p class="muted">Playing a friend needs the internet. The two phones connect directly, so each can see the other's internet address. The free PeerJS service introduces them, and sees those addresses too. There is no relay, so some networks cannot connect. Your friend's phone receives your name, rating and the game, nothing else.</p>
       <p class="muted">Elo here is an in-app estimate. It is not an official rating of any federation or website.</p>
       <p class="muted">The wood board and wood pieces are drawn by a script that ships with the source code, under the same licence as the app. The knight is based on the Classic knight by Colin M.L. Burnett (GPL); the other shapes are our own.</p>
       <p class="muted">Chess Coach is free software under the GPL, version 3 or later. It comes with no warranty.</p>

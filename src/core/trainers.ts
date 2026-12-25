@@ -2,12 +2,15 @@ import type { Store } from './store';
 import type { TrainerStat } from './types';
 
 export type TrainerId =
-  | 'checks' | 'count' | 'convert' | 'defend' | 'visualise' | 'evaluate' | 'quick' | 'memory' | 'knight' | 'squares';
+  | 'safe' | 'checks' | 'count' | 'convert' | 'defend' | 'visualise' | 'evaluate' | 'quick' | 'clock'
+  | 'memory' | 'knight' | 'squares' | 'naming' | 'read';
 
 export interface TrainerDef { id: TrainerId; group: string; title: string; sub: string; max: number; /** What a level changes, shown before a round. */ levels: string[] }
 
 /** In order of value to an improving player; the hub lists them like this. */
 export const TRAINERS: TrainerDef[] = [
+  { id: 'safe', group: 'At the board', title: 'Is it safe?', sub: 'Spot the blunder before you make it', max: 4,
+    levels: ['One move: direct captures and mates', 'One move, with forks and other tricks', 'Pick the safe move of two', 'Pick the safe move of three'] },
   { id: 'checks', group: 'At the board', title: 'Checks, captures, threats', sub: 'Find every forcing move', max: 4,
     levels: ['Checks only', 'Checks and captures', 'Checks, captures and threats', 'Your opponent\'s checks, captures and threats'] },
   { id: 'count', group: 'At the board', title: 'Count the attackers', sub: 'Who wins the fight for a square', max: 3,
@@ -22,12 +25,18 @@ export const TRAINERS: TrainerDef[] = [
     levels: ['Three answers', 'Five answers', 'Seven answers'] },
   { id: 'quick', group: 'Judgement', title: 'Best move on the clock', sub: 'One position, a few seconds', max: 5,
     levels: ['30 seconds each', '20 seconds each', '15 seconds each', '10 seconds each', '7 seconds each'] },
+  { id: 'clock', group: 'Judgement', title: 'Use your clock', sub: 'Spend time where it matters', max: 5,
+    levels: ['6 positions in 5 minutes', '6 positions in 4 minutes', '6 positions in 3 and a half minutes', '6 positions in 3 minutes', '6 positions in 2 and a half minutes'] },
   { id: 'memory', group: 'Board vision', title: 'Hidden pieces', sub: 'Look, then set the position up again', max: 8,
     levels: ['3 pieces', '4 pieces', '5 pieces', '6 pieces', '7 pieces', '8 pieces', '10 pieces', '12 pieces'] },
   { id: 'knight', group: 'Board vision', title: 'Knight routes', sub: 'The shortest way there', max: 4,
     levels: ['Up to 2 jumps', '3 jumps', '3 or 4 jumps, avoiding guarded squares', '4 jumps or more, avoiding guarded squares'] },
   { id: 'squares', group: 'Board vision', title: 'Square colours', sub: 'Know the board without looking', max: 4,
     levels: ['Light or dark', 'Light or dark, against the clock', 'Same colour or not', 'Same diagonal or not'] },
+  { id: 'naming', group: 'Notation', title: 'Name the square', sub: 'See a square, say its name', max: 4,
+    levels: ['White side, pick from four', 'Black side, pick from four', 'White side, file and rank', 'Black side, file and rank'] },
+  { id: 'read', group: 'Notation', title: 'Read the move', sub: 'From writing to the board and back', max: 4,
+    levels: ['Play the written move', 'Name the move you see', 'Both, with captures, checks and castling', 'Both, harder, from either side'] },
 ];
 
 export const trainerDef = (id: string) => TRAINERS.find((t) => t.id === id);

@@ -360,7 +360,7 @@ export function PuzzleSolver(p: Props) {
     status === 'showing' || solved ? <>{offer}{explanation}</>
       : hint.step ? <><p>{hint.text}</p>{!p.gradeAtEnd && <p class="quiet">A hint counts as a miss. It is still the better way to learn.</p>}</>
         : status === 'wrong' && miss ? <><p>{miss.text}</p>{offer}</>
-          : told ? <p>The clue: {told}</p> : null;
+          : told ? <p>The clue: {told}</p> : status === 'your' ? <p class="ask">Find the best move.</p> : null;
 
   const canAsk = status === 'your' || status === 'good' || (status === 'wrong' && !!miss?.judged);
   const hintAct = <Act icon="hint" label={['Hint', 'Which piece', 'The move', 'Hint'][hint.step]!} onClick={askHint} disabled={!canAsk || hint.step === 3} />;

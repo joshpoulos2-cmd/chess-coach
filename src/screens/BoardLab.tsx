@@ -70,7 +70,7 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
     else onDone(out);
   };
   return (
-    <Page title="Set up a position" back={onCancel} right={<DrawButton draw={draw} />}>
+    <Page title="Board editor" back={onCancel} right={<DrawButton draw={draw} />}>
       <div class="editor-wrap"><div class="editor">
         {squares.map((sq) => (
           <button type="button" key={sq} aria-label={sq} onClick={() => tap(sq)}

@@ -12,6 +12,8 @@ import { abandonGame, lossOnAbandon, newId } from '../core/record';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
+import { MiniBoard } from '../ui/MiniBoard';
+import '../styles/lean.css';
 import { coachOn } from './Play';
 
 type Kind = 'odds' | 'pawns' | 'opening' | 'endgame';
@@ -21,20 +23,19 @@ type Pick = 'white' | 'random' | 'black';
 let kept = {
   kind: 'odds' as Kind, short: 'bot' as 'bot' | 'you', piece: 'knight' as OddsPiece, colour: 'random' as Pick,
   opening: openings[0]!.id, line: 0, depth: 'start' as 'start' | 'whole', endgame: endgames[0]!.id, other: false,
+  custom: false,
 };
 
-export function Odds() {
-  const p = useStore().data.profile;
-  const [s, setState] = useState(kept);
-  const set = (next: Partial<typeof kept>) => setState((old) => (kept = { ...old, ...next }));
-  const [chosen, setElo] = useState<number | null>(null);
-  const bot = findBot(p.settings.bot);
-  const elo = bot?.elo ?? chosen ?? nearestLevel(p.elo.play);
-  const [coach, setCoach] = useState(coachOn);
-  const [confirm, setConfirm] = useState(false);
-  // Settled once per visit, so the preview shows the game you get.
-  const [coin] = useState<Color>(() => (Math.random() < 0.5 ? 'white' : 'black'));
+/** The four games most people want, one tap each. */
+const PRESETS: [string, Partial<typeof kept>][] = [
+  ['Bot has no queen', { kind: 'odds', short: 'bot', piece: 'queen' }],
+  ['Bot has no knight', { kind: 'odds', short: 'bot', piece: 'knight' }],
+  ['Kings and pawns', { kind: 'pawns' }],
+  [`${openings[0]!.name}, 3 moves in`, { kind: 'opening', opening: openings[0]!.id, line: 0, depth: 'start' }],
+];
 
+/** The game a setup gives: where it starts and which side you have. */
+function position(s: typeof kept, coin: Color) {
   const opening = openings.find((o) => o.id === s.opening) ?? openings[0]!;
   const line = opening.lines[s.line] ?? opening.lines[0]!;
   const endgame = endgames.find((e) => e.id === s.endgame) ?? endgames[0]!;
@@ -56,16 +57,39 @@ export function Odds() {
     const toMove: Color = startFen.split(' ')[1] === 'w' ? 'white' : 'black';
     userColor = s.other ? flip(toMove) : toMove;
   }
-  const { fens } = replay(startFen, moves);
+  return { userColor, startFen, moves, opening, endgame };
+}
 
-  const begin = () => {
+export function Odds() {
+  const p = useStore().data.profile;
+  const [s, setState] = useState(kept);
+  const set = (next: Partial<typeof kept>) => setState((old) => (kept = { ...old, ...next }));
+  const [chosen, setElo] = useState<number | null>(null);
+  const bot = findBot(p.settings.bot);
+  const elo = bot?.elo ?? chosen ?? nearestLevel(p.elo.play);
+  const [coach, setCoach] = useState(coachOn);
+  const [confirm, setConfirm] = useState(false);
+  // Settled once per visit, so the preview shows the game you get.
+  const [coin] = useState<Color>(() => (Math.random() < 0.5 ? 'white' : 'black'));
+
+  const { userColor, startFen, moves, opening, endgame } = position(s, coin);
+  const { fens } = replay(startFen, moves);
+  /** A ready-made game waiting for the answer to "abandon the current game?". */
+  const [preset, setPreset] = useState<typeof kept | null>(null);
+
+  const begin = (from: typeof kept | null = preset) => {
+    const g = position(from ?? s, coin);
     void store.commit((tx) => tx.current({
-      id: newId(), startedAt: Date.now(), userColor, botElo: elo, ...(bot ? { bot: bot.id } : {}), coach, rated: false,
-      startFen, moves, ...(moves.length ? { from: moves.length } : {}),
+      id: newId(), startedAt: Date.now(), userColor: g.userColor, botElo: elo, ...(bot ? { bot: bot.id } : {}), coach, rated: false,
+      startFen: g.startFen, moves: g.moves, ...(g.moves.length ? { from: g.moves.length } : {}),
     }));
     go('/game');
   };
-  const start = () => (store.data.current && lossOnAbandon(store.data.current) ? setConfirm(true) : begin());
+  const start = (from: typeof kept | null) => {
+    setPreset(from);
+    if (store.data.current && lossOnAbandon(store.data.current)) setConfirm(true);
+    else begin(from);
+  };
 
   const colours = (options: [Pick, string][]) => (
     <div class="setting">
@@ -75,7 +99,23 @@ export function Odds() {
   );
 
   return (
-    <Page title="Odds and positions" back={() => back('/play')} class="play">
+    <Page title="Odds and positions" back={() => (s.custom ? set({ custom: false }) : back('/play'))} class="play">
+      {!s.custom ? <>
+        <div class="presets">
+          {PRESETS.map(([name, change]) => {
+            const setup = { ...s, ...change };
+            const g = position(setup, coin);
+            return (
+              <button type="button" key={name} class="preset-card" onClick={() => start(setup)}>
+                <MiniBoard fen={`${replay(g.startFen, g.moves).fens.at(-1)!.split(' ')[0]} ${g.userColor === 'white' ? 'w' : 'b'}`} />
+                <b>{name}</b>
+              </button>
+            );
+          })}
+        </div>
+        <p class="muted small">Against {bot?.name ?? PLAIN_BOT}, {eloText(elo)}. Your rating does not change.</p>
+        <Button block onClick={() => set({ custom: true })}>Custom</Button>
+      </> : <>
       <Segmented label="Start from" value={s.kind} onChange={(kind) => set({ kind })}
         options={[['odds', 'Odds'], ['pawns', 'Pawns'], ['opening', 'Opening'], ['endgame', 'Endgame']]} />
       <div class="odds-preview"><Board fen={fens.at(-1)!} orientation={userColor} /></div>
@@ -139,8 +179,9 @@ export function Odds() {
       </section>
       <p class="muted small">These games never change your rating. There is no clock.{store.data.current && ' Starting replaces the game you have in progress.'}</p>
       <div class="play-go">
-        <Button variant="primary" block onClick={start}>Play</Button>
+        <Button variant="primary" block onClick={() => start(null)}>Play</Button>
       </div>
+      </>}
       {confirm && (
         <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>
           <p class="muted">It is rated and under way, so it counts as a loss.</p>

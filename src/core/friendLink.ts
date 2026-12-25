@@ -153,7 +153,9 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
       return;
     }
     // A line that has gone quiet is given up and made afresh.
-    if (dial?.open && !session.up(now) && now - Math.max(dial.at, session.data.heardAt) > DOWN + 2000 && !session.data.refused) {
+    // Or one that only works towards us: they stopped confirming what we send.
+    if (dial?.open && !session.data.refused && (session.unheard(now)
+      || (!session.up(now) && now - Math.max(dial.at, session.data.heardAt) > DOWN + 2000))) {
       drop(dial.id);
       renew(now);
     }

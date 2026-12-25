@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
-import { isUnhinged, linesOf } from '../core/banter';
+import { isUnhinged } from '../core/banter';
 import { BOT_LEVELS } from '../core/bot';
 import { PLAIN_BOT, BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
 import { parseControl } from '../core/clock';
@@ -10,10 +10,11 @@ import { Avatar } from '../ui/Avatar';
 import { Button, Page, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
 import {
-  coachOn, ColourPick, HelpChips, matchText, openingStart, pickColour, pickTime, RepertoirePick, setStrength, TimeButton,
+  coachOn, ColourPick, HelpChips, openingStart, pickColour, pickTime, RepertoirePick, setStrength, TimeButton,
   useStartGame, useStrength,
 } from '../ui/setup';
 import '../styles/banter.css';
+import '../styles/lean.css';
 
 // Kept while the app is open: the style filter and which levels were opened or closed.
 let kept: Style | 'all' = 'all';
@@ -28,6 +29,8 @@ export function Bots({ pick = false }: { pick?: boolean }) {
   const [, redraw] = useState(0);
   const [coachChoice, setCoach] = useState<boolean | null>(null);
   const [custom, setCustom] = useState(false);
+  /** Custom was tapped: show each aid, even before one is on. */
+  const [picking, setPicking] = useState(false);
   const [opening, setOpening] = useState('');
   const { start, asking } = useStartGame();
   const { elo: freeElo, matched, rating, ratingName } = useStrength();
@@ -50,7 +53,8 @@ export function Bots({ pick = false }: { pick?: boolean }) {
 
   const choose = (id: string) => void store.commit((tx) => { tx.profile.settings.bot = id; });
   const setMode = (m: Mode) => {
-    if (m === 'custom') return setCustom(true);
+    setPicking(m === 'custom');
+    if (m === 'custom') return;
     setCoach(m === 'help');
     void store.commit((tx) => { tx.profile.settings.aids = { bar: false, suggest: false, threats: false, feedback: false }; });
   };
@@ -74,7 +78,6 @@ export function Bots({ pick = false }: { pick?: boolean }) {
       </button>
     );
   };
-  const record = bot && p.botRecord?.[bot.id];
 
   return (
     <Page title="Bots" class="lobby bots" back={() => back(pick ? '/play/odds' : '/play')}>
@@ -83,17 +86,10 @@ export function Bots({ pick = false }: { pick?: boolean }) {
         <div>
           <h2>{bot?.name ?? PLAIN_BOT} <span>{eloText(elo)}</span></h2>
           {bot ? (
-            <>
-              <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {isUnhinged(bot) && !swear ? '' : bot.blurb}</p>
-              <p class="bubble">{linesOf(bot, swear)!.start}</p>
-              {record && <p class="bot-record">You: {record.w} won, {record.d} drawn, {record.l} lost</p>}
-            </>
+            <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {isUnhinged(bot) && !swear ? '' : bot.blurb}</p>
           ) : (
-            <>
-              <p class="bot-style">Any strength, with no particular habits. {matchText(elo, matched)}.</p>
-              <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
-                onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
-            </>
+            <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Practice bot strength"
+              onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
           )}
         </div>
       </section>
@@ -139,20 +135,27 @@ export function Bots({ pick = false }: { pick?: boolean }) {
               <ColourPick value={p.settings.playColour ?? 'random'} onChange={pickColour} />
               <TimeButton value={p.settings.time} onPick={(k) => { pickTime(k); setCoach(null); }} />
             </div>
-            <Segmented label="Mode" value={mode} onChange={setMode} options={[['rated', 'Rated'], ['help', 'With help'], ['custom', 'Custom']]} />
-            <Button variant="primary" block onClick={play}>{aided || opening ? 'Play, unrated' : 'Play'}</Button>
-            <p class="dock-note">
-              {aided ? 'Aids are on, so your rating stays as it is.'
-                : opening ? 'A repertoire start is unrated.'
-                  : coach ? 'Stops you after a big mistake. A takeback or hint makes it unrated.' : 'No help. Counts for your rating.'}
-            </p>
+            <div class="dock-row">
+              <button type="button" class="time-button bot-options" aria-haspopup="dialog" onClick={() => setCustom(true)}>
+                <Icon name="settings" size={20} /><b>Options</b>
+              </button>
+              <Button variant="primary" block onClick={play}>{aided || opening ? 'Play, unrated' : 'Play'}</Button>
+            </div>
           </>
         )}
       </div>
       {custom && (
-        <Sheet title="Custom help" onClose={() => setCustom(false)}>
-          <p class="muted">Any board aid makes the game unrated. Stopping after mistakes does so only if you take a move back.</p>
-          <HelpChips coach={coach} onCoach={setCoach} aids={aids} />
+        <Sheet title="Options" onClose={() => setCustom(false)}>
+          <Segmented label="Mode" value={picking ? 'custom' : mode} onChange={setMode} options={[['rated', 'Rated'], ['help', 'With help'], ['custom', 'Custom']]} />
+          <p class="muted small">
+            {aided ? 'Aids are on, so your rating stays as it is.'
+              : opening ? 'A repertoire start is unrated.'
+                : coach ? 'Stops you after a big mistake. A takeback or hint makes it unrated.' : 'No help. Counts for your rating.'}
+          </p>
+          {(picking || mode === 'custom') && <>
+            <p class="muted small">Any board aid makes the game unrated. Stopping after mistakes does so only if you take a move back.</p>
+            <HelpChips coach={coach} onCoach={setCoach} aids={aids} />
+          </>}
           <Button variant="primary" onClick={() => setCustom(false)}>Done</Button>
         </Sheet>
       )}

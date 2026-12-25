@@ -48,7 +48,6 @@ const Extra = ({ label, icon, onClick }: { label: string; icon: IconName; onClic
 export function Play() {
   const p = useStore().data.profile;
   const current = useStore().data.current;
-  const [person, setPerson] = useState(false);
   const [friends, setFriends] = useState(false);
   const table = readTable();
   const tableGame = table && !table.end && table.moves.length ? table : null;
@@ -99,13 +98,12 @@ export function Play() {
             lead={bot ? <Avatar id={bot.id} /> : <Icon name="target" size={26} />} onClick={() => go('/play/bots')} />
           <Entry title="Play the coach" sub={`Talks you through the game, ${eloText(freeElo)}`}
             lead={<Avatar id="coach" />} onClick={() => go('/play/coach')} />
-          <Entry title="Play a friend" sub="On one phone or two" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
+          <Entry title="Play a friend" sub="Next to you, far away or online" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
           <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Icon name="puzzle" size={26} />} onClick={() => go('/play/odds')} />
         </div>
         <div class="extras">
           <Extra label="Analysis board" icon="search" onClick={() => go('/board')} />
           <Extra label="Review your games" icon="import" onClick={() => go('/import')} />
-          <Extra label="Play a person" icon="share" onClick={() => setPerson(true)} />
         </div>
       </div>
       <div class="lobby-dock">
@@ -124,13 +122,11 @@ export function Play() {
             <Entry title="On two phones" sub="Each on your own, joined by a code" lead={<Icon name="share" size={26} />} onClick={() => go('/friend')} />
             <Entry title="On one phone" sub="Play someone next to you" lead={<Icon name="you" size={26} />} onClick={() => go('/play/together')} />
           </div>
-        </Sheet>
-      )}
-      {person && (
-        <Sheet title="Play a person" onClose={() => setPerson(false)}>
-          <p class="muted">Play there, then import the game here to review it.</p>
-          <Button onClick={() => window.open('https://www.chess.com/play/online', '_blank', 'noopener')}>Open chess.com</Button>
-          <Button onClick={() => window.open('https://lichess.org/', '_blank', 'noopener')}>Open Lichess</Button>
+          <p class="muted small">Or play a stranger online, then import the game here to review it.</p>
+          <div class="dock-row">
+            <Button block onClick={() => window.open('https://www.chess.com/play/online', '_blank', 'noopener')}>chess.com</Button>
+            <Button block onClick={() => window.open('https://lichess.org/', '_blank', 'noopener')}>Lichess</Button>
+          </div>
         </Sheet>
       )}
       {asking}

@@ -1,0 +1,33 @@
+/* The five plainer screens: subject tiles, preset cards, folded rows, the bot picker and puzzle buttons. */
+.subjects, .presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.subject, .preset-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; border: 0; border-radius: 16px; background: var(--raised); text-align: center; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); }
+.subject:active, .preset-card:active { transform: translateY(2px); }
+.subject { min-height: 140px; padding: 14px 12px; color: var(--accent); }
+.subject b { color: var(--text); font-size: 17px; line-height: 1.2; }
+.subject small { color: var(--muted); font-size: 13px; }
+.subject .progress { width: 100%; }
+.preset-card { padding: 10px; }
+.preset-card .mini { width: min(100%, 24dvh); }
+.preset-card b { font-size: 15px; line-height: 1.25; }
+
+.fold-mark { display: flex; color: var(--muted); transform: rotate(90deg); }
+[aria-expanded='true'] > .fold-mark { transform: rotate(-90deg); }
+
+.bots .chosen-bot { align-items: center; gap: 12px; }
+.bots .chosen-bot > .avatar { width: 56px; height: 56px; border-radius: 12px; }
+.bots .chosen-bot .bot-style { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bots .lobby-dock .dock-row > .btn-primary { flex: 1; min-height: 48px; font-size: 19px; }
+.bots .lobby-dock .dock-row > .bot-options { flex: 0 0 auto; padding: 0 16px; }
+
+/* Hint and Solution at thumb height: two or three controls get the whole bar. */
+.ps-bar:not(:has(> :nth-child(4))) { gap: 8px; padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); }
+.ps-bar:not(:has(> :nth-child(4))) > .act { flex: 1; width: auto; height: 56px; flex-direction: row; gap: 6px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); color: inherit; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+.ps-bar:not(:has(> :nth-child(4))) > .btn { height: 56px; }
+.ps-bar:not(:has(> :nth-child(4))) > .gap { display: none; }
+:root[data-theme='light'] .ps-bar:not(:has(> :nth-child(4))) > .act { background: var(--raised-2); }
+.ps-text p { font-size: 17px; }
+.ps-text .quiet, .ps-text .walk p.quiet { font-size: 13px; }
+.ps-text .ask { text-align: center; padding-top: 10px; color: var(--muted); }
+.ps-bar:not(:has(> :nth-child(4))) > .btn { font-size: 15px; }
+/* Three across: "Next puzzle" and its arrow fit a 375 wide phone. */
+.ps-bar:not(:has(> :nth-child(4))):has(> :nth-child(3)) > .act { min-width: 0; padding: 0 2px; gap: 4px; font-size: 13.5px; }

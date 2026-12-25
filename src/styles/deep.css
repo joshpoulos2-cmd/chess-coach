@@ -41,7 +41,7 @@
 
 /* Time use and deep review */
 .movestrip button.on .mv-time { color: inherit; }
-.mv-time { margin-left: 4px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mv-time { margin-left: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .timebars { flex: none; margin: 0; }
 .timebars svg { display: block; width: 100%; height: 30px; border-radius: 8px; background: var(--raised); touch-action: manipulation; }
 .timebars rect.mine { fill: var(--accent); }

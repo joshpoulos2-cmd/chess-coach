@@ -4,7 +4,7 @@ import { charts, insights, MIN_GAMES } from '../core/insights';
 import { milestones } from '../core/milestones';
 import { CONTENT } from '../core/roadmap';
 import { Backfill } from '../ui/Backfill';
-import { Button, List, Page, Sheet } from '../ui/common';
+import { Button, List, Page, Progress, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { gameRow } from './Library';
 import '../styles/insights.css';
@@ -16,21 +16,35 @@ export function Insights() {
   const top = findings.slice(0, 3);
   const n = facts.length;
   const reached = milestones(data, CONTENT);
+  const waiting = Object.values(data.games).some((g) => !g.review);
+  if (!enough) {
+    return (
+      <Page title="Insights" back={() => back('/you')} class="insights">
+        <section class="panel">
+          <h2>Your first report</h2>
+          <Progress value={n / MIN_GAMES} />
+          <p>{n} of {MIN_GAMES} games reviewed</p>
+          <Button variant="primary" onClick={() => go(waiting ? '/games' : '/play')}>{waiting ? 'Review your games' : 'Play a game'}</Button>
+        </section>
+        <section class="section">
+          <h3>Next milestones</h3>
+          <List>
+            {reached.filter((m) => m.next).slice(0, 3).map((m) => (
+              <div class="row milestone" key={m.id}><span class="row-main"><span class="row-title">{m.next}</span></span></div>
+            ))}
+          </List>
+        </section>
+      </Page>
+    );
+  }
 
   return (
     <Page title="Insights" back={() => back('/you')} class="insights">
       <p class="muted small">
-        {n ? `From your last ${n} reviewed ${n === 1 ? 'game' : 'games'}. Pasted games and games under ten of your moves are left out.` : 'These come from your reviewed games.'}
+        From your last {n} reviewed games. Pasted games and games under ten of your moves are left out.
         {' '}Accuracy is how close your moves came to the engine’s best, out of 100.
       </p>
-      {!enough && (
-        <section class="panel">
-          <h2>Not enough games yet</h2>
-          <p>Review {MIN_GAMES - n} more {MIN_GAMES - n === 1 ? 'game' : 'games'} to get your first findings. A handful of games can easily mislead.</p>
-          <Button variant="primary" onClick={() => go('/play')}>Play a game</Button>
-        </section>
-      )}
-      {enough && !top.length && (
+      {!top.length && (
         <section class="panel">
           <h2>Nothing stands out</h2>
           <p>No pattern in your games is clear enough to single out. More reviewed games may show one.</p>
@@ -45,7 +59,7 @@ export function Insights() {
         </section>
       ))}
       <Backfill />
-      {n > 0 && charts(facts).map((c) => (
+      {charts(facts).map((c) => (
         <section class="panel" key={c.title}>
           <h2>{c.title}</h2>
           {c.bars.map((b) => (

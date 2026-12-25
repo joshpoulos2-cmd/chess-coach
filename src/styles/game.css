@@ -8,10 +8,10 @@
 .gf-right { min-width: 48px; display: flex; justify-content: flex-end; }
 .head-on .btn { color: var(--accent); background: var(--accent-soft); }
 
-.gf-strip { flex: none; height: 32px; display: flex; align-items: center; background: var(--raised); overflow: hidden; }
-.gf-strip .movestrip { flex: 1; min-width: 0; height: 32px; align-items: center; padding: 0 6px; font-size: 14px; position: relative; }
-.gf-strip .movestrip button { flex: none; min-width: 30px; min-height: 26px; height: 26px; padding: 0 8px; border-radius: 99px; font-weight: 600; }
-.gf-strip .movestrip button.on { background: var(--accent); color: var(--on-accent); font-weight: 750; }
+.gf-strip { flex: none; height: 32px; display: flex; align-items: center; background: var(--raised); }
+.gf-strip .movestrip { flex: 1; min-width: 0; height: 44px; margin-block: -6px; align-items: center; padding: 0 6px; font-size: 14px; }
+.gf-strip .movestrip button { flex: none; min-width: 44px; height: 44px; padding: 9px 7px; border-radius: 99px; font-weight: 600; }
+.gf-strip .movestrip button.on { background-color: var(--accent); color: var(--on-accent); font-weight: 750; }
 .gf-strip .movestrip span { padding-left: 6px; font-size: 13px; }
 .strip-name { flex: 1; min-width: 0; padding: 0 14px; font-size: 13px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .strip-eval { flex: none; margin-right: 8px; min-width: 46px; padding: 0 6px; border-radius: 5px; background: var(--raised-2); text-align: center; font-size: 12px; font-weight: 800; line-height: 20px; }

@@ -25,8 +25,8 @@
 .pz-quick-icon { display: flex; color: #f5832f; }
 .pz-quick-icon path { stroke-width: 2.2; }
 .pz-quick-label { font-size: 14px; font-weight: 750; line-height: 1.2; }
-.pz-quick-note { font-size: 11px; color: var(--muted); line-height: 1.2; white-space: nowrap; }
-.pz-count { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: #e0473a; color: #fff; font-size: 11px; font-weight: 800; box-shadow: 0 0 0 2px var(--head); }
+.pz-quick-note { font-size: 12px; color: var(--muted); line-height: 1.2; white-space: nowrap; }
+.pz-count { position: absolute; top: -5px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 10px; background: #e0473a; color: #fff; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 2px var(--head); }
 
 .pzt { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .pzt::-webkit-scrollbar { display: none; }
@@ -74,14 +74,12 @@
 
 .pz-actions { flex: none; display: flex; gap: 10px; padding: 10px 12px 14px; background: var(--raised); }
 .pz-btn {
-  flex: 1; min-width: 0; min-height: 54px; border: 0; border-radius: 11px; color: #fff; font-size: 19px; font-weight: 800;
-  background: linear-gradient(#8abb52, #73a641); box-shadow: 0 5px 0 #517a2c, inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); transition: transform 0.15s, box-shadow 0.15s;
+  flex: 1; min-width: 0; min-height: 50px; border: 0; border-radius: 14px; color: var(--on-accent); font-size: 17px; font-weight: 700;
+  background: var(--accent); box-shadow: 0 3px 0 var(--accent-press); transition: transform 0.08s, box-shadow 0.08s;
 }
-.pz-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #517a2c; }
-.pz-btn.plain { background: var(--raised-2); color: var(--text); text-shadow: none; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-.pz-btn.plain:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
-:root[data-theme='light'] .pz-btn.plain { box-shadow: 0 5px 0 #cbc3b4; }
+.pz-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-press); }
+.pz-btn.plain { background: var(--raised-2); color: var(--text); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.pz-btn.plain:active { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22); }
 .pz-list { flex: none; width: 58px; display: grid; place-items: center; }
 
 .pz .sheet { background: var(--bg); padding-left: 16px; padding-right: 16px; }

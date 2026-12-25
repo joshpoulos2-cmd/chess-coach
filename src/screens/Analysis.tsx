@@ -185,8 +185,8 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
       {sans.map((san, i) => (
         <>
           {((i + black) % 2 === 0 || i === 0) && <span>{Math.floor((i + black) / 2) + 1}{(i + black) % 2 ? '...' : '.'}</span>}
-          <button type="button" class={at === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)}>
-            <i class={`dot ${review.moves[i]!.cls}`} />{san}{mode === 'all' && tools.time(i)}
+          <button type="button" class={at === i + 1 ? 'on' : ''} aria-label={`${san}, ${CLASS_NAME[review.moves[i]!.cls]}`} onClick={() => pick(i + 1)}>
+            <i class={`dot ${review.moves[i]!.cls}`} />{san}{STRIP_MARK[review.moves[i]!.cls]}{mode === 'all' && tools.time(i)}
           </button>
         </>
       ))}
@@ -256,6 +256,9 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
     </>
   );
 }
+
+/** The marks chess books put after a move, so that a grade is not told by colour alone. */
+const STRIP_MARK: Partial<Record<MoveClass, string>> = { brilliant: '!!', great: '!', inaccuracy: '?!', mistake: '?', miss: ' ✕', blunder: '??' };
 
 export function Analysis({ id }: { id: string }) {
   const game = useStore().data.games[id];

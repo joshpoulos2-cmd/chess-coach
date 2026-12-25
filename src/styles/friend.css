@@ -9,3 +9,5 @@
 .friend-status { text-align: center; }
 .phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .friend-back { padding: calc(8px + env(safe-area-inset-top)) 16px 0; }
+/* Large, black on white in either theme, so any camera reads it. It shrinks on a short screen. */
+.friend .friend-qr { display: block; align-self: center; width: min(100%, 260px, 36vh); aspect-ratio: 1; border-radius: 10px; }

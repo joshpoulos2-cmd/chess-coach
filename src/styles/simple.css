@@ -15,7 +15,7 @@
 .page.home { gap: 10px; padding-bottom: 12px; }
 .page.home > * { flex-shrink: 0; }
 .home-head { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; }
-.home-head h1 { font-size: 26px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-head h1 { font-size: 26px; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .home-head .flame { display: flex; align-items: center; gap: 4px; font-size: 19px; font-weight: 800; color: var(--warn); white-space: nowrap; }
 .home-head .flame.cold { color: var(--muted); }
 .home-done { margin-top: -6px; color: var(--muted); font-size: 14px; }
@@ -56,7 +56,7 @@
 /* More */
 .more-who { display: flex; align-items: center; gap: 12px; }
 .more-who .avatar-me { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--raised-2); color: var(--accent); }
-.more-who h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-who h2 { min-width: 0; overflow-wrap: anywhere; }
 .more-ratings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; }
 .more-ratings div { padding: 6px 0; border-radius: 10px; background: var(--raised); }
 .more-ratings dt { color: var(--muted); font-size: 12px; }

@@ -9,7 +9,7 @@
 .section > h3 { padding: 0 4px; }
 
 .tabbar { display: flex; flex: none; border-top: 1px solid var(--line); background: var(--bg); padding: 4px 4px env(safe-area-inset-bottom); }
-.tabbar button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; transition: color 0.15s; }
+.tabbar button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; transition: color 0.15s; }
 .tabbar button.on { color: var(--accent); }
 
 .bs { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); animation: fade 0.18s; }
@@ -43,7 +43,7 @@
 .step.done b { color: var(--muted); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat { background: var(--raised); border-radius: 14px; padding: 11px 12px; }
-.stat b { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
+.stat b { display: block; white-space: nowrap; font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; }
 .stat span { font-size: 13px; color: var(--muted); }
 
 .road-card { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: transparent; text-align: left; }
@@ -97,7 +97,7 @@
 
 .graph { width: 100%; height: 46px; flex: none; border-radius: 10px; background: var(--raised); display: block; touch-action: none; }
 .chart { width: 100%; height: auto; display: block; }
-.chart text { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart text { fill: var(--muted); font-size: 13px; font-family: var(--font); }
 .calendar { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 4px; }
 .calendar i { aspect-ratio: 1; border-radius: 4px; background: var(--raised-2); }
 .calendar i.on { background: var(--accent); opacity: 0.65; }
@@ -168,12 +168,12 @@
 .feedback.why p { font-size: 14px; line-height: 1.35; margin-top: 5px; }
 .more { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-weight: 650; font-size: 14px; }
 
-.evalbar-slot { flex: none; height: 16px; padding: 1px 0 3px; }
-.evalbar { position: relative; height: 12px; margin: 0 auto; width: calc(100% - 12px); border-radius: 4px; background: #3b3a36; overflow: hidden; }
+.evalbar-slot { flex: none; height: 16px; padding: 0 0 2px; }
+.evalbar { position: relative; height: 14px; margin: 0 auto; width: calc(100% - 12px); border-radius: 4px; background: #3b3a36; overflow: hidden; }
 .evalbar.black { background: #f2f1ec; }
 .evalbar i { position: absolute; inset: 0 auto 0 0; background: #f2f1ec; transition: width 0.35s ease-out; }
 .evalbar.black i { background: #3b3a36; }
-.evalbar b { position: absolute; top: 0; font-size: 10px; line-height: 12px; font-weight: 800; padding: 0 5px; font-variant-numeric: tabular-nums; }
+.evalbar b { position: absolute; top: 0; font-size: 12px; line-height: 14px; font-weight: 800; padding: 0 5px; font-variant-numeric: tabular-nums; }
 .evalbar b.left { left: 0; color: #23221f; }
 .evalbar b.right { right: 0; color: #23221f; }
 .evalbar.white b.right, .evalbar.black b.left { color: #f2f1ec; }
@@ -197,11 +197,12 @@
 .aid { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .aid .segmented { flex: 0 0 132px; }
 
-.movestrip { display: flex; gap: 2px; overflow-x: auto; flex: none; white-space: nowrap; scrollbar-width: none; font-size: 15px; }
+/* The move buttons are 44px to touch; the padding is not painted, so they look as small as before. */
+.movestrip { display: flex; gap: 2px; overflow-x: auto; flex: none; white-space: nowrap; scrollbar-width: none; font-size: 15px; position: relative; z-index: 2; margin-block: -7px; }
 .movestrip span { color: var(--muted); align-self: center; padding-left: 6px; }
 .movestrip button .dot { display: inline-block; margin-right: 4px; vertical-align: 1px; }
-.movestrip button { border: 0; background: none; padding: 3px 6px; min-height: 30px; border-radius: 7px; }
-.movestrip button.on { background: var(--raised-2); font-weight: 700; }
+.movestrip button { border: 0; background: none; padding: 7px 7px; min-height: 44px; min-width: 44px; border-radius: 14px; background-clip: content-box; }
+.movestrip button.on { background-color: var(--raised-2); font-weight: 700; }
 .class-icon { flex: none; }
 
 .counts { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -226,7 +227,8 @@
 .bs:has(.player-row) .bs-actions { min-height: 60px; padding-top: 5px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); gap: 7px; }
 .bs:has(.player-row) .feedback strong { font-size: 16px; }
 .bs:has(.player-row) .feedback p { margin-top: 1px; font-size: 14px; line-height: 1.3; }
-.bs:has(.player-row) .movestrip button { min-height: 26px; padding-block: 1px; }
+.bs:has(.player-row) .movestrip { margin-block: -9px; }
+.bs:has(.player-row) .movestrip button { padding-block: 9px; }
 .bs:has(.player-row) .graph { height: 34px; }
 
 
@@ -289,6 +291,10 @@
 .taps button { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .taps button.right { box-shadow: inset 0 0 0 4px var(--accent); background: var(--accent-soft); }
 .taps button.wrong { box-shadow: inset 0 0 0 4px var(--bad); }
+:is(.taps, .picker) button:is(.right, .wrong) { position: relative; }
+:is(.taps, .picker) button:is(.right, .wrong)::after { position: absolute; top: 1px; right: 1px; width: 18px; height: 18px; border-radius: 9px; color: #fff; font: 800 13px/18px var(--font); text-align: center; }
+:is(.taps, .picker) button.right::after { content: '\2713' / 'right'; background: #2f6b16; }
+:is(.taps, .picker) button.wrong::after { content: '\2717' / 'wrong'; background: #a3261c; }
 .bite-pop { position: absolute; z-index: 4; width: 12.5%; height: 12.5%; border-radius: 50%; border: 3px solid var(--accent); pointer-events: none; opacity: 0; animation: bite-pop 0.5s ease-out; }
 @keyframes bite-pop { from { opacity: 0.95; transform: scale(0.6); } to { opacity: 0; transform: scale(1.7); } }
 @media (prefers-reduced-motion: reduce) { .bite-pop, .bite-say { animation: none; } .bite-bar i { transition: none; } }

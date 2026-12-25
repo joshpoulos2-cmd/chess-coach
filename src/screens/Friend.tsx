@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
 import { parseControl } from '../core/clock';
-import { cleanName, CODE_LENGTH, makeCode, myColor, NAME_LENGTH, newSession, readCode, type Person, type Setup } from '../core/friend';
+import { cleanName, CLOCK_RULE, CODE_LENGTH, makeCode, myColor, NAME_LENGTH, newSession, readCode, type Person, type Setup } from '../core/friend';
 import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
 import { clearFriend, readFriend, writeFriend } from '../core/friendStore';
 import { ratingOf } from '../core/rating';
@@ -115,6 +115,7 @@ export function Friend({ code: linked }: { code?: string }) {
           </>
         )}
         <p class="muted small">Friend games do not change your Elo. You can review them afterwards.</p>
+        <p class="muted small">{CLOCK_RULE}</p>
         <p class="muted small">Some networks cannot join two phones. The same home Wi-Fi works best.</p>
         <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly, so each can see the other's internet address. A free public service (PeerJS) helps them find each other, and the game then goes straight between them, encrypted. There is no relay. Only your name, rating and the game are sent.</p></details>
         {scores.length > 0 && (
