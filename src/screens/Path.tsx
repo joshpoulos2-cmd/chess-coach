@@ -3,7 +3,9 @@ import { useMemo, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { buildUnit, type Bite, type BuildOptions } from '../core/bites';
 import { crownOf, currentUnit, unitsOf, unlocked, type Unit as PathUnit } from '../core/path';
+import { buildCourse } from '../core/course';
 import { startPlayIt } from '../core/playIt';
+import { loadedTracks } from '../core/tracks';
 import { recordMiss, recordUnit } from '../core/record';
 import { play } from '../core/sound';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
@@ -11,6 +13,7 @@ import { Button, Page, Sheet } from '../ui/common';
 import { Crowns } from '../ui/Crowns';
 import { Icon } from '../ui/icons';
 import { usePlanStep } from '../ui/PlanNext';
+import { useTracks } from '../ui/useTracks';
 
 export function PathScreen({ id }: { id: string }) {
   const p = useStore().data.profile;
@@ -75,6 +78,7 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const bites = useMemo(() => (o ? buildUnit(o, n, { mode }) : []), [id, n, round]);
   const [result, setResult] = useState<SessionResult | null>(null);
   const plan = usePlanStep('opening');
+  useTracks();
   if (!o || !unit || !bites.length) { go('/learn/openings', true); return null; }
   const units = unitsOf(o);
   const toPath = () => back(`/path/${o.id}`);
@@ -90,7 +94,8 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   if (result) {
     const accuracy = result.asked ? Math.round((100 * result.right) / result.asked) : 100;
     const passed = mode !== 'check' || result.asked - result.right <= 1;
-    const nextOne = units[n + 1];
+    // The same next lesson as on the Learn trail and on Home.
+    const onward = passed ? buildCourse(store.data.profile, loadedTracks()).next : null;
     return (
       <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Unit complete') : 'Not yet'} back={toPath}>
         <div class="unit-end">
@@ -104,10 +109,10 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
         </div>
         {!passed && <Button variant="primary" block onClick={() => go(`/unit/${o.id}/${n}`, true)}>Learn this unit</Button>}
         {passed && plan.complete && <Button variant="primary" block onClick={plan.next}>Continue plan</Button>}
-        {passed && nextOne && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(`/unit/${o.id}/${n + 1}`, true)}>Next unit</Button>}
-        {passed && !nextOne && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => startPlayIt(store, o)}>Play it</Button>}
+        {onward && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(onward.to, true)}>Next: {onward.title}</Button>}
+        {passed && n === units.length - 1 && <Button variant={plan.complete || onward ? 'secondary' : 'primary'} block onClick={() => startPlayIt(store, o)}>Play it</Button>}
         {passed && mode !== 'check' && <Button block onClick={() => { setResult(null); setRound(round + 1); }}>Again for another crown</Button>}
-        <Button block variant="ghost" onClick={toPath}>Back to the path</Button>
+        <Button block variant="ghost" onClick={toPath}>Done</Button>
       </Page>
     );
   }

@@ -42,7 +42,7 @@ export function Opening({ id }: { id: string }) {
       </Button>
       {learned && unlearned >= 0 && <Button block onClick={() => go(`/opening/${o.id}/learn/${unlearned}`)}>Learn the next line</Button>}
       <Button block variant={mine ? 'ghost' : 'secondary'} icon={mine ? 'check' : 'plus'} onClick={toggle}>
-        {mine ? 'In your repertoire. Tap to remove' : 'Add to repertoire'}
+        {mine ? 'In My openings. Tap to remove' : 'Add to My openings'}
       </Button>
       <OpeningExplorer key={o.id} opening={o} />
     </Page>

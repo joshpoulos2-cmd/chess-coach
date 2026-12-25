@@ -49,7 +49,7 @@ export function Coach() {
         <section class="panel">
           <h3>Help</h3>
           <HelpChips coach={coach} onCoach={setCoach} aids={aids} />
-          <p class="muted small">Any board aid makes the game unrated, and so does a takeback or a hint.</p>
+          <p class="muted small">With any board aid, a takeback or a hint, the game does not change your Elo.</p>
         </section>
         <RepertoirePick value={opening} onChange={setOpening} />
       </div>

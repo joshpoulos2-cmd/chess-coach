@@ -28,13 +28,13 @@ export function AidsSheet({ aids, onChange, onClose, rated, onUnrate }: {
   if (asking) return (
     <Sheet title="Make this game unrated?" onClose={() => setAsking(null)}>
       <p class="muted">With any aid on, this game will not change your rating.</p>
-      <Button variant="primary" onClick={() => { onUnrate?.(); onChange({ ...aids, [asking]: true }); setAsking(null); }}>Turn on, unrated</Button>
+      <Button variant="primary" onClick={() => { onUnrate?.(); onChange({ ...aids, [asking]: true }); setAsking(null); }}>Turn on, keep my Elo as it is</Button>
       <Button onClick={() => setAsking(null)}>Stay rated</Button>
     </Sheet>
   );
   return (
     <Sheet title="Aids" onClose={onClose}>
-      {rated !== undefined && <p class="muted">{rated ? 'This game is rated while all four are off.' : 'This game is unrated.'}</p>}
+      {rated !== undefined && <p class="muted">{rated ? 'This game is rated while all four are off.' : 'This game does not change your Elo.'}</p>}
       <AidSwitches aids={aids} onChange={(key, on) => (on && rated ? setAsking(key) : onChange({ ...aids, [key]: on }))} />
       <Button onClick={onClose}>Done</Button>
     </Sheet>

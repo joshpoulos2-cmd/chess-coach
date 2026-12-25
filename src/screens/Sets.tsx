@@ -141,7 +141,7 @@ export function Sets() {
         <Segmented label="Number of puzzles" value={count} onChange={setCount} options={[[5, '5'], [10, '10'], [20, '20']]} />
         {error && <p class="muted">{error}</p>}
         <Button variant="primary" block disabled={busy} onClick={start}>{busy ? 'Finding puzzles' : 'Start set'}</Button>
-        <p class="muted small">Unrated. Solve it once with help, then repeat the same puzzles against the clock.</p>
+        <p class="muted small">This does not change your Elo. Solve it once with help, then repeat the same puzzles against the clock.</p>
       </section>
       {sets.length > 0 && (
         <section class="panel">

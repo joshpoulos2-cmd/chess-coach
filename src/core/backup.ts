@@ -54,6 +54,7 @@ function validate(d: unknown): string | null {
   if (p.units !== undefined && !every(p.units, (x) => num(x.c) && num(x.t))) return 'opening path';
   if (p.trainers !== undefined && !every(p.trainers, (x) => num(x.level) && Array.isArray(x.recent))) return 'practice results';
   if (p.seenThemes !== undefined && !strs(p.seenThemes)) return 'puzzle lessons';
+  if (p.tips !== undefined && !strs(p.tips)) return 'coach notes';
   if (p.friendName !== undefined && !str(p.friendName)) return 'your name';
   if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every((x) => isObj(x) && str(x.id) && str(x.theme)
     && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle) && Array.isArray(x.passes)

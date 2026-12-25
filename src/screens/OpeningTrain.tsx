@@ -127,7 +127,7 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   } else if (learning) {
     panel = <Feedback title={mine ? `Play ${main!.san}` : 'Opponent replies'}>{mine ? main!.comment || note : note}</Feedback>;
   } else {
-    panel = <Feedback title={mine ? 'Your move' : 'Opponent replies'}>{note || 'Play your repertoire from memory.'}</Feedback>;
+    panel = <Feedback title={mine ? 'Your move' : 'Opponent replies'}>{note || 'Play your opening from memory.'}</Feedback>;
   }
 
   return (
@@ -139,7 +139,7 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
       panel={panel}
       actions={done && offer ? <>
         <Button onClick={() => answer(false)}>Not now</Button>
-        <Button variant="primary" onClick={() => answer(true)}>Add to repertoire</Button>
+        <Button variant="primary" onClick={() => answer(true)}>Add to My openings</Button>
       </> : done ? <>
         {plan.complete ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>
           : learning ? <>

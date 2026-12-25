@@ -6,10 +6,11 @@ import type { Bite } from '../core/bites';
 import { play } from '../core/sound';
 import { buildTrackUnit } from '../core/trackBites';
 import { recordTrackMiss, recordTrackUnit } from '../core/trackRecord';
-import { currentIn, findUnit, openIn, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
+import { currentIn, findUnit, loadedTracks, openIn, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Loading, Page, Sheet } from '../ui/common';
 import { Crowns } from '../ui/Crowns';
+import { buildCourse } from '../core/course';
 import { Icon } from '../ui/icons';
 import { usePlanStep } from '../ui/PlanNext';
 import { Tile } from '../ui/PuzzleTrail';
@@ -142,7 +143,8 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
 
   const passed = passes(result);
   const accuracy = result.asked ? Math.round((100 * result.right) / result.asked) : 100;
-  const nextOne = unitsIn(track)[n + 1];
+  // The same next lesson as on the Learn trail and on Home.
+  const onward = passed ? buildCourse(store.data.profile, loadedTracks()).next : null;
   const lesson = lessons.find((l) => l.id === unit.lesson);
   return (
     <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Unit complete') : 'Not yet'} back={toTrack}>
@@ -157,11 +159,11 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
       </div>
       {!passed && <Button variant="primary" block onClick={() => go(`/drill/${unit.id}`, true)}>Learn this unit</Button>}
       {passed && plan.complete && <Button variant="primary" block onClick={plan.next}>Continue plan</Button>}
-      {passed && nextOne && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(`/drill/${nextOne.unit.id}`, true)}>Next: {nextOne.unit.title}</Button>}
+      {onward && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(onward.to, true)}>Next: {onward.title}</Button>}
       {passed && <Button block icon="play" onClick={() => go('/play')}>Try it in a game</Button>}
       {passed && lesson && <Button block icon="learn" onClick={() => go(`/lesson/${lesson.id}`)}>Read the lesson</Button>}
       {passed && mode !== 'check' && <Button block onClick={() => { setResult(null); setRound(round + 1); }}>Again for another crown</Button>}
-      <Button block variant="ghost" onClick={toTrack}>Back to {track.name}</Button>
+      <Button block variant="ghost" onClick={toTrack}>Done</Button>
     </Page>
   );
 }

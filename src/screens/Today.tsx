@@ -1,117 +1,126 @@
+// Home: a short list of what to do, and one green button that does the first of it.
 import { useEffect } from 'preact/hooks';
 import { go, store, useStore } from '../app';
-import { newGames } from '../core/autoImport';
-import { makeBackup, shareBackup } from '../core/backup';
-import { buildPlan, nextStep, planStale, stepRoute, topUpPlan } from '../core/daily';
-import { ratingOf, uncertainty } from '../core/rating';
-import { roadmap } from '../core/roadmap';
+import { eloText, findBot, opponentName } from '../core/bots';
+import { replay, START_FEN } from '../core/chess';
+import { buildCourse } from '../core/course';
+import { buildPlan, planStale, topUpPlan } from '../core/daily';
+import { firstUndone, homeCards, unreviewedLast, type HomeCard } from '../core/home';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
-import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { ResetCard } from '../ui/ResetCard';
-import { Sure } from '../ui/Sure';
-import { WeeklyReport } from '../ui/WeeklyReport';
+import { MiniBoard } from '../ui/MiniBoard';
+import { useStrength } from '../ui/setup';
+import { useTracks } from '../ui/useTracks';
+import '../styles/library.css';
+import '../styles/puzzletab.css';
+import '../styles/simple.css';
 
-const WEEK = 7 * 86_400_000;
-const FOURTEEN_DAYS = 14 * 86_400_000;
+/** Pictures for cards with no position of their own: a knight fork, and the board before a game. */
+const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
+
+const hello = (hour: number) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+interface Shown { title: string; line: string; fen: string; to: string; start: string }
 
 export function Today() {
   const s = useStore();
-  const { profile: p, cards, current, log } = s.data;
+  const { profile: p, cards, current, games } = s.data;
+  const tracks = useTracks();
+  const { elo: freeElo } = useStrength();
   useEffect(() => {
-    // The plan can name a track unit, so the tracks are fetched first.
+    // The plan names the next unit on the trail, so the tracks are fetched first.
     void loadTracks().finally(() => {
       const plan = planStale(store.data.profile) ? buildPlan(store.data) : topUpPlan(store.data);
       if (plan) void store.commit((tx) => { tx.profile.plan = plan; });
     });
   }, [p.settings.minutes, !p.plan, new Date().toDateString()]);
 
-  const steps = p.plan?.steps ?? [];
-  const next = nextStep(p);
-  const due = dueCards(cards).length;
-  const started = steps.some((x) => x.done > 0);
-  const days = streak(p.days);
-  const map = roadmap(s.data);
-  const playSure = uncertainty(ratingOf(p, 'none'));
-  const incoming = newGames(s.data.games);
-  // After a finished plan, once a week. Otherwise only when it has been a long time.
-  const weekly = !next && steps.length > 0 && Date.now() - p.lastBackup > WEEK;
-  const needsBackup = !weekly && log.length >= 20 && Date.now() - (p.lastBackup || p.created) > FOURTEEN_DAYS;
-  const backUp = async () => {
-    if (await shareBackup(makeBackup(store.data))) await store.commit((tx) => { tx.profile.lastBackup = Date.now(); });
+  const next = tracks ? buildCourse(p, tracks).next : null;
+  const home = homeCards(s.data);
+  const bot = findBot(p.settings.bot);
+  const kind = p.settings.lastPlay ?? 'bot';
+  const opponent = kind === 'friend' ? 'With a friend'
+    : kind === 'coach' || !bot ? `Coach, ${eloText(freeElo)}` : `${bot.name}, ${eloText(bot.elo)}`;
+
+  const show = (c: HomeCard): Shown => {
+    const left = c.step ? c.step.target - c.step.done : 0;
+    switch (c.id) {
+      case 'resume': {
+        const fen = replay(current!.startFen, current!.moves).fens.at(-1)!;
+        return { title: 'Resume your game', line: `Against ${opponentName(current!)}`, fen, to: '/game', start: 'Resume your game' };
+      }
+      case 'lesson': return {
+        title: 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
+        line: !next ? (tracks ? 'Every lesson passed' : 'One moment') : c.done ? `Done. Next: ${next.title}` : next.title,
+        start: next && next.title.length <= 24 ? `Start: ${next.title}` : 'Start: next lesson',
+      };
+      case 'puzzles': {
+        const n = left > 0 ? left : 8;
+        return {
+          title: 'Puzzles', fen: p.pending?.fen ?? FORK,
+          line: c.done ? `Elo ${p.elo.puzzle}, ${c.step!.target} solved today` : `Elo ${p.elo.puzzle}, solve ${n} today`,
+          to: c.step?.ref ? `/puzzles/train/${c.step.ref}` : '/puzzles/train', start: `Start: ${plural(n, 'puzzle')}`,
+        };
+      }
+      case 'play': return { title: 'Play', line: opponent, fen: START_FEN, to: '/play', start: 'Start: play a game' };
+      case 'last': {
+        const g = unreviewedLast(games)!;
+        const rival = g.userColor === 'white' ? g.black : g.white;
+        return {
+          title: 'Review your last game', line: `Against ${rival}`, fen: replay(g.startFen, g.moves).fens.at(-1)!,
+          to: `/analysis/${g.id}`, start: 'Start: review your game',
+        };
+      }
+      case 'reviews': {
+        const due = dueCards(cards);
+        const n = c.step && left > 0 ? Math.min(left, due.length) : due.length;
+        const first = due[0]?.data;
+        return {
+          title: c.done ? 'Reviews' : 'Reviews due', line: c.done ? 'Done for today' : `${plural(due.length, 'position')} to go over`,
+          fen: first && 'fen' in first ? first.fen : first?.kind === 'puzzle' ? first.puzzle.fen : START_FEN,
+          to: '/review', start: `Start: ${plural(n || 1, 'review')}`,
+        };
+      }
+      case 'daily': return {
+        title: 'Daily puzzle', line: c.done ? 'Solved today' : 'A new one every day', fen: p.daily?.puzzle.fen ?? FORK,
+        to: '/puzzles/daily', start: 'Start: daily puzzle',
+      };
+    }
   };
 
+  const todo = firstUndone(s.data);
+  const action = todo ? show(todo) : null;
+  const days = streak(p.days);
+
   return (
-    <Page title="Today" class="today" right={<Button variant="ghost" icon="flame" label={`${days} day streak`} onClick={() => go('/you')}>{String(days)}</Button>}>
-      <ResetCard />
-      <button type="button" class="road-card" onClick={() => go('/roadmap')}>
-        <span class="road-head">
-          <b>Stage {map.current.n} of {map.stages.length}: {map.current.name}</b>
-          <Icon name="next" size={18} />
-        </span>
-        <Progress value={map.current.progress} />
-        <span class="road-next">{map.next ? map.next.next : 'Every goal is met. Keep your skills sharp.'}</span>
-        {map.next && <span class="road-why">{map.next.reason}</span>}
-      </button>
-
-      {incoming.suggest && (
-        <List>
-          <Row title={`${incoming.count} new ${incoming.count === 1 ? 'game' : 'games'} to review`} lead={<Icon name="import" />}
-            sub={`Start with ${incoming.suggest.white} vs ${incoming.suggest.black}`} onClick={() => go(`/analysis/${incoming.suggest!.id}`)} />
-        </List>
-      )}
-
-      <section class="hero">
-        <h2>{next || !steps.length ? `Your ${p.settings.minutes} minute plan` : 'Plan complete'}</h2>
-        <div class="steps">
-          {steps.map((x, i) => {
-            const done = x.done >= x.target;
+    <>
+      <main class="page home">
+        <div class="home-head">
+          <h1>{hello(new Date().getHours())}{p.friendName ? `, ${p.friendName}` : ''}</h1>
+          <span class={`flame${days ? '' : ' cold'}`} role="img" aria-label={`${days} day streak`}><Icon name="flame" size={24} />{days}</span>
+        </div>
+        <p class="home-done">{home.total ? `${home.done} of ${home.total} done today` : 'Getting today ready'}</p>
+        <ResetCard />
+        <div class="home-cards">
+          {home.cards.map((c) => {
+            const x = show(c);
             return (
-              <button type="button" key={i} class={`step${done ? ' done' : x === next ? ' current' : ''}`} onClick={() => go(stepRoute(x))}>
-                <i>{done && <Icon name="check" size={15} />}</i>
-                <span>
-                  <b>{x.title}{!done && x.target > 1 && x.done > 0 ? ` (${x.done} of ${x.target})` : ''}</b>
-                  {x === next && <small>{x.reason}</small>}
-                </span>
+              <button type="button" key={c.id} class={`home-card${c.done ? ' done' : ''}`} onClick={() => go(x.to)}>
+                <MiniBoard fen={x.fen} />
+                <span><b>{x.title}</b><small>{x.line}</small></span>
+                <i aria-label={c.done ? 'Done' : undefined}><Icon name={c.done ? 'check' : 'next'} size={18} /></i>
               </button>
             );
           })}
         </div>
-        {next
-          ? <Button variant="primary" block onClick={() => go(stepRoute(next))}>{started ? 'Continue' : 'Start'}</Button>
-          : steps.length > 0 && <>
-            <p>Good work. Come back tomorrow, or keep going.</p>
-            <Button variant="primary" block onClick={() => go('/puzzles/train')}>Solve more puzzles</Button>
-          </>}
-      </section>
-
-      <WeeklyReport />
-
-      <div class="stat-line">
-        <span>Puzzle <b>{p.elo.puzzle}</b><Sure p={p} /></span>
-        <span>Play <b>{p.elo.play}</b>{playSure && <small class="sure"> ± {playSure}</small>}</span>
-        <span>To review <b>{due}</b></span>
+      </main>
+      <div class="home-go">
+        <button type="button" class="pz-btn" onClick={() => go(action?.to ?? '/play')}>{action?.start ?? 'Play a game'}</button>
       </div>
-
-      {current && (
-        <List>
-          <Row title="Resume your game" sub={`Against Coach ${current.botElo}`} lead={<Icon name="play" />} onClick={() => go('/game')} />
-        </List>
-      )}
-      {weekly && (
-        <div class="banner">
-          <p>Plan done. Save this week's backup.</p>
-          <Button onClick={() => void backUp()}>Back up</Button>
-        </div>
-      )}
-      {needsBackup && (
-        <div class="banner">
-          <p>It has been a while since your last backup. Your progress lives only on this device.</p>
-          <Button onClick={() => go('/backup')}>Back up</Button>
-        </div>
-      )}
-    </Page>
+    </>
   );
 }

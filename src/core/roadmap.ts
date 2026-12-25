@@ -64,7 +64,7 @@ const lessonGoal: Provider = ({ data, content, stage }) => {
     kind: 'lessons', title: `Finish the core ${stage.name} lessons`, detail: `${all.length - open.length} of ${all.length} done`,
     progress: (all.length - open.length) / all.length,
     route: next ? `/lesson/${next.id}` : '/learn/lessons',
-    next: next ? `Take the lesson "${next.title}"` : 'Lessons done',
+    next: next ? `Take the short lesson "${next.title}"` : 'Lessons done',
     reason: `${open.length} ${stage.name} ${open.length === 1 ? 'lesson' : 'lessons'} left. They teach what the puzzles test.`,
   });
 };
@@ -135,8 +135,8 @@ const openingGoal: Provider = ({ data, content, stage }) => {
       ? content.openings.find((o) => unmet.some((s) => fits(o, s)) && !p.repertoire.includes(o.id) && learnedAny(p, o))
       : undefined;
     return goal({
-      ...base, ...(toSave ? { route: `/opening/${toSave.id}`, next: `Add the ${toSave.name} to your repertoire` } : {}),
-      title: stage.n === 1 ? 'Learn a line as White and as Black' : 'Build a repertoire: White, against e4, against d4',
+      ...base, ...(toSave ? { route: `/opening/${toSave.id}`, next: `Add the ${toSave.name} to My openings` } : {}),
+      title: stage.n === 1 ? 'Learn a line as White and as Black' : 'Build My openings: White, against e4, against d4',
       detail: unmet.length ? `Still needed: ${unmet.map((s) => SLOT_WORDS[s]).join(', ')}` : 'All covered',
       progress: (slots.length - unmet.length) / slots.length,
       reason: stage.n === 1 ? 'So you reach a middlegame you know.' : 'An answer ready for every first move.',

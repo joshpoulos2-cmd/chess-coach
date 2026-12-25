@@ -133,31 +133,13 @@ describe('recall before new lines', () => {
 });
 
 describe('daily plan', () => {
-  it('has an opening step at every length', () => {
+  it('has the next lesson at every length, and a game when there is time', () => {
     for (const minutes of [10, 20, 30] as const) {
       const d = at(800, 1);
       d.profile.settings.minutes = minutes;
       const kinds = buildPlan(d, Date.now(), content).steps.map((s) => s.kind);
-      expect(kinds).toContain('opening');
-      expect(kinds.length).toBe(minutes === 10 ? 2 : minutes === 20 ? 3 : 4);
+      expect(kinds).toEqual(minutes === 10 ? ['puzzles', 'opening'] : ['puzzles', 'opening', 'game']);
     }
-  });
-  it('starts a new player with the lesson, not the game', () => {
-    const d = at(800, 1);
-    for (const day of [1, 2]) expect(buildPlan(d, Date.UTC(2026, 0, day, 12), content).steps.at(-1)!.kind).toBe('lesson');
-  });
-  it('rotates the learning slot through lessons, endgames and model games', () => {
-    const d = at(800, 1);
-    d.profile.settings.minutes = 30;
-    d.profile.lessons.a = { step: 0, done: true };
-    const kinds = [0, 1, 2].map((i) => buildPlan(d, Date.UTC(2026, 0, 1 + i, 12), content).steps.at(-2)!.kind);
-    expect([...kinds].sort()).toEqual(['endgame', 'lesson', 'model']);
-  });
-  it('alternates learning and a game at 20 minutes', () => {
-    const d = at(800, 1);
-    d.profile.plan = { date: '2000-01-01', minutes: 20, steps: [] };
-    const kinds = [0, 1].map((i) => buildPlan(d, Date.UTC(2026, 0, 1 + i, 12), content).steps.at(-1)!.kind);
-    expect(kinds.filter((k) => k === 'game')).toHaveLength(1);
   });
   it('adds only the missing opening step to an unfinished plan of today', () => {
     const d = at(800, 1);

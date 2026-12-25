@@ -84,6 +84,8 @@ export interface Profile {
   /** Clean solves in a row on the puzzle path, and puzzles already paid for. */
   pathRun?: number;
   pathAwarded?: string[];
+  /** Tabs whose first-visit sentence has been closed. */
+  tips?: string[];
   /** Themes whose lesson has been shown. */
   seenThemes?: string[];
   /** Saved custom puzzle sets. */

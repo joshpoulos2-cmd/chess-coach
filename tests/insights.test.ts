@@ -171,13 +171,13 @@ describe('findings', () => {
     expect(insights(data).findings[0]?.button.route).toBe('/puzzles/train/hangingPiece');
   });
 
-  it('finds a planted weak colour and feeds it to the plan', () => {
+  it('finds a planted weak colour and keeps the plan on the next lesson', () => {
     const data = history(30, (i) => ({ color: i % 2 ? 'black' : 'white', accuracy: () => (i % 2 ? 55 : 85) + (i % 5) }));
     const found = insights(data).findings[0];
     expect(found?.id).toBe('color-black');
+    // There is one next lesson everywhere, so what the games say does not swap it out.
     const step = buildPlan(data).steps.find((s) => s.kind === 'opening')!;
-    expect(step.reason).toContain('as Black');
-    expect(step.ref).toBe(found?.step?.ref);
+    expect(step.reason).toMatch(/^You will learn to /);
   });
 
   it('points the puzzle step at the missed theme', () => {

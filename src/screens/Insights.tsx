@@ -21,6 +21,7 @@ export function Insights() {
     <Page title="Insights" back={() => back('/you')} class="insights">
       <p class="muted small">
         {n ? `From your last ${n} reviewed ${n === 1 ? 'game' : 'games'}. Pasted games and games under ten of your moves are left out.` : 'These come from your reviewed games.'}
+        {' '}Accuracy is how close your moves came to the engine’s best, out of 100.
       </p>
       {!enough && (
         <section class="panel">

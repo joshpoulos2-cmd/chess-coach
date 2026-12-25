@@ -63,7 +63,7 @@ export function Streak() {
           <Feedback tone="good" title={`Streak of ${score}`}>Best: {best}. The one you missed is now in your reviews.</Feedback>
           <MissList missed={misses.current} onOpen={setGoing} />
         </> :
-        <Feedback title="One miss ends it">No clock. Starts easy, gets harder, and you may skip one. Unrated. Your best is {best}.</Feedback>
+        <Feedback title="One miss ends it">No clock. Starts easy, gets harder, and you may skip one. It does not change your Elo. Your best is {best}.</Feedback>
       }
       actions={phase === 'run' ? null : <Button variant="primary" onClick={start}>{phase === 'over' ? 'Play again' : 'Start'}</Button>}
     />

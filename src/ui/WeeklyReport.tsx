@@ -5,7 +5,7 @@ import { monday, weeklyReport } from '../core/report';
 import { roadmap } from '../core/roadmap';
 import { dayKey, formatTime } from '../core/stats';
 import { dueCards } from '../core/srs';
-import { Button, List, Row, Sheet } from './common';
+import { Button, Row, Sheet } from './common';
 import { Icon } from './icons';
 
 export function WeeklyReport() {
@@ -13,8 +13,7 @@ export function WeeklyReport() {
   const [open, setOpen] = useState(false);
   const week = dayKey(monday());
   const unread = data.profile.reportSeen !== week;
-  const report = useMemo(() => (unread ? weeklyReport(store.data) : null), [week, unread]);
-  if (!report) return null;
+  const report = useMemo(() => (open ? weeklyReport(store.data) : null), [week, open]);
 
   const read = () => void store.commit((tx) => { tx.profile.reportSeen = week; });
   const leak = open ? focus(data) : null;
@@ -28,10 +27,9 @@ export function WeeklyReport() {
 
   return (
     <>
-      <List>
-        <Row title="Your week" sub="Last week in figures and a plan for this one" lead={<Icon name="today" />} onClick={() => setOpen(true)} />
-      </List>
-      {open && (
+      <Row title="Weekly report" sub={unread ? 'New: last week and a plan for this one' : 'Last week and a plan for this one'}
+        lead={<Icon name="today" />} onClick={() => setOpen(true)} />
+      {report && (
         <Sheet title="Your week" onClose={() => setOpen(false)}>
           <div class="week">
             <p>Last week: {formatTime(report.sec)} trained, {report.solved} {report.solved === 1 ? 'puzzle' : 'puzzles'} solved, {report.games} {report.games === 1 ? 'game' : 'games'}.</p>

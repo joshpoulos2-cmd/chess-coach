@@ -8,6 +8,7 @@ import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
 import { roadmap } from '../core/roadmap';
 import { LessonsHome } from './Courses';
 import { LearnHome } from './LearnHome';
+import { LearnLibrary } from './LearnLibrary';
 import { Endgames } from './Endgames';
 import { List, Page, Progress, Ring, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
@@ -78,7 +79,7 @@ function Openings() {
               <button type="button" class="opening-card" key={o.id} onClick={() => go(`/opening/${o.id}`)}>
                 <b>{o.name}</b>
                 {picks.includes(o.id) && <span class="pick-mark">Recommended for you</span>}
-                <span class="muted small">{p.repertoire.includes(o.id) ? 'In your repertoire' : o.tag}</span>
+                <span class="muted small">{p.repertoire.includes(o.id) ? 'In my openings' : o.tag}</span>
                 <span class="opening-meta">
                   <span class={`chip${o.level <= level ? ' good' : ''}`}>{levelBadge(o.level)}</span>
                   {side === 'black' && <span class="chip">{VS_LABEL[openingVs(o)]}</span>}
@@ -97,7 +98,7 @@ function Openings() {
     <>
       {!q && (
         <section class="section">
-          <h3>Your path</h3>
+          <h3>Your paths</h3>
           <List>
             {pathOpenings(p, openings).map((o) => {
               const units = unitsOf(o);
@@ -126,6 +127,7 @@ const TABS = {
 } as const;
 
 export function Learn({ tab }: { tab: string }) {
+  if (tab === 'library') return <LearnLibrary />;
   if (!(tab in TABS)) return <LearnHome />;
   const [title, Body] = TABS[tab as keyof typeof TABS];
   return (

@@ -93,37 +93,57 @@ function MoreSheet({ profile: p, onClose }: { profile: Profile; onClose: () => v
   const [themes, setThemes] = useState<string[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState('');
   useEffect(() => { loadIndex().then((i) => setThemes(i.available), (e: Error) => setError(e.message)); }, []);
   const q = query.trim().toLowerCase();
   const groups = GROUPS.map(([name, list]) => [name, list.filter((t) => themes?.includes(t) && themeLabel(t).toLowerCase().includes(q))] as const)
     .filter(([, list]) => list.length);
 
   return (
-    <Sheet title="All puzzles" onClose={onClose}>
-      <input type="search" placeholder="Search patterns" aria-label="Search patterns" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
-      {!q && (
-        <List>
-          <Row title="History and failed puzzles" lead={<Icon name="clock" />} onClick={() => go('/puzzles/history')} />
-          <Row title="Custom sets" sub="Pick a pattern, then repeat the set for speed" lead={<Icon name="target" />} onClick={() => go('/puzzles/sets')} />
-          <Row title="Skill trainers" sub="Board vision, calculation and play-outs" lead={<Icon name="bolt" />} onClick={() => go('/practice')} />
-          <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Icon name="target" />} onClick={() => go('/puzzles/coords')} />
-        </List>
-      )}
-      {error && <div class="banner"><p>{error}</p></div>}
-      <p class="muted small">{THEMED_NOTE}</p>
-      {!themes && !error && <Loading />}
-      {themes && !groups.length && <p class="muted">No pattern matches that.</p>}
-      {groups.map(([name, list]) => (
-        <section class="pzs-group" key={name}>
-          <h3>{name}</h3>
+    <Sheet title="More puzzles" onClose={onClose}>
+      <section class="pzs-group">
+        <h3>Practise a pattern</h3>
+        <p class="muted small">{THEMED_NOTE}</p>
+        <input type="search" placeholder="Search patterns" aria-label="Search patterns" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+        {error && <div class="banner"><p>{error}</p></div>}
+        {!themes && !error && <Loading />}
+        {themes && !groups.length && <p class="muted">No pattern matches that.</p>}
+        {groups.length > 0 && (
           <List>
-            {list.map((t) => (
-              <Row key={t} title={themeLabel(t)} lead={<ThemeIcon theme={t} size={24} />} trail={p.themes[t]?.n ? `Elo ${p.themes[t]!.elo}` : 'New'}
-                onClick={() => go(`/puzzles/train/${t}`)} />
-            ))}
+            {groups.flatMap(([name, list]) => {
+              const shown = !!q || open === name;
+              return [
+                <button type="button" class="row pzs-fold" key={name} aria-expanded={shown} onClick={() => setOpen(open === name ? '' : name)}>
+                  <span class="row-main"><span class="row-title">{name}</span></span>
+                  <span class="row-trail">{list.length}</span>
+                  <span class="row-chev"><Icon name="next" size={18} /></span>
+                </button>,
+                ...(shown ? list.map((t) => (
+                  <Row key={t} title={themeLabel(t)} lead={<ThemeIcon theme={t} size={24} />} trail={p.themes[t]?.n ? `Elo ${p.themes[t]!.elo}` : 'New'}
+                    onClick={() => go(`/puzzles/train/${t}`)} />
+                )) : []),
+              ];
+            })}
+          </List>
+        )}
+      </section>
+      {!q && <>
+        <section class="pzs-group">
+          <h3>Your puzzles</h3>
+          <List>
+            <Row title="History and failed puzzles" lead={<Icon name="clock" />} onClick={() => go('/puzzles/history')} />
+            <Row title="Custom sets" sub="Pick a pattern, then repeat the set for speed" lead={<Icon name="target" />} onClick={() => go('/puzzles/sets')} />
+            <Row title="Puzzle stats" sub="Your rating and each pattern" lead={<StatsIcon />} onClick={() => go('/puzzles/stats')} />
           </List>
         </section>
-      ))}
+        <section class="pzs-group">
+          <h3>Trainers</h3>
+          <List>
+            <Row title="Skill trainers" sub="Board vision, calculation and play-outs" lead={<Icon name="bolt" />} onClick={() => go('/practice')} />
+            <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Icon name="target" />} onClick={() => go('/puzzles/coords')} />
+          </List>
+        </section>
+      </>}
     </Sheet>
   );
 }
@@ -150,7 +170,6 @@ export function Puzzles() {
     <main class="pz">
       <header class="pz-head">
         <h1><PuzzleBadge />Puzzles</h1>
-        <button type="button" class="pz-stats" aria-label="Puzzle stats" onClick={() => go('/puzzles/stats')}><StatsIcon /></button>
       </header>
       <nav class="pz-quicks" aria-label="Puzzle modes">
         <Quick icon="bolt" label="Rush" note={`Best ${p.rushBest}`} path="/puzzles/rush" />
@@ -171,7 +190,7 @@ export function Puzzles() {
         </div>
       </section>
       <div class="pz-actions">
-        <button type="button" class="pz-btn plain pz-list" aria-label="All puzzles" onClick={() => setMore(true)}><ListIcon /></button>
+        <button type="button" class="pz-btn plain pz-list" aria-label="More puzzles" onClick={() => setMore(true)}><ListIcon /></button>
         <button type="button" class="pz-btn" onClick={() => go('/puzzles/train')}>Solve puzzles</button>
       </div>
       {picked !== null && <LevelSheet n={picked} profile={p} onClose={() => setPicked(null)} />}

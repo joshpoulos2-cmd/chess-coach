@@ -155,7 +155,7 @@ export function RepertoirePick({ value, onChange }: { value: string; onChange: (
   if (!mine.length) return null;
   return (
     <label class="setting">
-      <h3>Start from your repertoire (unrated)</h3>
+      <h3>Start from my openings (does not change your Elo)</h3>
       <select value={value} onChange={(e) => onChange(e.currentTarget.value)}>
         <option value="">Normal start</option>
         {mine.flatMap((o) => o.lines.map((l, i) => <option key={o.id + i} value={`${o.id}/${i}`}>{o.name}: {l.name}</option>))}

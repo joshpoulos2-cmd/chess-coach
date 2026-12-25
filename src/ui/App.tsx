@@ -3,6 +3,7 @@ import { preloadLook } from './piece';
 import { registerSW } from 'virtual:pwa-register';
 import { go, store, useStore } from '../app';
 import { autoImport } from '../core/autoImport';
+import { backupDue } from '../core/home';
 import { today } from '../core/record';
 import { snapshots, takeSnapshot } from '../core/snapshots';
 import { configureFeedback, unlockAudio } from '../core/sound';
@@ -38,6 +39,8 @@ import { RoadmapScreen } from '../screens/Roadmap';
 import { Rush } from '../screens/Rush';
 import { Backup, Settings } from '../screens/Settings';
 import { Odds } from '../screens/Odds';
+import { Milestones } from '../screens/Milestones';
+import { Stats } from '../screens/Stats';
 import { StudyRoute } from '../screens/StudyRoute';
 import { DrillScreen, TrackScreen } from '../screens/Track';
 import '../styles/studies.css';
@@ -46,12 +49,15 @@ import { Theme } from '../screens/Theme';
 import { Today } from '../screens/Today';
 import { Train } from '../screens/Train';
 import { You } from '../screens/You';
+import { CoachTip } from './CoachTip';
 import { Button } from './common';
 import { Icon, type IconName } from './icons';
 
 const TABS: [string, string, IconName][] = [
-  ['today', 'Today', 'today'], ['puzzles', 'Puzzles', 'puzzle'], ['learn', 'Learn', 'learn'], ['play', 'Play', 'play'], ['you', 'You', 'you'],
+  ['home', 'Home', 'home'], ['puzzles', 'Puzzles', 'puzzle'], ['learn', 'Learn', 'learn'], ['play', 'Play', 'play'], ['more', 'More', 'menu'],
 ];
+/** Addresses from before the tabs were renamed. */
+const OLD: Record<string, string> = { today: 'home', you: 'more' };
 
 const readRoute = () => location.hash.slice(2).split('/').filter(Boolean).map(decodeURIComponent);
 
@@ -144,6 +150,7 @@ function screen(route: string[]) {
     case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
     case 'you': return <You />;
     case 'ratings': return <Ratings />;
+    case 'more': return b === 'stats' ? <Stats /> : b === 'milestones' ? <Milestones /> : <You />;
     case 'games': return <Library />;
     case 'insights': return <Insights />;
     case 'settings': return <Settings />;
@@ -183,7 +190,8 @@ export function App() {
     return () => removeEventListener('pointerdown', unlockAudio);
   }, []);
 
-  const tab = route[0] ?? 'today';
+  const first = route[0] ?? 'home';
+  const tab = OLD[first] ?? first;
   const isTab = route.length === 0 || TABS.some(([id]) => id === tab && (route.length === 1 || tab === 'learn'));
   const banner = store.error && <div class="banner error" role="alert"><p>{store.error}</p></div>;
 
@@ -196,11 +204,13 @@ export function App() {
     <>
       {banner}
       {screen(route)}
+      {route.length <= 1 && (tab === 'home' || tab === 'puzzles' || tab === 'play') && <CoachTip tab={tab} />}
       {isTab && (
         <nav class="tabbar">
           {TABS.map(([id, label, icon]) => (
             <button type="button" key={id} class={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(`/${id}`)}>
               <Icon name={icon} size={24} />{label}
+              {id === 'more' && backupDue(store.data) && <i class="tab-dot" role="img" aria-label="Backup due" />}
             </button>
           ))}
         </nav>

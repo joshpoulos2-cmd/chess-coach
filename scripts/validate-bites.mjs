@@ -2,8 +2,10 @@
 import {Chess} from 'chess.js'; import {spawn} from 'child_process';
 import base from '../content/openings.mjs'; import more from '../content/more/openings.mjs';
 import extra from '../content/more/lines.mjs'; import bites from '../content/bites.mjs';
+import {lines as depthLines, bites as depth} from '../content/depth/index.mjs';
+for(const [id,d] of Object.entries(depth)){const b=bites[id]??={units:[],quizzes:[],punish:[],targets:[]};for(const k of ['units','quizzes','punish','targets'])b[k]=[...b[k],...d[k]]}
 const [shard,of]=(process.argv[2]||'0/1').split('/').map(Number);const ONLY=process.argv[3]?.split(',');
-const all=Object.fromEntries([...base,...more].map(o=>[o.id,{...o,lines:[...o.lines,...(extra[o.id]||[])]}]));
+const all=Object.fromEntries([...base,...more].map(o=>[o.id,{...o,lines:[...o.lines,...(extra[o.id]||[]),...(depthLines[o.id]||[])]}]));
 const sf=spawn('node',['node_modules/stockfish/bin/stockfish-19-lite-single.js']);let cb,buf='',L={};
 sf.stdout.on('data',d=>{buf+=d;const x=buf.split('\n');buf=x.pop();for(const l of x){const m=l.match(/multipv (\d+) score (cp|mate) (-?\d+).* pv (\S+)/);if(m&&!/bound/.test(l))L[m[1]]={v:m[2]=='cp'?+m[3]:(+m[3]>0?10000:-10000),u:m[4]};if(l.startsWith('bestmove'))cb()}});
 const an=async(fen,n=1,depth=16)=>{const c=new Chess(fen);if(c.isCheckmate())return[{v:-10000}];if(c.isDraw())return[{v:0}];L={};sf.stdin.write(`setoption name MultiPV value ${n}\n`);await new Promise(r=>{cb=r;sf.stdin.write(`position fen ${fen}\ngo depth ${depth}\n`)});return Object.keys(L).sort((a,b)=>a-b).map(k=>L[k])};

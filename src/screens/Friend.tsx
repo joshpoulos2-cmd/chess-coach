@@ -105,7 +105,7 @@ export function Friend({ code: linked }: { code?: string }) {
             )}
           </>
         )}
-        <p class="muted small">Friend games are unrated, so your Elo stays honest. You can review them afterwards.</p>
+        <p class="muted small">Friend games do not change your Elo, so it stays honest. You can review them afterwards.</p>
         <p class="muted small">The two phones connect directly, so each can see the other's internet address. A free public service (PeerJS) helps them find each other, and passes the game along, encrypted, when no direct line is possible. Only your name, rating and the game are sent.</p>
         {scores.length > 0 && (
           <List>{scores.map((r) => <Row key={r.name} title={`You and ${r.name}`} sub={scoreText(r)} />)}</List>

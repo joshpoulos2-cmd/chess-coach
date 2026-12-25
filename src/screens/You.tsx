@@ -1,121 +1,87 @@
-import { useState } from 'preact/hooks';
-import { go, store, useStore } from '../app';
-import { SOURCE_NAME } from '../core/autoImport';
-import { describeRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
-import type { ImportSource } from '../core/types';
-import { activeDay, formatTime, lastDays, streak, themeLabel } from '../core/stats';
-import { Button, List, Page, Progress, Row, Segmented } from '../ui/common';
+// More: who you are and one chart, then plain groups of rows.
+import { go, useStore } from '../app';
+import { newGames } from '../core/autoImport';
+import { backupDue } from '../core/home';
+import { ratingOf } from '../core/rating';
+import { List, Page, Row } from '../ui/common';
+import { CoachTip } from '../ui/CoachTip';
 import { EloChart } from '../ui/EloChart';
-import { gameRow } from './Library';
-import { Icon } from '../ui/icons';
+import { Icon, type IconName } from '../ui/icons';
+import { WeeklyReport } from '../ui/WeeklyReport';
+import '../styles/simple.css';
 
-const RATINGS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'Untimed']] as const;
+const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 export function You() {
-  const { profile: p, log, games } = useStore().data;
-  const [range, setRange] = useState<30 | 90 | 0>(30);
-  const [series, setSeries] = useState<'puzzle' | 'none' | 'bullet' | 'blitz' | 'rapid'>('puzzle');
-  const since = range ? Date.now() - range * 86_400_000 : 0;
-  const points = log.filter((e) => e.t >= since && (series === 'puzzle'
-    ? e.k === 'puzzle' && e.mode !== 'review' && e.mode !== 'rush'
-    : e.k === 'play' && (e.tc ?? 'none') === series));
-  const outside = Object.entries(p.external ?? {}).map(([key, v]) => {
-    const [source, cat] = key.split(':') as [ImportSource, 'bullet' | 'blitz' | 'rapid'];
-    return { key, source, cat, ...v! };
-  }).sort((a, b) => b.t - a.t);
-  const match = (cat: 'bullet' | 'blitz' | 'rapid', elo: number) => void store.commit((tx) => {
-    const tc = (tx.profile.tc ??= seedRatings(tx.profile));
-    // A borrowed number is a starting point, so stay ready to move from it.
-    tc[cat] = { elo, n: tc[cat].n, rd: 150, t: Date.now() };
-  });
-
-  const recent = log.filter((e) => e.k === 'puzzle' && e.t > Date.now() - 30 * 86_400_000);
-  const solveRate = recent.length ? Math.round((100 * recent.filter((e) => e.k === 'puzzle' && e.ok).length) / recent.length) : null;
-  const list = Object.values(games).sort((a, b) => b.t - a.t);
-  const reviewed = list.filter((g) => g.review).slice(0, 10);
-  const accuracy = reviewed.length ? Math.round(reviewed.reduce((s, g) => s + g.review!.accuracy[g.userColor], 0) / reviewed.length) : null;
-
-  const calendar = lastDays(84);
-  const total = Object.values(p.days).reduce((s, d) => s + d.sec, 0);
-  const week = lastDays(7).reduce((s, k) => s + (p.days[k]?.sec ?? 0), 0);
-  const themes = Object.entries(p.themes).filter(([, s]) => s.n >= 5).sort((a, b) => b[1].elo - a[1].elo);
-  const lo = Math.min(...themes.map(([, s]) => s.elo)) - 100;
-  const hi = Math.max(...themes.map(([, s]) => s.elo));
+  const data = useStore().data;
+  const { profile: p, log, games } = data;
+  const since = Date.now() - 90 * 86_400_000;
+  const points = log.filter((e) => e.k === 'puzzle' && e.t >= since && e.mode !== 'review' && e.mode !== 'rush');
+  const incoming = newGames(games);
+  const count = Object.keys(games).length;
+  const due = backupDue(data);
+  const row = (title: string, icon: IconName, to: string, sub?: string, dot = false) => (
+    <Row title={title} sub={sub} lead={<Icon name={icon} />} trail={dot ? <span class="row-dot" role="img" aria-label="Due" /> : undefined} onClick={() => go(to)} />
+  );
 
   return (
-    <Page title="You">
-      <div class="stats">
-        <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo</span></div>
-        <div class="stat"><b>{streak(p.days)}</b><span>Day streak</span></div>
-        <div class="stat"><b>{solveRate === null ? 'Not yet' : `${solveRate}%`}</b><span>Puzzles right</span></div>
-        <div class="stat"><b>{accuracy === null ? 'Not yet' : `${accuracy}%`}</b><span>Accuracy</span></div>
-        <div class="stat"><b>{formatTime(week)}</b><span>This week</span></div>
-      </div>
-      <section class="panel">
-        <h2>Play ratings</h2>
-        <dl class="ratings">
-          {RATINGS.map(([cat, name]) => (
-            <div key={cat}><dt>{name}</dt><dd>{describeRating(ratingOf(p, cat))}{uncertainty(ratingOf(p, cat)) ? <small>provisional</small> : null}</dd></div>
+    <>
+      <Page title="More" class="more-page">
+        <div class="more-who">
+          <span class="avatar-me"><Icon name="you" size={30} /></span>
+          <h2>{p.friendName || 'Your ratings'}</h2>
+        </div>
+        <dl class="more-ratings">
+          {([['Puzzles', p.elo.puzzle], ['Rapid', ratingOf(p, 'rapid').elo], ['Blitz', ratingOf(p, 'blitz').elo],
+            ['Bullet', ratingOf(p, 'bullet').elo], ['No clock', ratingOf(p, 'none').elo]] as const).map(([name, elo]) => (
+            <div key={name}><dt>{name}</dt><dd>{elo}</dd></div>
           ))}
         </dl>
-        {outside.map((o) => (
-          <div class="outside" key={o.key}>
-            <span>{SOURCE_NAME[o.source]} {o.cat} {o.elo}, {new Date(o.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
-            {ratingOf(p, o.cat).elo !== o.elo && <Button onClick={() => match(o.cat, o.elo)}>{`Match my ${SOURCE_NAME[o.source]} rating`}</Button>}
-          </div>
-        ))}
-      </section>
-      <section class="panel">
-        <Segmented label="Rating" value={series} onChange={setSeries}
-          options={[['puzzle', 'Puzzles'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'Untimed']]} />
-        <EloChart points={points} />
-        <Segmented label="Range" value={range} onChange={setRange} options={[[30, '30 days'], [90, '90 days'], [0, 'All']]} />
-        <p class="muted small">Elo here is an in-app estimate. It is not a FIDE or chess.com rating.</p>
-      </section>
+        <button type="button" class="more-chart" onClick={() => go('/more/stats')}>
+          <span>See all your stats<small>Puzzle Elo, 90 days<Icon name="next" size={16} /></small></span>
+          <EloChart points={points} />
+        </button>
 
-      <section class="panel">
-        <h2>Last 12 weeks</h2>
-        <div class="calendar">
-          {calendar.map((k) => {
-            const d = p.days[k];
-            return <i key={k} title={k} class={activeDay(d) ? (d!.puzzles + d!.reviews >= 10 ? 'on more' : 'on') : ''} />;
-          })}
-        </div>
-        <p class="muted small">{formatTime(total)} trained in total.</p>
-      </section>
+        <section class="section">
+          <h3>My games</h3>
+          <List>
+            {incoming.suggest && row(`${incoming.count} new ${incoming.count === 1 ? 'game' : 'games'} to review`, 'eye',
+              `/analysis/${incoming.suggest.id}`, `Start with ${incoming.suggest.white} vs ${incoming.suggest.black}`)}
+            {row('Game library', 'menu', '/games', count ? `${count} ${count === 1 ? 'game' : 'games'}` : 'No games yet')}
+            {row('Import games', 'import', '/import')}
+            {row('Insights', 'target', '/insights', 'What your games say to work on')}
+          </List>
+        </section>
 
-      <section class="panel">
-        <h2>Themes</h2>
-        {themes.length === 0 && <p class="muted small">Solve at least 5 puzzles of a theme to see how strong you are at it.</p>}
-        {themes.map(([name, s]) => (
-          <button type="button" class="bar-row" key={name} onClick={() => go(`/puzzles/train/${name}`)}>
-            <span>{themeLabel(name)}</span>
-            <Progress value={(s.elo - lo) / (hi - lo || 1)} />
-            <b>{s.elo}</b>
-          </button>
-        ))}
-        {themes.length > 0 && <p class="muted small">Tap a theme to practise it.</p>}
-      </section>
+        <section class="section">
+          <h3>Progress</h3>
+          <List>
+            {row('Your ratings', 'target', '/ratings', 'How sure they are, and your chess.com rating')}
+            {row('Roadmap', 'flag', '/roadmap')}
+            <WeeklyReport />
+            {row('Milestones', 'check', '/more/milestones')}
+          </List>
+        </section>
 
-      <List>
-        <Row title="Your ratings" sub="How sure they are, and set them yourself" lead={<Icon name="target" />} onClick={() => go('/ratings')} />
-        <Row title="Insights" sub="What your games say to work on" lead={<Icon name="target" />} onClick={() => go('/insights')} />
-      </List>
+        <section class="section">
+          <h3>Training tools</h3>
+          <List>
+            {row('Trainers', 'bolt', '/practice')}
+            {row('Board editor', 'plus', '/board/edit', 'Set up any position')}
+            {row('Analysis board', 'search', '/board', 'Try moves with the engine')}
+          </List>
+        </section>
 
-      <section class="section">
-        <h3>Games</h3>
-        <List>
-          {list.slice(0, 3).map(gameRow)}
-          {list.length > 0 && <Row title="All games" sub="Search, filter and your openings" trail={`${list.length}`} onClick={() => go('/games')} />}
-          <Row title="Import games" lead={<Icon name="import" />} onClick={() => go('/import')} />
-        </List>
-      </section>
-
-      <List>
-        <Row title="Settings" lead={<Icon name="settings" />} onClick={() => go('/settings')} />
-        <Row title="Backup" sub="Save or restore your progress" lead={<Icon name="share" />} onClick={() => go('/backup')} />
-        <Row title="About" lead={<Icon name="info" />} onClick={() => go('/about')} />
-      </List>
-    </Page>
+        <section class="section">
+          <h3>App</h3>
+          <List>
+            {row('Settings', 'settings', '/settings')}
+            {row('Backup', 'share', '/backup', p.lastBackup ? `Last saved ${day(p.lastBackup)}` : 'Not saved yet', due)}
+            {row('About', 'info', '/about')}
+          </List>
+        </section>
+      </Page>
+      <CoachTip tab="more" />
+    </>
   );
 }

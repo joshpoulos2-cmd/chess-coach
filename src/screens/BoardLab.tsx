@@ -104,7 +104,7 @@ export function BoardLab({ args }: { args: string[] }) {
   const [tree, setTree] = useState(() => load(args));
   const [flipped, setFlipped] = useState(false);
   const [sheet, setSheet] = useState<'aids' | 'menu' | 'load' | 'play' | 'abandon' | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(args[0] === 'edit');
   const [explore, setExplore] = useState(false);
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
@@ -148,7 +148,7 @@ export function BoardLab({ args }: { args: string[] }) {
     go('/game');
   };
 
-  if (editing) return <Editor fen={fen} onCancel={() => setEditing(false)} onDone={(f) => replace(f)} />;
+  if (editing) return <Editor fen={fen} onCancel={() => (args[0] === 'edit' && !line.length && tree.start === START_FEN ? back('/more') : setEditing(false))} onDone={(f) => replace(f)} />;
 
   const row = (side: Color) => (
     <PlayerRow name={side === 'white' ? 'White' : 'Black'} color={side} taken={material.taken[side]} lead={material.lead[side]} />

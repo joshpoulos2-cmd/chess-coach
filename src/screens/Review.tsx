@@ -80,7 +80,7 @@ export function Review() {
   return (
     <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : track ?? opening?.name ?? (d.kind === 'opening' && d.openingId.startsWith('study:') ? 'Your study' : 'Opening')} sub={sub} onBack={leave}
       fen={d.fen} accept={d.accept} best={d.kind === 'mistake' ? d.best : d.main}
-      prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : d.ask ?? 'What is your repertoire move?'}
+      prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : d.ask ?? 'What is the move in your opening?'}
       explain={d.kind === 'mistake' ? d.note : d.comment || 'This is the line you learned.'}
       onResult={(r) => void recordReview(store, card, r)} onNext={next} />
   );

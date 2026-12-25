@@ -122,7 +122,7 @@ function Masters({ moves, onPlay, onGame, fens }: Props & { fens: string[] }) {
         {masters ? summary(masters, mover)
           : !res ? 'Looking up master games.'
           : `${TROUBLE[(res as { why: Why }).why]} ${list.length ? 'These are moves this app knows from its own openings and opening names.' : 'This position is not in the app\'s openings.'}`}
-        {mine.length > 0 && ` Your repertoire plays ${mine.join(' or ')}.`}
+        {mine.length > 0 && ` Your openings play ${mine.join(' or ')}.`}
       </p>
       <ul class="explorer-rows">
         {list.map((r: Row) => (

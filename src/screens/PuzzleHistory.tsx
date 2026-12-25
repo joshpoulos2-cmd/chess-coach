@@ -34,7 +34,7 @@ function Retry({ queue, onDone }: { queue: Entry[]; onDone: () => void }) {
       (e: Error) => setError(e.message));
   }, [entry.pid]);
 
-  const sub = `Retry ${i + 1} of ${queue.length}, unrated`;
+  const sub = `Retry ${i + 1} of ${queue.length}. Does not change your Elo`;
   if (!puzzle || puzzle.id !== entry.pid) {
     return (
       <PuzzleShell title="History" sub={sub} onBack={onDone} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}

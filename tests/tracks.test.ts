@@ -4,15 +4,15 @@ import sample from './fixtures/sample-track.mjs';
 import { graded, type Bite } from '../src/core/bites';
 import { makeBackup, readBackup } from '../src/core/backup';
 import { tryMove } from '../src/core/chess';
+import { buildCourse } from '../src/core/course';
 import { buildPlan, stepRoute } from '../src/core/daily';
 import { buildIndex, search } from '../src/core/search';
 import { emptyData, type Store, type Tx } from '../src/core/store';
 import { buildTrackUnit, TEST_BITES, toBite } from '../src/core/trackBites';
 import { judgeMove } from '../src/core/trackJudge';
-import { continueUnit, nextTrackUnit } from '../src/core/trackPlan';
 import { recordTrackMiss, recordTrackUnit } from '../src/core/trackRecord';
 import {
-  assemble, currentIn, doneIn, loadTracks, openIn, startOf, unitCrowns, unitsIn, type Track, type TrackBite,
+  assemble, currentIn, doneIn, loadedTracks, loadTracks, openIn, startOf, unitCrowns, unitsIn, type Track, type TrackBite,
 } from '../src/core/tracks';
 import type { AppData, Card } from '../src/core/types';
 
@@ -108,7 +108,6 @@ describe('track units', () => {
     await recordTrackUnit(store, track, 1, 'practise', { asked: 6, right: 2 });
     expect(unitCrowns(d.profile, 'tactics-pin')).toBe(3);
     expect(currentIn(d.profile, track)!.unit.id).toBe('tactics-again');
-    expect(continueUnit(d, [track])!.unit.id).toBe('tactics-again');
     expect(readBackup(makeBackup(d)).data.profile.units).toEqual(d.profile.units);
   });
 
@@ -124,30 +123,13 @@ describe('track units', () => {
     expect(() => readBackup(makeBackup(d))).not.toThrow();
   });
 
-  it('picks the next unit from the weakest track, else the one that is behind', () => {
-    const endings: Track = {
-      ...track, id: 'endgames', name: 'Endgames',
-      sections: track.sections.map((s) => ({ ...s, units: s.units.map((u) => ({ ...u, id: `end-${u.id}` })) })),
-    };
+  it('puts the next unit on the trail in the daily plan', async () => {
     const d = data(1000);
-    expect(nextTrackUnit(d, Date.now(), [track, endings])!.track.id).toBe('tactics');
-    d.profile.units = { 't:tactics-fork': { c: 1, t: 1 } };
-    expect(nextTrackUnit(d, Date.now(), [track, endings])!.track.id).toBe('endgames');
-    for (let i = 0; i < 6; i++) d.log.push({ id: `${i}`, t: Date.now(), k: 'puzzle', pid: 'a', rating: 1000, themes: ['fork'], ok: false, ms: 1, mode: 'train', elo: 1000 });
-    expect(nextTrackUnit(d, Date.now(), [track, endings])!.track.id).toBe('tactics');
-    expect(nextTrackUnit(d, Date.now(), [])).toBeNull();
-  });
-
-  it('puts a unit in the daily plan once the tracks are loaded', async () => {
-    const d = data(1000);
-    d.profile.settings.minutes = 30;
-    // Not a brand new player, whose first plan always opens with a lesson.
-    d.profile.lessons.done = { step: 0, done: true };
-    const step = () => buildPlan(d).steps.find((s) => s.kind === 'unit');
-    if (!(await loadTracks()).length) return expect(step()).toBeUndefined();
-    // The learning slot takes turns by date.
-    const found = [0, 1].map((i) => buildPlan(d, Date.now() + i * 86_400_000).steps.find((s) => s.kind === 'unit')).find(Boolean)!;
-    expect(stepRoute(found)).toBe(`/drill/${found.ref}`);
+    if (!(await loadTracks()).length) return;
+    const { next } = buildCourse(d.profile, loadedTracks());
+    const step = buildPlan(d).steps.find((s) => s.kind === 'unit' || s.kind === 'opening')!;
+    expect(step.title).toBe(next!.title);
+    expect(stepRoute(step)).toBe(next!.to);
   });
 
   it('finds units by name', () => {

@@ -139,7 +139,7 @@ export function Odds() {
       </section>
       <p class="muted small">These games never change your rating. There is no clock.{store.data.current && ' Starting replaces the game you have in progress.'}</p>
       <div class="play-go">
-        <Button variant="primary" block onClick={start}>Play, unrated</Button>
+        <Button variant="primary" block onClick={start}>Play, Elo stays the same</Button>
       </div>
       {confirm && (
         <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>
