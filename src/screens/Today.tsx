@@ -8,6 +8,7 @@ import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
+import { WeeklyReport } from '../ui/WeeklyReport';
 
 const WEEK = 7 * 86_400_000;
 const FOURTEEN_DAYS = 14 * 86_400_000;
@@ -76,6 +77,8 @@ export function Today() {
             <Button variant="primary" block onClick={() => go('/puzzles/train')}>Solve more puzzles</Button>
           </>}
       </section>
+
+      <WeeklyReport />
 
       <div class="stat-line">
         <span>Puzzle <b>{p.elo.puzzle}</b></span>

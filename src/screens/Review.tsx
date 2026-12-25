@@ -60,7 +60,7 @@ export function Review() {
   const fromModel = d.kind === 'mistake' && d.source === 'model';
   const opening = d.kind === 'opening' ? openings.find((o) => o.id === d.openingId) : null;
   return (
-    <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : opening?.name ?? 'Opening'} sub={sub} onBack={leave}
+    <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : opening?.name ?? (d.kind === 'opening' && d.openingId.startsWith('study:') ? 'Your study' : 'Opening')} sub={sub} onBack={leave}
       fen={d.fen} accept={d.accept} best={d.kind === 'mistake' ? d.best : d.main}
       prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : 'What is your repertoire move?'}
       explain={d.kind === 'mistake' ? d.note : d.comment || 'This is the line you learned.'}

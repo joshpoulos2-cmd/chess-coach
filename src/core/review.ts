@@ -39,11 +39,14 @@ export function buildReview(
       prev: last && { uci: last.uci, captured: last.san.includes('x'), drop: last.drop },
     });
     const bestPv = before.lines[0]?.pv ?? [before.best];
+    // Worked out for every mistake while the engine lines are at hand; Insights counts them.
+    const why = isError(cls) || cls === 'inaccuracy'
+      ? explain({ fen, played: uci, before, after, bestPv, replyPv: after.lines[0]?.pv ?? [] }) : null;
     const note = cls === 'good' && before.best ? `${san} is fine. ${sanOf(fen, before.best)} was slightly better.`
       : cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
-        ? explain({ fen, played: uci, before, after, bestPv, replyPv: after.lines[0]?.pv ?? [] }).text
+        ? why!.text
         : praise(cls, san, fen, before.best);
-    out.push({ san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note });
+    out.push({ san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note, ...(why ? { kind: why.kind } : {}) });
   }
 
   const average = (side: 'w' | 'b') => {

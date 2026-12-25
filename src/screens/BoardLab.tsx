@@ -6,6 +6,7 @@ import { replay, START_FEN } from '../core/chess';
 import { CLASS_NAME } from '../core/classify';
 import { addMove, checkPosition, fresh, lineOf, pgnOf, readPosition, type Tree } from '../core/position';
 import { abandonGame, lossOnAbandon, newId } from '../core/record';
+import { handOver } from '../core/studyStore';
 import type { Color } from '../core/types';
 import { AidsSheet } from '../ui/AidsSheet';
 import { ClassIcon } from '../ui/badges';
@@ -198,6 +199,7 @@ export function BoardLab({ args }: { args: string[] }) {
           <Button onClick={() => void copy('FEN', fen)}>Copy FEN</Button>
           <Button onClick={() => void copy('PGN', pgnOf(tree.start, line))}>Copy PGN</Button>
           <Button onClick={() => void share()}>Share</Button>
+          <Button onClick={() => { handOver(tree.start, tree.main, orientation, tree.side); go('/studies/add'); }}>Save to a study</Button>
           <Button onClick={() => replace(START_FEN)}>New board</Button>
         </Sheet>
       )}

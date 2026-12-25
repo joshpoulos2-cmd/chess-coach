@@ -97,6 +97,10 @@ export function You() {
         {themes.length > 0 && <p class="muted small">Tap a theme to practise it.</p>}
       </section>
 
+      <List>
+        <Row title="Insights" sub="What your games say to work on" lead={<Icon name="target" />} onClick={() => go('/insights')} />
+      </List>
+
       <section class="section">
         <h3>Games</h3>
         <List>

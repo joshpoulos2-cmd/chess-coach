@@ -5,7 +5,7 @@ import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
 import { applyResult } from './rating';
 import { autoGrade, newCard, Rating, review, type Attempt } from './srs';
 import { dayKey } from './stats';
-import { replay } from './chess';
+import { replay, START_FEN } from './chess';
 import type { Store, Tx } from './store';
 import type { Card, CardData, CurrentGame, DayStat, Game, LogEntry, Profile, Puzzle, PuzzleMode } from './types';
 
@@ -129,7 +129,8 @@ function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
     const { elo } = applyResult(p, cat, game.botElo, score);
     tx.log({ id: newId(), t: Date.now(), k: 'play', elo, opp: game.botElo, score, ...(cat === 'none' ? {} : { tc: cat }) });
   }
-  if (game.bot && game.result !== '*') {
+  // Odds and set positions say nothing about beating this opponent.
+  if (game.bot && game.result !== '*' && game.startFen === START_FEN) {
     const key = game.result === '1/2-1/2' ? 'd' : (game.result === '1-0') === (game.userColor === 'white') ? 'w' : 'l';
     const old = p.botRecord?.[game.bot] ?? { w: 0, d: 0, l: 0 };
     p.botRecord = { ...p.botRecord, [game.bot]: { ...old, [key]: old[key] + 1 } };

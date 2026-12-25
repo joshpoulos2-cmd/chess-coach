@@ -159,6 +159,7 @@ export function Play() {
       <List>
         <Row title={`Aids: ${aidsOn.length ? `${aidsOn.length} on` : 'off'}`} sub={aidsOn.length ? `${aidsOn.join(', ')}. The next game is unrated.` : 'Evaluation, arrows and move feedback'}
           lead={<Icon name="aids" />} onClick={() => setAidsOpen(true)} />
+        <Row title="Odds and positions" sub="Openings, endgames, piece odds. Unrated" lead={<Icon name="target" />} onClick={() => go('/play/odds')} />
         <Row title="Analysis board" sub="Any position, FEN or PGN" lead={<Icon name="search" />} onClick={() => go('/board')} />
         <Row title="Review your own games" sub="Import from chess.com, Lichess or PGN" lead={<Icon name="import" />} onClick={() => go('/import')} />
         <Row title="Play a person" sub="On chess.com or Lichess" lead={<Icon name="you" />} onClick={() => setSheet('person')} />

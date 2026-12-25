@@ -15,13 +15,14 @@ import { EvalBar } from '../ui/EvalBar';
 import { Explorer } from '../ui/Explorer';
 import { analyseLink } from '../core/position';
 import { Overlay } from '../ui/Overlay';
+import { Story } from '../ui/Story';
 import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Progress } from '../ui/common';
 import { EvalGraph } from '../ui/EvalGraph';
 
-async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal) {
+export async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal) {
   const engine = getEngine();
   const eco = await loadEco();
   const review = await analyseGame(engine, game.startFen, game.moves, (k) => !!eco[k],
@@ -79,6 +80,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const [practice, setPractice] = useState(false);
   const { fens, sans } = useMemo(() => replay(game.startFen, game.moves), [game.id]);
   const [at, setAt] = useState(0);
+  const black = game.startFen.split(' ')[1] === 'b' ? 1 : 0;
   const [showBest, setShowBest] = useState(false);
   const [aidsOpen, setAidsOpen] = useState(false);
   const [explore, setExplore] = useState(false);
@@ -129,11 +131,12 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
           tryMove(after, u);
           go(analyseLink(after.fen()));
         }} /> : <>
+        {at === 0 && <Story game={game} review={review} fens={fens} onPick={pick} />}
         <EvalGraph evals={review.evals} at={at} onPick={pick} />
         {sans.length > 0 && <div class="movestrip" ref={list}>
           {sans.map((san, i) => (
             <>
-              {i % 2 === 0 && <span>{i / 2 + 1}.</span>}
+              {((i + black) % 2 === 0 || i === 0) && <span>{Math.floor((i + black) / 2) + 1}{(i + black) % 2 ? '...' : '.'}</span>}
               <button type="button" class={at === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)}>
                 <i class={`dot ${review.moves[i]!.cls}`} />{san}
               </button>

@@ -1,4 +1,5 @@
 import { migrate, SCHEMA } from './store';
+import { validStudies } from './study';
 import type { AppData } from './types';
 
 export interface Backup { app: 'chess-coach'; schema: number; exportedAt: number; data: AppData }
@@ -47,6 +48,7 @@ function validate(d: unknown): string | null {
   if (!logOk) return 'history';
   if (!every(d.cards, (c) => str(c.id) && isObj(c.fsrs) && num(c.fsrs.due) && isCardData(c.data))) return 'review cards';
   if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen))) return 'games';
+  if (d.studies !== undefined && !validStudies(d.studies)) return 'studies';
   const c = d.current;
   if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';
   const k = isObj(c) ? c.clock : undefined;

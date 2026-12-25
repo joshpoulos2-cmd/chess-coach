@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { back, go, useStore } from '../app';
+import { focus } from '../core/focus';
 import { roadmap, type Stage } from '../core/roadmap';
 import { List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
@@ -11,10 +12,13 @@ const statusText = (s: Stage) =>
       : s.status === 'current' ? `You are here, ${percent(s)} done` : `${percent(s)} done`;
 
 export function RoadmapScreen() {
-  const map = roadmap(useStore().data);
+  const { data } = useStore();
+  const map = roadmap(data);
+  const found = focus(data);
   const [open, setOpen] = useState(map.current.n);
   return (
     <Page title="Roadmap" back={() => back('/today')}>
+      {found && <List><Row title={found.title} sub="From your games. See the numbers and train it." onClick={() => go('/insights')} /></List>}
       <ol class="path">
         {map.stages.map((s) => (
           <li key={s.n} class={`stage ${s.status}`}>

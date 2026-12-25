@@ -1,5 +1,6 @@
 import lessons from '#lessons';
 import { levelFor } from './elo';
+import { applyFocus, focus } from './focus';
 import { openingTask } from './repertoire';
 import { CONTENT, nextAt, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
 import { dueCards } from './srs';
@@ -95,7 +96,7 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
     reason: `Use what you practised, then review it.${serves(ctx.map, 'games', 'games')}` };
   if (size === 1) add((first || day % 2 === 0) && learn ? learn : game);
   if (size === 2) { add(learn); add(game); }
-  return { date: dayKey(now), minutes, steps };
+  return { date: dayKey(now), minutes, steps: applyFocus(steps, focus(data, content)) };
 }
 
 /** A plan made earlier today is kept. An unfinished one without an opening step gets one. */
@@ -121,7 +122,7 @@ export function bumpPlan(p: Profile, kind: StepKind) {
 export function stepRoute(s: PlanStep): string {
   switch (s.kind) {
     case 'review': return '/review';
-    case 'puzzles': return '/puzzles/train';
+    case 'puzzles': return s.ref ? `/puzzles/train/${s.ref}` : '/puzzles/train';
     case 'lesson': return `/lesson/${s.ref}`;
     case 'endgame': return `/endgame/${s.ref}`;
     case 'model': return `/model/${s.ref}`;

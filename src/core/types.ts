@@ -1,3 +1,5 @@
+import type { ProblemKind } from './explain';
+
 export type Color = 'white' | 'black';
 export type Experience = 'new' | 'rules' | 'casual' | 'club';
 
@@ -69,6 +71,8 @@ export interface Profile {
   /** Deviation and last rated game of elo.play. */
   rd?: number;
   ratedAt?: number;
+  /** Monday of the last weekly report that was read. */
+  reportSeen?: string;
   tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
   /** Saved usernames for checking for new games. */
   accounts?: Partial<Record<ImportSource, Account>>;
@@ -103,6 +107,8 @@ export interface Aids { bar: boolean; suggest: boolean; threats: boolean; feedba
 export interface ReviewedMove {
   san: string; uci: string; best: string; bestSan: string; cls: MoveClass;
   drop: number; accuracy: number; note: string;
+  /** What went wrong, for mistakes. Older reviews only have the note. */
+  kind?: ProblemKind;
 }
 
 export interface GameReview {
@@ -135,6 +141,10 @@ export interface Game {
   /** Arrived by itself and not reviewed yet. */
   fresh?: boolean;
   review?: GameReview;
+  /** The mover's clock in seconds after each move, when known. */
+  clocks?: number[];
+  /** Imported games: the other player's rating there. */
+  oppElo?: number;
 }
 
 export interface CurrentGame {
@@ -148,11 +158,16 @@ export interface CurrentGame {
   startFen: string;
   moves: string[];
   clock?: Clock;
+  /** The mover's clock in seconds after each move. */
+  times?: number[];
   /** Moves already on the board when the game began, from a repertoire line. */
   from?: number;
 }
 
+import type { Study } from './study';
+
 export interface AppData {
+  studies?: Record<string, Study>;
   profile: Profile;
   log: LogEntry[];
   cards: Record<string, Card>;

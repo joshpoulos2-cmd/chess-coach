@@ -31,10 +31,14 @@ export function pgnToGame(pgn: string, source: Game['source'], username?: string
   const online = source === 'chesscom' || source === 'lichess';
   const elo = Number(userColor === 'white' ? h.WhiteElo : h.BlackElo);
   const cat = category(control);
+  const clocks = [...pgn.matchAll(/\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/g)].map((m) => Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]));
+  const oppElo = Number(userColor === 'white' ? h.BlackElo : h.WhiteElo);
   return {
     ...(control ? { control: `${control.base}+${control.inc}` } : {}),
     ...(online && cat !== 'none' ? { category: cat } : {}),
     ...(online && username && elo > 0 ? { userElo: elo } : {}),
+    ...(online && oppElo > 0 ? { oppElo } : {}),
+    ...(clocks.length === moves.length ? { clocks } : {}),
     id: `${source}-${(hash >>> 0).toString(36)}`,
     t, source, white, black, userColor, moves,
     result: (['1-0', '0-1', '1/2-1/2'].includes(h.Result ?? '') ? h.Result : '*') as Result,

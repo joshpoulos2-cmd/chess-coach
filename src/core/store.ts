@@ -1,6 +1,7 @@
 import { levelFor } from './elo';
 import { seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
+import type { Study } from './study';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
 export const SCHEMA = 1;
@@ -49,7 +50,8 @@ export type Op =
   | { s: 'kv'; key: string; value: unknown }
   | { s: 'log'; value: LogEntry }
   | { s: 'cards'; value: Card }
-  | { s: 'games'; value: Game };
+  | { s: 'games'; value: Game }
+  | { s: 'uncard'; key: string };
 
 export interface Backend {
   load(): Promise<{ data: AppData; schema: number } | null>;
@@ -69,6 +71,7 @@ export function idbBackend(name = 'chess-coach'): Backend {
       },
     }));
   const put = (tx: ReturnType<IDBPDatabase['transaction']>, op: Op) => {
+    if (op.s === 'uncard') return (tx.objectStore('cards') as unknown as { delete(k: string): Promise<unknown> }).delete(op.key);
     const store = tx.objectStore(op.s) as unknown as { put(v: unknown, k?: string): Promise<unknown> };
     return op.s === 'kv' ? store.put(op.value, op.key) : store.put(op.value);
   };
@@ -77,8 +80,8 @@ export function idbBackend(name = 'chess-coach'): Backend {
       const d = await open();
       const tx = d.transaction([...STORES]);
       const kv = tx.objectStore('kv');
-      const [schema, profile, current, log, cards, games] = await Promise.all([
-        kv.get('schema'), kv.get('profile'), kv.get('current'),
+      const [schema, profile, current, studies, log, cards, games] = await Promise.all([
+        kv.get('schema'), kv.get('profile'), kv.get('current'), kv.get('studies'),
         tx.objectStore('log').getAll(), tx.objectStore('cards').getAll(), tx.objectStore('games').getAll(),
       ]);
       if (!profile) return null;
@@ -86,7 +89,7 @@ export function idbBackend(name = 'chess-coach'): Backend {
       return {
         schema: (schema as number) ?? 1,
         data: {
-          profile, current: current ?? null,
+          profile, current: current ?? null, ...(studies ? { studies: studies as Record<string, Study> } : {}),
           log: (log as LogEntry[]).sort((a, b) => a.t - b.t),
           cards: byId(cards as Card[]), games: byId(games as Game[]),
         },
@@ -113,6 +116,7 @@ export function allOps(data: AppData): Op[] {
     { s: 'kv', key: 'schema', value: SCHEMA },
     { s: 'kv', key: 'profile', value: data.profile },
     { s: 'kv', key: 'current', value: data.current },
+    ...(data.studies ? [{ s: 'kv', key: 'studies', value: data.studies } as const] : []),
     ...data.log.map((value): Op => ({ s: 'log', value })),
     ...Object.values(data.cards).map((value): Op => ({ s: 'cards', value })),
     ...Object.values(data.games).map((value): Op => ({ s: 'games', value })),
@@ -128,10 +132,12 @@ export function memoryBackend(): Backend {
       for (const op of structuredClone(ops)) {
         const d = saved.data;
         if (op.s === 'log') d.log = [...d.log.filter((e) => e.id !== op.value.id), op.value];
+        else if (op.s === 'uncard') delete d.cards[op.key];
         else if (op.s === 'cards') d.cards[op.value.id] = op.value;
         else if (op.s === 'games') d.games[op.value.id] = op.value;
         else if (op.key === 'profile') d.profile = op.value as Profile;
         else if (op.key === 'current') d.current = op.value as CurrentGame | null;
+        else if (op.key === 'studies') d.studies = op.value as Record<string, Study>;
       }
     },
     async replace(data) { saved = { data: structuredClone(data), schema: SCHEMA }; },
@@ -145,6 +151,8 @@ export interface Tx {
   card(c: Card): void;
   game(g: Game): void;
   current(g: CurrentGame | null): void;
+  studies(all: Record<string, Study>): void;
+  uncard(id: string): void;
 }
 
 export class Store {
@@ -188,6 +196,7 @@ export class Store {
     const ops: Op[] = [];
     const data = this.data;
     let touchedCurrent = false;
+    let touchedStudies = false;
     fn({
       profile: data.profile,
       data,
@@ -195,9 +204,12 @@ export class Store {
       card: (c) => { data.cards[c.id] = c; ops.push({ s: 'cards', value: c }); },
       game: (g) => { data.games[g.id] = g; ops.push({ s: 'games', value: g }); },
       current: (g) => { data.current = g; touchedCurrent = true; },
+      studies: (all) => { data.studies = all; touchedStudies = true; },
+      uncard: (id) => { delete data.cards[id]; ops.push({ s: 'uncard', key: id }); },
     });
     ops.push({ s: 'kv', key: 'schema', value: SCHEMA }, { s: 'kv', key: 'profile', value: data.profile });
     if (touchedCurrent) ops.push({ s: 'kv', key: 'current', value: data.current });
+    if (touchedStudies) ops.push({ s: 'kv', key: 'studies', value: data.studies });
     const snapshot = structuredClone(ops);
     this.emit();
     return this.enqueue(() => this.backend.write(snapshot));

@@ -3,10 +3,12 @@ import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
 import { findBot, opponentName } from '../core/bots';
 import { posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
+import { isSetUp } from '../core/odds';
 import { CLASS_NAME, judge, praise } from '../core/classify';
 import {
   botThink, clockCategory, flagResult, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
 } from '../core/clock';
+import { addTime } from '../core/times';
 import { getEngine, type Analysis } from '../core/engine';
 import { loadEco, openingName } from '../core/eco';
 import { explain } from '../core/explain';
@@ -147,6 +149,7 @@ function Table({ game }: { game: CurrentGame }) {
       black: g.userColor === 'black' ? 'You' : opponentName(g),
       result, botElo: g.botElo, rated: g.rated, ...(g.bot ? { bot: g.bot } : {}),
       ...(g.clock ? { control: `${g.clock.base / 1000}+${g.clock.inc / 1000}` } : {}),
+      ...(g.clock && g.times ? { clocks: g.times } : {}),
     };
     void recordGame(store, record, g.rated ? score : null, cat);
     const now = ratingOf(store.data.profile, cat).elo;
@@ -242,7 +245,7 @@ function Table({ game }: { game: CurrentGame }) {
         const next = pressed();
         if (next === null) return flag();
         play(m.captured ? 'capture' : 'move');
-        void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next } : {}) });
+        void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next, times: addTime(game, next[turn]) } : {}) });
       },
       (e: Error) => { if (e.name !== 'AbortError') setError(e.message); },
     );
@@ -302,7 +305,7 @@ function Table({ game }: { game: CurrentGame }) {
     setError('');
     play(m.captured ? 'capture' : 'move');
     if (coachCheck) setChecking(true);
-    void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next } : {}) });
+    void save({ moves: [...game.moves, uciOf(m)], ...(next ? { clock: next, times: addTime(game, next[turn]) } : {}) });
     if (!coachCheck) return;
     try {
       const signal = abort.current.signal;
@@ -328,7 +331,7 @@ function Table({ game }: { game: CurrentGame }) {
     const moves = [...game.moves];
     const firstTurn = game.startFen.split(' ')[1];
     const turnAt = (n: number) => (n % 2 === 0 ? firstTurn : firstTurn === 'w' ? 'b' : 'w');
-    do moves.pop(); while (moves.length && turnAt(moves.length) !== me);
+    do moves.pop(); while (moves.length > (game.from ?? 0) && turnAt(moves.length) !== me);
     grading.current.abort();
     grading.current = new AbortController();
     toGrade.current = null;
@@ -378,11 +381,14 @@ function Table({ game }: { game: CurrentGame }) {
     }
   };
   const rematch = () => {
+    // A set start is replayed as it was, same colour and still unrated.
+    const setUp = isSetUp(game);
+    const moves = game.moves.slice(0, game.from ?? 0);
     void store.commit((tx) => {
       tx.current({
-        id: newId(), startedAt: Date.now(), userColor: game.userColor === 'white' ? 'black' : 'white', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}),
-        coach: game.coach, rated: !anyAid(tx.profile.settings.aids), startFen: START_FEN, moves: [],
-        ...(clock ? { clock: newClock({ base: clock.base / 1000, inc: clock.inc / 1000 }, 0) } : {}),
+        id: newId(), startedAt: Date.now(), userColor: setUp === (game.userColor === 'white') ? 'white' : 'black', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}),
+        coach: game.coach, rated: !setUp && !anyAid(tx.profile.settings.aids), startFen: game.startFen, moves, ...(game.from ? { from: game.from } : {}),
+        ...(clock ? { clock: newClock({ base: clock.base / 1000, inc: clock.inc / 1000 }, moves.length) } : {}),
       });
     });
   };
@@ -413,7 +419,7 @@ function Table({ game }: { game: CurrentGame }) {
       </div>
     )
     : <Feedback title={notice || (checking ? 'Checking your move' : myTurn ? (chess.inCheck() ? 'You are in check' : 'Your move') : 'Thinking')}>
-      {greeting ? <q class="said">{greeting}</q> : sans.length ? '' : 'Start by taking the centre.'}
+      {greeting ? <q class="said">{greeting}</q> : sans.length || game.startFen !== START_FEN ? '' : 'Start by taking the centre.'}
     </Feedback>;
   const look = (n: number) => setView(n >= ply ? null : Math.max(0, n));
 

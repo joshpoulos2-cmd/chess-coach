@@ -193,6 +193,7 @@ export function Learn({ tab }: { tab: string }) {
     <Page title="Learn">
       <Segmented label="Section" options={[['lessons', 'Lessons'], ['openings', 'Openings'], ['endgames', 'Endgames'], ['games', 'Games']]}
         value={current} onChange={(v) => go(`/learn/${v}`, true)} />
+      <List><Row title="My studies" sub="Your own lines, notes and PGN files" lead={<Icon name="learn" />} onClick={() => go('/studies')} /></List>
       <Body />
     </Page>
   );
