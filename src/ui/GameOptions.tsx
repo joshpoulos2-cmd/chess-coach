@@ -4,6 +4,9 @@ import { store, useStore } from '../app';
 import type { Settings } from '../core/types';
 import { AID_NAMES } from './AidsSheet';
 import { Button, Segmented, Sheet } from './common';
+import type { Talk } from '../core/coach';
+import { canSpeak } from '../core/speech';
+import { setReadAloud } from './Speak';
 import type { Aids } from '../core/types';
 import { pieceUrl } from './piece';
 
@@ -20,7 +23,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 /** The sheet behind Options. Only what is passed in appears. */
-export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew }: {
+export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew, coach }: {
   onClose: () => void; onFlip: () => void;
   draw?: { off: boolean; go: () => void };
   end?: { label: 'Resign' | 'Abort'; go: () => void };
@@ -28,6 +31,8 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
   /** Turning an aid on in a rated game asks first. */
   rated?: boolean; onUnrate?: () => void; onAid?: (key: keyof Aids, on: boolean) => void;
   blind?: boolean; onBlind?: () => void; onNew?: () => void;
+  /** A game with the coach: how often it speaks, and whether aloud. */
+  coach?: { talk: Talk; options: [Talk, string][]; onTalk: (v: Talk) => void };
 }) {
   const settings = useStore().data.profile.settings;
   const [asking, setAsking] = useState<keyof Aids | null>(null);
@@ -51,6 +56,10 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
         {end && <Button variant="danger" icon="flag" onClick={close(end.go)}>{end.label}</Button>}
         {onNew && <Button icon="plus" onClick={close(onNew)}>New game</Button>}
       </div>
+      {coach && <>
+        <Segmented label="How often the coach speaks" value={coach.talk} onChange={coach.onTalk} options={coach.options} />
+        {canSpeak() && group(<Switch label="Read aloud" on={!!settings.readAloud} onChange={setReadAloud} />)}
+      </>}
       {group(<>
         <Switch label="Sound" on={settings.sound} onChange={(v) => set((s) => { s.sound = v; })} />
         {aids && ORDER.filter((k) => AID_NAMES.some(([a]) => a === k)).map((k) => (

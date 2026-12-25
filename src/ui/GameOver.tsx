@@ -16,6 +16,8 @@ export interface Over {
   rating: { label: string; now: number; delta: number; /** Give or take, until settled. */ sure?: number } | null;
   facts: [string, string][];
   note?: string;
+  /** A coach game's one lesson, shown in place of the figures. */
+  lesson?: { text: string; button?: string; go?: () => void };
 }
 
 /** Counts from the old rating to the new one. */
@@ -83,9 +85,16 @@ export function GameOver({ over, me, them, game, onClose, onReview, onRematch, o
         {face(them, !won && !drawn && !stopped, over.me === 'white' ? 'black' : 'white')}
       </div>
       {over.rating ? <Rating {...over.rating} /> : <p class="over-rating"><span>Unrated</span></p>}
-      <dl class="over-facts">
-        {over.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-      </dl>
+      {over.lesson ? (
+        <div class="over-lesson">
+          <p>{over.lesson.text}</p>
+          {over.lesson.go && <Button onClick={over.lesson.go}>{over.lesson.button}</Button>}
+        </div>
+      ) : (
+        <dl class="over-facts">
+          {over.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+      )}
       {over.note && <p class="muted small center">{over.note}</p>}
       {children}
       <Button variant="primary" block onClick={onReview} disabled={!game || !game.moves.length}>Game review</Button>

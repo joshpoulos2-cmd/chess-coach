@@ -30,6 +30,10 @@ export interface Settings {
   /** Board help in bot games (off keeps them rated) and in review and analysis. */
   aids: Aids;
   studyAids: Aids;
+  /** How often the coach speaks in a coach game; 'key' when unset. */
+  coachTalk?: 'every' | 'key' | 'mistakes';
+  /** Coach games are rated, with the coach only stepping in after big mistakes. */
+  quietCoach?: boolean;
   /** Speak lesson and review text with the phone's voice. */
   readAloud?: boolean;
 }
@@ -107,6 +111,8 @@ export interface Profile {
   roadmapStart?: number;
   /** Practice trainers, keyed by trainer id. */
   trainers?: Record<string, TrainerStat>;
+  /** How far the coach's strength has drifted from your rating, in steps of 100, and the run of results. */
+  coachRun?: { step: number; run: number };
   /** Deviation and last rated game of elo.play. */
   rd?: number;
   ratedAt?: number;
@@ -240,6 +246,10 @@ export interface CurrentGame {
   blind?: boolean;
   /** Moves already on the board when the game began, from a repertoire line. */
   from?: number;
+  /** A game with the coach: unrated, with everything on. */
+  lesson?: boolean;
+  /** What went wrong so far, for the one lesson at the end. */
+  causes?: string[];
 }
 
 import type { Study } from './study';

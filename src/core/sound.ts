@@ -6,6 +6,7 @@ export const moveSound = (san: string): Sound => (/[+#]$/.test(san) ? 'check' : 
 const BUZZ: Partial<Record<Sound, number | number[]>> = { success: 20, fail: [30, 40, 30], end: 20, move: 8, capture: 14, castle: 8, promote: 14, check: 25 };
 
 let ctx: AudioContext | null = null;
+let out: AudioNode | null = null;
 let enabled = true;
 let haptics = true;
 
@@ -16,36 +17,105 @@ export function configureFeedback(sound: boolean, vibrate: boolean) {
 
 /** iOS only starts audio inside a tap. */
 export function unlockAudio() {
-  ctx ??= new AudioContext();
+  if (!ctx) {
+    ctx = new AudioContext();
+    // Takes the last hard edge off everything.
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 4200;
+    soft.Q.value = 0.4;
+    soft.connect(ctx.destination);
+    out = soft;
+  }
   if (ctx.state !== 'running') void ctx.resume();
 }
 
-function tone(freq: number, at: number, len: number, gain: number, type: OscillatorType = 'sine', end = freq) {
-  const c = ctx!;
-  const t = c.currentTime + at;
-  const osc = c.createOscillator();
-  const amp = c.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  osc.frequency.exponentialRampToValueAtTime(end, t + len);
-  amp.gain.setValueAtTime(gain, t);
-  amp.gain.exponentialRampToValueAtTime(0.001, t + len);
-  osc.connect(amp).connect(c.destination);
-  osc.start(t);
-  osc.stop(t + len);
+/**
+ * Every sound is something small being struck. `ring` is how the body answers: pitch in Hz, strength,
+ * and how fast it dies in seconds. `felt` is the soft brush of contact. `at` is when, in seconds.
+ */
+interface Hit { at: number; gain: number; felt: number; dull: number; ring: [number, number, number][] }
+
+/** A felt-bottomed piece set down on a wooden board: low body, a woody middle, nothing shrill. */
+const wood = (at: number, gain: number, pitch = 1, felt = 0.5): Hit => ({
+  at, gain, felt, dull: 1500,
+  ring: [[168, 0.75, 0.05], [342, 1, 0.042], [566, 0.6, 0.03], [905, 0.26, 0.018], [1430, 0.1, 0.009]].map(([f, g, d]) => [f! * pitch, g!, d!]),
+});
+/** A note on a wooden bar, played with a soft mallet. */
+const bar = (at: number, note: number, gain: number, len = 0.16): Hit => ({
+  at, gain, felt: 0.12, dull: 1200, ring: [[note, 1, len], [note * 2, 0.16, len * 0.45], [note * 3.93, 0.09, len * 0.16]],
+});
+
+const HITS: Record<Sound, Hit[]> = {
+  move: [wood(0, 0.5)],
+  // The taken piece knocks against yours just before it lands.
+  capture: [wood(0, 0.26, 1.42, 0.3), wood(0.038, 0.54, 0.9, 0.7)],
+  castle: [wood(0, 0.46, 1.04), wood(0.125, 0.5, 0.94)],
+  check: [wood(0, 0.52), bar(0.05, 659, 0.17)],
+  promote: [wood(0, 0.48), bar(0.07, 523, 0.17), bar(0.16, 784, 0.18, 0.24)],
+  end: [bar(0, 523, 0.2, 0.26), bar(0.16, 392, 0.22, 0.42)],
+  success: [bar(0, 587, 0.2, 0.18), bar(0.1, 880, 0.2, 0.3)],
+  fail: [bar(0, 262, 0.26, 0.16), bar(0.13, 220, 0.26, 0.24)],
+  tick: [wood(0, 0.26, 1.7, 0.2), wood(0.14, 0.2, 1.5, 0.2)],
+};
+
+/** The samples of a sound. `take` varies it slightly, as no two moves by hand sound the same. */
+export function render(s: Sound, take: number, rate: number): Float32Array {
+  let seed = (take + 1) * 7919 + s.length * 104729;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const hits = HITS[s];
+  const length = Math.max(...hits.map((h) => h.at + 0.03 + 7 * Math.max(...h.ring.map((r) => r[2]))));
+  const data = new Float32Array(Math.ceil(length * rate));
+  for (const h of hits) {
+    const struck = h.ring.length > 3; // wood on wood varies more than a tuned bar
+    const pitch = struck ? 1 + (random() - 0.5) * 0.07 : 1, gain = h.gain * (1 + (random() - 0.5) * (struck ? 0.2 : 0.06));
+    const from = Math.floor(h.at * rate), attack = 0.0022;
+    const smooth = 1 - Math.exp((-2 * Math.PI * h.dull) / rate);
+    const total = h.ring.reduce((a, r) => a + r[1], 0);
+    const lean = h.ring.map(() => 0.85 + random() * 0.3);
+    let n1 = 0, n2 = 0;
+    for (let i = from; i < data.length; i++) {
+      const t = (i - from) / rate;
+      // Eased in over a couple of milliseconds, so there is a touch and not a click.
+      const rise = t < attack ? 0.5 - 0.5 * Math.cos((Math.PI * t) / attack) : 1;
+      let v = 0;
+      h.ring.forEach(([f, g, d], k) => { v += g * lean[k]! * Math.exp(-t / d) * Math.sin(2 * Math.PI * f * pitch * t); });
+      n1 += (random() * 2 - 1 - n1) * smooth;
+      n2 += (n1 - n2) * smooth;
+      data[i]! += gain * rise * (v / total * 1.7 + h.felt * n2 * 1.6 * Math.exp(-t / 0.011));
+    }
+  }
+  // Fade the last of it, so nothing is cut off.
+  const fade = Math.floor(0.02 * rate);
+  for (let i = 0; i < fade; i++) data[data.length - 1 - i]! *= i / fade;
+  return data;
+}
+
+const TAKES = 5;
+const ready = new Map<string, AudioBuffer>();
+let last = -1;
+
+function buffer(c: AudioContext, s: Sound, take: number) {
+  const key = `${s}${take}`;
+  let b = ready.get(key);
+  if (!b) {
+    const data = render(s, take, c.sampleRate);
+    b = c.createBuffer(1, data.length, c.sampleRate);
+    b.getChannelData(0).set(data);
+    ready.set(key, b);
+  }
+  return b;
 }
 
 export function play(s: Sound) {
   // Browsers that do not allow it (iPhone) simply have no vibrate.
   if (haptics && BUZZ[s]) navigator.vibrate?.(BUZZ[s]);
-  if (!enabled || !ctx || ctx.state !== 'running') return;
-  if (s === 'tick') { tone(1200, 0, 0.05, 0.2, 'square'); tone(1200, 0.12, 0.05, 0.2, 'square'); }
-  if (s === 'move') tone(320, 0, 0.07, 0.25, 'triangle', 160);
-  if (s === 'capture') { tone(240, 0, 0.09, 0.3, 'square', 80); tone(700, 0, 0.04, 0.12, 'triangle', 300); }
-  if (s === 'check') { tone(520, 0, 0.08, 0.22, 'square', 400); tone(780, 0.07, 0.1, 0.16, 'triangle'); }
-  if (s === 'castle') { tone(300, 0, 0.07, 0.25, 'triangle', 150); tone(300, 0.11, 0.07, 0.25, 'triangle', 150); }
-  if (s === 'promote') { tone(440, 0, 0.09, 0.18, 'triangle'); tone(660, 0.07, 0.09, 0.18, 'triangle'); tone(880, 0.14, 0.16, 0.16, 'triangle'); }
-  if (s === 'end') { tone(520, 0, 0.16, 0.15); tone(390, 0.12, 0.3, 0.15); }
-  if (s === 'success') { tone(660, 0, 0.14, 0.14); tone(990, 0.09, 0.22, 0.14); }
-  if (s === 'fail') { tone(220, 0, 0.18, 0.18, 'triangle', 150); tone(165, 0.12, 0.22, 0.16, 'triangle', 120); }
+  if (!enabled || !ctx || !out || ctx.state !== 'running') return;
+  // Never the same take twice running.
+  const take = (last + 1 + Math.floor(Math.random() * (TAKES - 1))) % TAKES;
+  last = take;
+  const node = ctx.createBufferSource();
+  node.buffer = buffer(ctx, s, take);
+  node.connect(out);
+  node.start();
 }

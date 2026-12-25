@@ -55,6 +55,7 @@ function validate(d: unknown): string | null {
   if (p.trainers !== undefined && !every(p.trainers, (x) => num(x.level) && Array.isArray(x.recent))) return 'practice results';
   if (p.reviewAll !== undefined && !(isObj(p.reviewAll) && typeof p.reviewAll.on === 'boolean' && num(p.reviewAll.done) && num(p.reviewAll.total))) return 'review progress';
   if (p.mistakeTries !== undefined && !every(p.mistakeTries, (x) => num(x.t) && typeof x.ok === 'boolean')) return 'mistake practice';
+  if (p.coachRun !== undefined && !(isObj(p.coachRun) && num(p.coachRun.step) && num(p.coachRun.run))) return 'coach strength';
   if (p.seenThemes !== undefined && !strs(p.seenThemes)) return 'puzzle lessons';
   if (p.tips !== undefined && !strs(p.tips)) return 'coach notes';
   if (p.friendName !== undefined && !str(p.friendName)) return 'your name';

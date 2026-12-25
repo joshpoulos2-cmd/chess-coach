@@ -3,6 +3,7 @@ import openings from '#openings';
 import { useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { nearestLevel } from '../core/bot';
+import { coachElo } from '../core/coach';
 import { category, CLASSICAL, controlKey, controlLabel, parseControl, PRESETS } from '../core/clock';
 import { newGame, type ColourChoice, type GameChoice } from '../core/newGame';
 import { buildLine } from '../core/pgn';
@@ -179,7 +180,12 @@ export function useStartGame() {
       const control = parseControl(s.time);
       s.lastPlay = kind;
       if (!control && coachChoice != null) s.coach = coachChoice === (tx.profile.elo.play < 1200) ? null : coachChoice;
-      tx.current(newGame({ ...choice, control, aided: Object.values(s.aids).some(Boolean) }, newId(), Date.now()));
+      const lesson = kind === 'coach' && !s.quietCoach;
+      // The coach plays at your level, moved by your recent results unless you set the strength.
+      const elo = lesson && s.strength === undefined ? coachElo(ratingOf(tx.profile, 'none').elo, tx.profile.coachRun) : choice.elo;
+      // A quiet coach game has no aids on the board, so none of them can unrate it.
+      const aided = kind === 'coach' ? false : Object.values(s.aids).some(Boolean);
+      tx.current(newGame({ ...choice, elo, ...(kind === 'coach' ? { coach: true } : {}), ...(lesson ? { lesson } : {}), control, aided }, newId(), Date.now()));
     });
     go('/game');
   };

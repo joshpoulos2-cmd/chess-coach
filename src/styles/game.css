@@ -160,3 +160,12 @@
 /* Blindfold: the peek button sits at the right of your bar, clear of the board and the clock. */
 .gf .board .peek { left: auto; right: 8px; transform: translateY(100%); margin-bottom: -2px; min-height: 44px; padding: 0 12px; }
 .gf:has(.gbar time) .board .peek { right: 108px; }
+
+/* A coach game: the last move's grade beside the turn, and the lesson at the end. */
+.grade-chip { display: inline-flex; align-items: center; gap: 4px; margin: -3px 0 -3px 2px; padding: 0 8px 0 3px; height: 19px; border: 0; border-radius: 99px; background: var(--raised-2); color: var(--muted); font-size: 12px; font-weight: 700; vertical-align: middle; }
+.grade-chip svg { width: 16px; height: 16px; }
+.over-lesson { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--raised-2); text-align: center; font-size: 15px; font-weight: 650; }
+
+.coach-setup .opt-row { padding: 0; width: 100%; }
+.coach-setup .opt-row span { display: flex; flex-direction: column; }
+.coach-setup .opt-row small { font-size: 13px; }
