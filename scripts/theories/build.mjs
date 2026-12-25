@@ -1,5 +1,5 @@
 // Pack the curated conspiracy-theory pool into public/data/theories/<n>.json (500 entries each) + index.json.
-// Source: data-src/theories/pool.jsonl, one {text, topic, page, rank} per line (higher rank = more gripping).
+// Source: data-src/theories/*.jsonl, one {text, topic, page, rank} per line (higher rank = more gripping).
 // Order: tiers of 1,000 by rank, shuffled inside a tier with a fixed seed; ids follow that order.
 // Ids live in scripts/theories/ledger.json (text hash -> id): an id never changes and is never reused, so
 // entries added later get the next ids (they come after everything already heard) and dropped ones stay retired.
@@ -11,12 +11,13 @@ import { check } from './rules.mjs'
 
 const here = path.dirname(new URL(import.meta.url).pathname)
 const root = path.join(here, '../..')
-const src = path.join(root, 'data-src/theories/pool.jsonl')
+const srcDir = path.join(root, 'data-src/theories')
 const ledgerF = path.join(here, 'ledger.json')
 const hash = (t) => crypto.createHash('sha1').update(t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()).digest('hex').slice(0, 16)
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
-const rows = fs.readFileSync(src, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
+// Every data-src/theories/*.jsonl is read (pool.jsonl from finalize.py, dyk.jsonl, r2_*.jsonl for round 2), so a re-run of finalize.py never loses the others.
+const rows = fs.readdirSync(srcDir).filter((f) => f.endsWith('.jsonl')).sort().flatMap((f) => fs.readFileSync(path.join(srcDir, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)))
 const ledger = fs.existsSync(ledgerF) ? JSON.parse(fs.readFileSync(ledgerF, 'utf8')) : { next: 1, ids: {}, retired: {} }
 const seen = new Set()
 const good = []

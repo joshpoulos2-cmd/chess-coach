@@ -104,7 +104,7 @@ U('rook-box','Rook mate: the box','drive a king to the edge with rook and king',
   ['a5a6','The kings face each other again, so check again. The box loses another rank.']),
  pick('8/8/3k4/R7/3K4/8/8/8 w - - 0 1','Why is this the right moment to check with the rook?',
   ['The kings face each other, so the black king must go back','The rook is attacked and has to move','A check always wins a move'],0,
-  'Your king covers c5, d5 and e5. Check on the sixth rank and only the seventh is left.'),
+  'Your king covers c5, d5 and e5. Check on the sixth rank and the king has to go back to the seventh.'),
  line('8/8/1k6/R7/2K5/8/8/8 w - - 0 1','Black attacks the rook. Save it and push the king back again.',
   ['a5h5','Slide to the far side. The rook keeps the fifth rank.'],'b6c6',
   ['c4d4','A knight\'s jump from the black king.'],'c6d6',
@@ -408,7 +408,7 @@ U('attack','Attack the pawns','send your king after pawns while the other king i
   ['f5e6','Get round to the side of them.'],'a7a6',
   ['e6f7','Now attack g7.'],'g7g5',
   ['f7g7','The g-pawn has run, so turn to h7.'],'g5g4',
-  ['g7h7','A pawn won, and your king is on the right side of the board.']),
+  ['g7h7','You have your pawn back, and your king is much the closer to the last two pawns.']),
  pick('k7/6pp/P7/8/4K3/8/6P1/8 w - - 0 1','Why is the black king so slow to help here?',
   ['Kings may not cross the middle of the board','Your king is giving check','It has to deal with your far pawn first'],2,
   'Each move the black king spends on the a-pawn is a free move for your king.'),
@@ -423,7 +423,7 @@ U('attack','Attack the pawns','send your king after pawns while the other king i
   ['e5f6','Get in among the pawns. Taking on a5 costs Black a move.'],'a6a5',
   ['h2h4','The pawn now guards g5. Nothing else wins.'],'a5b4',
   ['f6g7','Go for h7.'],'h7h5',
-  ['g7g6','When the h-pawn moved, g6 lost its defender.']),
+  ['g7g6','When Black’s h-pawn moved, g6 lost its defender.']),
  play('1k6/8/1P6/6p1/8/8/6P1/2K5 w - - 0 1','win',45,'Keep the black king busy and win the g-pawn.')
 ])
 ];

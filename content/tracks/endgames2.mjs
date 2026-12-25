@@ -247,7 +247,7 @@ const badbishop=U('badbishop','Beat a bad bishop','use your king and bishop agai
   ['b4c5','Your king walks on a dark square that the black bishop cannot touch.']),
  L(GB,'Your pawns block the black bishop. March your king in.',
   ['f3f4','The king heads for the dark squares in the middle.'],'b7c8',
-  ['f4e5','Black\'s light-squared bishop cannot drive your king away from e5.'],'c8f5',
+  ['f4e5','Black\'s light-squared bishop cannot drive your king away from e5.'],{r:'c8f5',say:'The bishop looks for a square to work from.'},
   ['e5d6','The king reaches d6, right next to the weak c5 pawn.'],'f5d3',
   ['e3c5','You can give the bishop for c5: after bxc5, the move b6 wins.']),
  T(BB,'Tap the black piece that is shut in by its own pawns.','c8','Its own pawn on e6 shuts its longer diagonal, and the other light-square pawns leave it little to do.'),

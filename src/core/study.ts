@@ -141,6 +141,13 @@ export function leaves(root: Branch): Path[] {
   return out;
 }
 
+/** Full moves along the main line, and how many other lines branch off it. Nodes count half moves, so they are not shown. */
+export function lineSize(root: Branch): { moves: number; sides: number } {
+  let plies = 0;
+  for (let b = root; b.children.length; b = b.children[0]!) plies++;
+  return { moves: Math.ceil(plies / 2), sides: Math.max(0, leaves(root).length - 1) };
+}
+
 const sideChar = (s: Chapter['side']) => (s === 'white' ? 'w' : 'b');
 /** Whether the trained side moves at this ply of the chapter. */
 export const yourPly = (ch: Chapter, ply: number) => (ch.start.split(' ')[1] === sideChar(ch.side)) === (ply % 2 === 0);

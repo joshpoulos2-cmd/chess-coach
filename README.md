@@ -47,7 +47,7 @@ A style should not change how strong an opponent is. `tests/style-strength` play
 
 ## Conspiracy theory pool
 
-`public/data/theories/` holds the claims the unhinged bots tell under the label "Conspiracy theory" (the same format as the fact pool: `<n>.json` of 500 entries, plus `index.json` with `kind: "theory"`). They are retold from English Wikipedia articles (CC BY-SA 4.0, via the `wikimedia/wikipedia` dataset on Hugging Face); credit lines are in `public/data/theories/CREDIT.md` and belong on the About screen. The curated source is `data-src/theories/pool.jsonl`; `node scripts/theories/build.mjs` packs it (rules and banned subjects in `scripts/theories/rules.mjs`, ids kept in `scripts/theories/ledger.json`), and `tests/theories.test.ts` checks the result.
+`public/data/theories/` holds the claims the unhinged bots tell under the label "Conspiracy theory" (the same format as the fact pool: `<n>.json` of 500 entries, plus `index.json` with `kind: "theory"`). They are retold from English Wikipedia articles (CC BY-SA 4.0, via the `wikimedia/wikipedia` dataset on Hugging Face); credit lines are in `public/data/theories/CREDIT.md` and belong on the About screen. The curated sources are every `data-src/theories/*.jsonl` (`pool.jsonl` from Wikipedia, `dyk.jsonl`, and `r2.jsonl` for round 2, written from general knowledge); `node scripts/theories/build.mjs` packs it (rules and banned subjects in `scripts/theories/rules.mjs`, ids kept in `scripts/theories/ledger.json`), and `tests/theories.test.ts` checks the result.
 
 ## Licence
 

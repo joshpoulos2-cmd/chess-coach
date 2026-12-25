@@ -539,7 +539,7 @@ const fix=()=>{
 
 const exchange=()=>{
  const att='2r2rk1/pp1q1pp1/4pb1p/3p4/3P4/3B1R2/PP1Q2PP/4R1K1 w - - 0 1';
- const drg='2r1qrk1/pp1bpp2/3p1npQ/4n2p/3NP2P/1BN2P2/PPP3P1/1K1R3R b - - 0 15';
+ const drg='2r2rk1/pp1bppbp/3p1np1/q7/3BP2P/2N2P2/PPPQ4/2KR1B1R b - - 0 1';
  return unit('exchange','The exchange sacrifice','give a rook for a bishop or knight when you get enough back',[
   S(att,'Giving a rook for a bishop or knight is called sacrificing the exchange. It can pay when it removes a key defender or breaks up pawns.',{marks:['f6'],arrows:['f3f6']}),
   T(att,'Tap the black piece that covers the dark squares around its king.',['f6'],'The bishop on f6 covers the dark squares around the king.'),
@@ -550,13 +550,12 @@ const exchange=()=>{
    ['e3g3','Check, along the open g-file.'],'g8f7',
    ['g3g7','Another check that drives the king into the open.'],'f7e8',
    ['g7d7','The rook takes the queen. Even after the king takes back, you are winning.']),
-  L(drg,'You are Black. Break up the pawns in front of White’s king.',
-   ['c8c3','The knight on c3 is a key defender. Give a rook for it.'],'b2c3',
-   ['a7a5','White’s king cover is broken, so push at it.'],'a2a3',
-   ['a5a4','The pawn chases the bishop back.'],'b3a2',
-   ['e8c8','The queen lines up against the doubled pawns.']),
-  T(drg,'Tap the white knight Black is ready to give a rook for.',['c3'],'It guards e4 and shields the king. Taking it leaves White with doubled c-pawns.'),
-  C(drg,'What does Black get for the exchange here?',['An extra queen','Broken pawns in front of White’s king','A forced mate in one'],1,'The damage lasts, and it gives Black something to aim at for a long time.'),
+  L(drg,'You are Black. The knight on c3 guards a2 and e4. Give a rook for it.',
+   ['c8c3','The knight was the guard. Without it, White’s pawns are much easier to reach.'],'d2c3',
+   ['a5a2','Nothing guarded a2. You have a knight and two pawns for a rook.'],'d1e1',
+   ['e7e5','The pawn attacks the bishop on d4, so White has to spend a move on it.']),
+  T(drg,'Tap the white knight Black is ready to give a rook for.',['c3'],'It guards a2 and e4. Once it has gone, those pawns are loose.'),
+  C(drg,'What does Black get for the exchange on c3?',['An extra queen','A knight, the a2 pawn and a queen beside White’s king','A forced mate in one'],1,'After ...Rxc3 and ...Qxa2, Black has two more pawns than White and much the safer king.'),
   C(att,'When is giving up the exchange worth thinking about?',['When you get lasting damage or a strong attack','Whenever a bishop is nearby','Whenever your rook has no moves'],0,'A rook is usually worth more. You need a clear return for it.'),
  ]);
 };

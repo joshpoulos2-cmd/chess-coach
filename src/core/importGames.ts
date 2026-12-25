@@ -4,8 +4,31 @@ import { category } from './clock';
 import type { Tx } from './store';
 import type { Color, Game, Result } from './types';
 
+const HEADER = /^\s*\[[A-Za-z0-9_]+\s+"/;
+const ENDS_WITH_RESULT = /(?:1-0|0-1|1\/2-1\/2|\*)\s*$/;
+
+/**
+ * One text per game. A new game starts at a tag line that follows moves, or, in a file with no tags,
+ * at a "1." that follows a result. Files do not always lead with an Event tag.
+ */
 export function splitPgn(text: string): string[] {
-  return text.replace(/\r/g, '').split(/\n(?=\[Event )/).map((s) => s.trim()).filter(Boolean);
+  const games: string[][] = [[]];
+  let moves = false;
+  let ended = false;
+  for (const line of text.replace(/\r/g, '').split('\n')) {
+    const t = line.trim();
+    if (HEADER.test(line)) {
+      if (moves) games.push([]);
+      moves = false;
+      ended = false;
+    } else if (t) {
+      if (ended && /^1\s*\./.test(t)) { games.push([]); moves = false; }
+      moves = true;
+      ended = ENDS_WITH_RESULT.test(t);
+    }
+    games[games.length - 1]!.push(line);
+  }
+  return games.map((g) => g.join('\n').trim()).filter(Boolean);
 }
 
 export function pgnToGame(pgn: string, source: Game['source'], username?: string): Game {

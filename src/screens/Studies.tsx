@@ -4,7 +4,7 @@ import { back, go, store, useStore } from '../app';
 import { loadEco, openingName } from '../core/eco';
 import { replay } from '../core/chess';
 import { newId } from '../core/record';
-import { chapterFromMoves, cleanText, countNodes, MAX, newChapter, type Chapter, type Study } from '../core/study';
+import { chapterFromMoves, cleanText, lineSize, MAX, newChapter, type Chapter, type Study } from '../core/study';
 import { parsePgn, PGN_LIMIT, studyPgn } from '../core/studyPgn';
 import { addChapters, deleteStudy, handover, saveStudy } from '../core/studyStore';
 import type { Game } from '../core/types';
@@ -17,8 +17,8 @@ let notice = '';
 
 const sideName = (s: Chapter['side']) => (s === 'white' ? 'White' : 'Black');
 const summary = (c: Chapter) => {
-  const n = countNodes(c.root);
-  return `${n} ${n === 1 ? 'move' : 'moves'}, you play ${sideName(c.side)}`;
+  const { moves, sides } = lineSize(c.root);
+  return `${moves} ${moves === 1 ? 'move' : 'moves'}${sides ? `, ${sides} ${sides === 1 ? 'side line' : 'side lines'}` : ''}, you play ${sideName(c.side)}`;
 };
 
 function NameSheet({ title, value, action, onDone, onClose }: {
