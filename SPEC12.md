@@ -48,6 +48,38 @@ The owner: "i genuinely want to learn either the conspiracy theory or extremely 
 - Best of all is both: a documented event, then the theory that grew from it. Each half its own rant with its own label.
 - `say` is the hook and already carries the interesting bit. `more` is the full story, now up to 700 characters: jokes on top, substance underneath.
 
+## So many that nothing comes round twice
+The owner: "such a vast amount of facts and conspiracy theory stuff that i never see the same stuff twice".
+- Each character has the 24 rants in their own file plus extra batches: `content/unhinged/more/<id>-<n>.mjs`, default export an array of the same rant objects, 30 to a file, about half and half `true` and `theory`. Ids are unique across everything: `<id>-<short-slug>`.
+- One shared list of subjects, `/private/tmp/claude-501/s/155572474281/scratchpad/topics.txt`: before writing a rant, search it for the subject; when you take one, append a line `subject | character` at once. No subject is used twice, by anyone, even from another angle, except a documented event and the theory that grew out of it, which must say different things.
+- The app remembers every rant heard, for good, and never repeats one until all that are switched on have been heard. Then the oldest come round again.
+
+### The big fact pool
+The owner on 1,000: "1000 aint that much", and on 10,000: "id like all 97000 please". So on top of the written rants the pool is the whole "Did you know" archive of the English Wikipedia, 2004 to early 2024: 97,015 entries, already on this Mac in `/private/tmp/claude-501/s/155572474281/scratchpad/facts-src/all.jsonl` (from the open dataset `derenrich/enwiki-did-you-know`). Wikipedia text is under CC BY-SA: credit Wikipedia, its licence and the dataset in About and README, never on the fact itself.
+- **Keep everything except** duplicates, broken entries, April Fools sets (1 April), claims that go stale ("currently", "is the youngest ever": keep them if a date makes them true for good), and what "not used" above rules out: health claims, crimes or gossip about people who may be living, mocking victims, slurs, sexual content. Dull is not a reason to drop, only to come last. Report the final number and what went, by reason.
+- **Order**: the most surprising first, in tiers of about 5,000, shuffled within a tier. The dataset has page views for the day a fact ran and the days around it (from the years that have them): clicks above normal are the best sign of curiosity. Rules and a sample read by eye cover the rest. A character's favourite topics come first within a tier.
+- **Files**: `public/data/facts/<n>.json`, 500 facts each in serving order, plus `index.json` with `{version, count, files}`. A fact is `{id, text, topic, page}`: `id` a whole number that never changes or gets reused, `text` one plain standalone sentence, `topic` one of `space, war, spies, crime, food, animals, science, history, chess, places, art, sea, air, body, people, sport, music, odd`, `page` the article's title. Longer than 220 characters: leave the text whole and let the bubble grow.
+- The wording stays the original's. No model rewrites a fact: that is how facts go wrong. The character comes from around it: `openers`, `closers` (40 or more each) and `topics` in `content/unhinged/<id>.mjs`.
+- What has been heard is a bitmap over the ids, about 12 KB for all, in the profile and in backups, written without slowing a move.
+- One file is loaded at a time and the next fetched ahead, so there is always at least 500 unheard offline. The pool is never in the first download.
+- Written rants and pool facts take turns; both count as Facts for the switches.
+- Extra written batches are about 24 `theory` to 6 `true`, as the pool covers facts.
+
+### The big theory pool
+The owner: "find something like this for conspiracy too". Same file format and reader as the facts, in `public/data/theories/`, with its own ids and its own bitmap. Every entry is `kind: theory` and shows the label "Conspiracy theory"; the Conspiracy theories switch covers it.
+- An entry is one claim people really make, told so that a newcomer follows it: who says it, what they say happened, and the detail that makes it stick. One to three sentences, 320 characters at most. A big theory is many entries, one for each separate claim, never one claim in different words.
+- `text` always reads as a claim ("believers say", "the story goes", "some researchers insist"), never as plain truth. `topic`: `ufo, space, spies, coverup, assassination, ancient, cryptid, ghosts, societies, technology, disappearances, hoax, legend, money, media, end-times, odd`.
+- What is documented (a real programme, a real disappearance) is a Fact and goes to the fact pool or the written rants, not here.
+- The words come from text we may use (Wikipedia, CC BY-SA; United States government files, public domain) or are written new. Forum posts and other sites' articles only show what people believe; their words are never copied.
+- "Not used" above counts double here, as collections like these are full of it: nothing blaming a race, a religion or a coded stand-in for one (bloodlines, banking families, "globalists" as a people), no denial of genocides, shootings or attacks on their victims, no vaccine, illness or cure claims, nothing accusing a living person or a named company of a crime.
+
+## Switches (Settings, under Opponents)
+The owner: "toggle off their chat to me or toggle off just conspiracy or just facts".
+- **Bot chat**: off means bots say nothing at all during a game (results still show).
+- **Facts** and **Conspiracy theories**: each hides that kind alone. With both off they still talk chess and insult you.
+- **Swearing**: as described above.
+- The first three are also in the game's Options sheet, and take effect at once.
+
 ## Data: content/unhinged/<id>.mjs, default export
 ```js
 {

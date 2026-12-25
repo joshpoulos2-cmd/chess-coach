@@ -3,13 +3,14 @@ import { Chess, type Square } from 'chess.js';
 import openings from '../src/content/openings';
 import { bookIdeas } from '../src/core/coachBook';
 import {
-  afterResult, beforeMove, coachElo, demoLine, does, hints, mistake, saidKey, stops, takeaway, threatNote, why,
+  afterResult, beforeMove, coachElo, coachLabel, demoLine, looseNote, scolds, does, hints, mistake, saidKey, stops, takeaway, threatNote, why,
   type Note, type Position, type Talk,
 } from '../src/core/coach';
 import { posKey, START_FEN, uciOf, VALUE, NAME } from '../src/core/chess';
 import type { Analysis } from '../src/core/engine';
 import { nullMove, threatFrom } from '../src/core/live';
 import { newGame } from '../src/core/newGame';
+import { worthAsking } from '../src/core/record';
 
 const line = (cp: number, pv: string[], mate: number | null = null) => ({ cp, mate, pv });
 const look = (lines: { cp: number; mate: number | null; pv: string[] }[]): Analysis =>
@@ -235,3 +236,62 @@ test('500 random positions: nothing the board contradicts', () => {
   }
   expect(spoken).toBeGreaterThan(200);
 }, 60000);
+
+describe('what the coach says after a slip, on real positions', () => {
+  const f2 = at('e4 e5 Nf3 Nc6');
+  const slow = { fen: f2, uci: 'a2a3', before: look([line(30, ['f1b5'])]), after: look([line(-60, ['d7d5'])]) };
+  test('a trade of queens is said to be a trade, not a quiet attack', () => {
+    const m = mistake({ fen: '3rk3/8/8/3q4/8/8/3Q4/3RK3 b - - 0 1', uci: 'e8e7', before: look([line(0, ['d5d2'])]), after: look([line(300, ['d2d5', 'd8d5'])]) });
+    expect(m.text).toBe('Ke7 allows Qxd5, which takes your queen. You can take back, but they are now winning.');
+  });
+  test('an inaccuracy also says what was better; a stop does not name it', () => {
+    expect(mistake({ ...slow, named: true }).text).toBe('After a3 they have d5, attacking your pawn on e4, and you had something better. A better move was Bb5, which brings your bishop into the game.');
+    expect(mistake(slow).text).not.toMatch(/Bb5/);
+  });
+  test('a weakness is named without an unrelated reply', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 3';
+    const m = mistake({ fen, uci: 'e8e7', before: look([line(-20, ['g8f6'])]), after: look([line(120, ['h2h3'])]) });
+    expect(m.text).toBe('Ke7 gives up the right to castle, and they are now clearly better.');
+  });
+  test('the first moves are not scolded for a quiet slip, but a hung piece is', () => {
+    expect(scolds(4, 12, 'opening')).toBe(false);
+    expect(scolds(4, 12, 'hung')).toBe(true);
+    expect(scolds(4, 16, 'opening')).toBe(true);
+    expect(scolds(12, 12, 'opening')).toBe(true);
+  });
+  test('a pawn in front of its rook on a file is not called pinned, but one on a diagonal to the king is', () => {
+    expect(does(at('e4 e5'), 'd1h5')).toBe('Qh5 pins their pawn on f7 to their king on e8.');
+    expect(does(at('e4 e5 Nf3 Nc6 Bc4 Nf6'), 'f3g5')).not.toMatch(/pins/);
+  });
+  test('a loose piece is not worth a word in the first five moves', () => {
+    const open = '4kb2/8/8/8/7N/8/PPP2PPP/R2QK2R w KQ - 0 9';
+    expect(looseNote(open)).not.toBeNull();
+    expect(looseNote(open.replace('0 9', '0 4'))).toBeNull();
+  });
+  test('the coach card says why its strength moved', () => {
+    expect(coachLabel(800, 800)).toBe('Matched to you');
+    expect(coachLabel(900, 900, { step: 1, run: 0 })).toBe('Stepped up after your wins');
+    expect(coachLabel(700, 700, { step: -1, run: 0 })).toBe('Eased off after your losses');
+    expect(coachLabel(1000, 800, { step: 1, run: 0 })).toBe('Stronger than you');
+  });
+  test('a slip with no tactic names the idea behind the better move, not the move', () => {
+    const fen = at('e4 e6 Nf3 a6 Bc4 h5 d3 Nc6 O-O b6');
+    const m = mistake({ fen, uci: 'c2c3', before: look([line(131, ['d3d4'])]), after: look([line(20, ['h5h4'])]) });
+    expect(m.text).toBe('c3 was not the strongest move here, and your advantage is gone. Think about this: fight for the centre with a pawn.');
+  });
+  test('passing up a capture says which kind of piece, not where', () => {
+    const m = mistake({ fen: '4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 30', uci: 'e1e2', before: look([line(900, ['c3d5'])]), after: look([line(300, ['d5e5'])]) });
+    expect(m.text).toBe('Ke2 passes up a capture: taking their queen would have won material.');
+  });
+  test('a game with moves in it is asked about before it is replaced, rated or not', () => {
+    const g = newGame({ elo: 800, colour: 'white', coach: true, aided: true, control: null }, 'a', 1);
+    expect(worthAsking(g)).toBe(false);
+    expect(worthAsking({ ...g, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'] })).toBe(true);
+    expect(worthAsking({ ...g, rated: true, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'] })).toBe(true);
+  });
+  test('a capture just made is not "for nothing"', () => {
+    const fen = at('e4 e6 Nf3 a6 Bc4 h5 d3 Nc6');
+    const m = mistake({ fen, uci: 'c4e6', before: look([line(60, ['c4b3'])]), after: look([line(-250, ['d7e6'])]) });
+    expect(m.text).toBe('Bxe6 puts your bishop where dxe6 takes it. You won a pawn for it.');
+  });
+});

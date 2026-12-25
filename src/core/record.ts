@@ -204,6 +204,8 @@ export function movesMade(g: CurrentGame): number {
   const first = g.startFen.split(' ')[1] === g.userColor[0] ? 0 : 1;
   return g.moves.reduce((n, _, i) => n + (i >= start && i % 2 === first ? 1 : 0), 0);
 }
+/** A game with moves in it is never replaced without asking. */
+export const worthAsking = (g: CurrentGame) => movesMade(g) >= 2;
 export const lossOnAbandon = (g: CurrentGame) => g.rated && movesMade(g) >= 2;
 
 /** Drops the game in progress, counting it as a loss if it was rated and under way. */

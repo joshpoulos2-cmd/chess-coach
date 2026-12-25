@@ -1,4 +1,7 @@
 import type { Game } from './types';
 
-/** A game on one phone between two people is yours only if you say you played in it. */
-export const yours = (g: Game) => g.source !== 'local' || !!g.mine;
+/**
+ * A game on one phone, or from pasted PGN, may be other people's: it is yours only when marked so.
+ * Everything that counts your games asks here.
+ */
+export const yours = (g: Game) => (g.source !== 'pgn' && g.source !== 'local') || !!g.mine;

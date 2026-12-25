@@ -1,3 +1,4 @@
+import { validMemory } from './banter';
 import { migrate, SCHEMA } from './store';
 import { validStudies } from './study';
 import type { AppData } from './types';
@@ -66,6 +67,9 @@ function validate(d: unknown): string | null {
   if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every((x) => isObj(x) && str(x.id) && str(x.theme)
     && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle) && Array.isArray(x.passes)
     && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
+  if (p.banter !== undefined && !validMemory(p.banter)) return 'bot chatter';
+  const s = p.settings;
+  if ([s.swear, s.botChat, s.facts, s.theories].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.dailies !== undefined && !every(p.dailies, (x) => str(x.id) && num(x.rating) && typeof x.solved === 'boolean')) return 'daily puzzles';

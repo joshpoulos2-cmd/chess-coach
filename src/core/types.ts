@@ -36,6 +36,12 @@ export interface Settings {
   quietCoach?: boolean;
   /** Speak lesson and review text with the phone's voice. */
   readAloud?: boolean;
+  /** Bots that swear; on unless switched off. */
+  swear?: boolean;
+  /** What opponents say during a game, and which kinds of rant; all on unless switched off. */
+  botChat?: boolean;
+  facts?: boolean;
+  theories?: boolean;
 }
 
 /** A rating with its uncertainty: rd is Glicko's deviation, t the last rated game. */
@@ -82,6 +88,8 @@ export interface Profile {
   best?: Record<string, number>;
   /** Opening path units: crowns 1 to 3 and when last played. */
   units?: Record<string, { c: number; t: number }>;
+  /** What the unhinged bots have said: see core/banter.ts. */
+  banter?: import('./banter').Memory;
   /** Results against each named opponent. */
   botRecord?: Record<string, { w: number; d: number; l: number }>;
   /** Daily puzzles tried, by date, so that a date keeps its puzzle. */

@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
 import { BOT_LEVELS } from '../core/bot';
 import { eloText } from '../core/bots';
-import { coachElo, TALK } from '../core/coach';
+import { coachElo, coachLabel, TALK } from '../core/coach';
 import { parseControl } from '../core/clock';
 import { describeRating, ratingOf } from '../core/rating';
 import { canSpeak } from '../core/speech';
@@ -58,7 +58,7 @@ export function Coach() {
           </section>
         )}
         <section class="panel">
-          <h3>Strength: {matchText(elo, matched).toLowerCase()}</h3>
+          <h3>Strength: {(quiet ? matchText(elo, matched) : coachLabel(elo, matched, p.coachRun)).toLowerCase()}</h3>
           <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Coach Elo"
             onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
           <p class="muted small">

@@ -67,6 +67,13 @@ export function Settings() {
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
       {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
+      <section class="section">
+        <h2>Opponents</h2>
+        <Toggle label="Bot chat" value={s.botChat !== false} onChange={(v) => set('botChat', v)} />
+        <Toggle label="Facts" value={s.facts !== false} onChange={(v) => set('facts', v)} />
+        <Toggle label="Conspiracy theories" value={s.theories !== false} onChange={(v) => set('theories', v)} />
+        <Toggle label="Bots that swear" value={s.swear !== false} onChange={(v) => set('swear', v)} />
+      </section>
       {accounts.length > 0 && (
         <section class="section">
           <h3>Checked for new games</h3>

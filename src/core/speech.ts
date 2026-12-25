@@ -5,6 +5,8 @@ const suffix = (s?: string) => (s === '+' ? ' check' : s === '#' ? ' mate' : '')
 /** Chess notation written out, so the voice does not spell it oddly. */
 export function spoken(text: string): string {
   return text
+    // A move that opens a sentence gets a pause before the words, as in "O-O, takes your king out".
+    .replace(/(^|\. )((?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?) (?=(?:takes|puts|wins|gives|attacks|forks|pins|skewers|brings|defends|opens|gets|threatens|allows|leaves|lets|is|passes|misses|loosens|pushes|uncovers|checks|removes|makes|trades|was)\b)/g, '$1$2, ')
     .replace(/\bO-O-O\b([+#])?/g, (_, c) => `castles long${suffix(c)}`)
     .replace(/\bO-O\b([+#])?/g, (_, c) => `castles short${suffix(c)}`)
     .replace(/\b([KQRBN])([a-h]?[1-8]?)(x?)([a-h][1-8])([+#])?/g,
@@ -12,6 +14,8 @@ export function spoken(text: string): string {
     .replace(/\b(?:([a-h])x)?([a-h][18])=([QRBN])([+#])?/g,
       (_, f, to, p, c) => `${f ? `${f} takes ` : ''}${square(to)} makes a ${PIECE[p]}${suffix(c)}`)
     .replace(/\b([a-h])x([a-h][1-8])([+#])?/g, (_, f, to, c) => `${f} takes ${square(to)}${suffix(c)}`)
+    // Any square left over, as in "on e4" or "e4 puts", is read letter then number.
+    .replace(/\b([a-h])([1-8])\b/g, (_, f, r) => square(f + r))
     .replace(/\.\.\./g, ', ');
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
+import { isUnhinged, linesOf } from '../core/banter';
 import { BOT_LEVELS } from '../core/bot';
 import { BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
 import { parseControl } from '../core/clock';
@@ -12,6 +13,7 @@ import {
   coachOn, ColourPick, HelpChips, matchText, openingStart, pickColour, pickTime, RepertoirePick, setStrength, TimeButton,
   useStartGame, useStrength,
 } from '../ui/setup';
+import '../styles/banter.css';
 
 // Kept while the app is open: the style filter and which levels were opened or closed.
 let kept: Style | 'all' = 'all';
@@ -36,8 +38,13 @@ export function Bots({ pick = false }: { pick?: boolean }) {
   // Coach mode stops the game, so it starts off whenever there is a clock.
   const coach = coachChoice ?? (parseControl(p.settings.time) ? false : coachOn());
   const mode: Mode = aided ? 'custom' : coach ? 'help' : 'rated';
-  const used = [...new Set(BOTS.map((b) => b.style))].sort((a, b) => STYLES[a].label.localeCompare(STYLES[b].label));
-  const shown = style === 'all' ? BOTS : BOTS.filter((b) => b.style === style);
+  const swear = p.settings.swear !== false;
+  // With swearing off the unhinged group is not offered; everything else stays.
+  const offered = swear ? BOTS : BOTS.filter((b) => !isUnhinged(b));
+  const used = [...new Set(offered.map((b) => b.style))].sort((a, b) => STYLES[a].label.localeCompare(STYLES[b].label));
+  const shown = style === 'all' ? offered : offered.filter((b) => b.style === style);
+  const ordinary = shown.filter((b) => !isUnhinged(b));
+  const unhinged = shown.filter(isUnhinged).sort((a, b) => a.elo - b.elo);
   const mine = levelOf(rating.elo);
   const open = (level: string) => toggled[level] ?? (style !== 'all' || level === mine || (!!bot && level === levelOf(bot.elo)));
 
@@ -77,8 +84,8 @@ export function Bots({ pick = false }: { pick?: boolean }) {
           <h2>{bot?.name ?? 'Coach'} <span>{eloText(elo)}</span></h2>
           {bot ? (
             <>
-              <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {bot.blurb}</p>
-              <p class="bubble">{bot.lines.start}</p>
+              <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {isUnhinged(bot) && !swear ? '' : bot.blurb}</p>
+              <p class="bubble">{linesOf(bot, swear)!.start}</p>
               {record && <p class="bot-record">You: {record.w} won, {record.d} drawn, {record.l} lost</p>}
             </>
           ) : (
@@ -92,21 +99,28 @@ export function Bots({ pick = false }: { pick?: boolean }) {
       </section>
 
       <div class="lobby-scroll">
+        {unhinged.length > 0 && (
+          <section class="unhinged">
+            <h3>Unhinged</h3>
+            <p>They swear, rant about the world and teach you chess.</p>
+            <div class="bot-grid">{unhinged.map(tile)}</div>
+          </section>
+        )}
         <section>
           <h3>Near your {ratingName} rating of {describeRating(rating)}</h3>
           <div class="bot-grid">
             <button type="button" class={`bot-tile${bot ? '' : ' chosen'}`} aria-pressed={!bot} onClick={() => choose('')}>
               <span class="face"><Avatar id="coach" /></span><b>Any level</b><em>{freeElo}</em>
             </button>
-            {recommended(BOTS, rating.elo).map(tile)}
+            {recommended(BOTS.filter((b) => !isUnhinged(b)), rating.elo).map(tile)}
           </div>
         </section>
         {!pick && <RepertoirePick value={opening} onChange={setOpening} />}
         <select class="style-filter" aria-label="Style" value={style} onChange={(e) => setStyle((kept = e.currentTarget.value as Style | 'all'))}>
-          <option value="all">All {BOTS.length} opponents</option>
+          <option value="all">All {offered.length} opponents</option>
           {used.map((s) => <option key={s} value={s}>{STYLES[s].label}</option>)}
         </select>
-        {byLevel(shown).map(([level, bots]) => (
+        {byLevel(ordinary).map(([level, bots]) => (
           <section key={level}>
             <button type="button" class="group-head" aria-expanded={open(level)} onClick={() => { toggled[level] = !open(level); redraw((n) => n + 1); }}>
               <b>{level}</b><span>{bots.filter((b) => (p.botRecord?.[b.id]?.w ?? 0) > 0).length} of {bots.length} beaten</span>

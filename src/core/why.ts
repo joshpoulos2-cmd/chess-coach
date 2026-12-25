@@ -128,6 +128,8 @@ export function facts(before: Chess, m: Move): Fact[] {
     if (!front || front.color !== enemy) continue;
     const back = firstOn(after, front.square, d);
     if (!back || back.color !== enemy) continue;
+    // A pawn can still step along its own file, so a line down that file pins nothing.
+    if (front.type === 'p' && d[0] === 0) continue;
     let kind: FactKind;
     let text: string;
     if (front.type === 'k' && back.type !== 'p') {

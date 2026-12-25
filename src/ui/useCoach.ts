@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store } from '../app';
 import { posKey, replay } from '../core/chess';
 import { judge, isSlip, winDrop } from '../core/classify';
-import { beforeMove, mistake, saidKey, stops, why, praiseFor, type Lesson, type Note, type Talk, type Draw } from '../core/coach';
+import { beforeMove, mistake, saidKey, scolds, stops, why, praiseFor, type Lesson, type Note, type Talk, type Draw } from '../core/coach';
 import { bookIdeas } from '../core/coachBook';
 import { loadEco } from '../core/eco';
 import { getEngine, type Analysis } from '../core/engine';
@@ -12,8 +12,9 @@ import { nullMove, threatFrom } from '../core/live';
 import { terminalEval } from '../core/review';
 import type { CurrentGame, MoveClass } from '../core/types';
 
-/** How long the coach looks at each position, so that grading feels immediate. */
+/** How long the coach looks at your position while you think, and at your move once made: the verdict has to feel immediate. */
 const LOOK = 400;
+const GLANCE = 300;
 
 export interface Judged {
   cls: MoveClass;
@@ -79,7 +80,11 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const before = await look(from);
     const next = replay(from, [uci]).fens[1]!;
     const end = terminalEval(next);
-    const after: Analysis = end ? { ...end, best: '', lines: [] } : await getEngine().analyse(next, { movetime: LOOK, signal });
+    const top = before.lines[0];
+    // The best move needs no second look: its value is already known.
+    const after: Analysis = end ? { ...end, best: '', lines: [] }
+      : top && uci === before.best && top.pv[0] === uci ? { cp: top.cp, mate: top.mate, best: top.pv[1] ?? '', lines: [] }
+        : await getEngine().analyse(next, { movetime: GLANCE, signal });
     const eco = await loadEco();
     const me = from.split(' ')[1] as 'w' | 'b';
     const prevFen = ply > 0 ? replay(game.startFen, game.moves.slice(0, ply - 1)).fens.at(-1)! : null;
@@ -89,12 +94,13 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const stop = !end && uci !== before.best && stops(cls, before, after, me);
     const slip = stop || (isSlip(cls) && winDrop(before, after, me) > 5);
     const line = before.lines[0]?.pv ?? [before.best];
-    if (slip) {
-      const m = mistake({ fen: from, uci, before, after });
+    const m = slip ? mistake({ fen: from, uci, before, after, named: !stop }) : null;
+    if (m && (end || scolds(ply, winDrop(before, after, me), m.cause))) {
       return { cls: isSlip(cls) ? cls : 'mistake', text: m.text, notable: true, stop, ...(stop ? { cause: m.cause } : {}), reply: m.reply, line, after };
     }
-    const praised = !!praiseFor(cls, before, from, uci) && cls !== 'book';
-    return { cls, text: why(cls, before, from, uci), notable: praised, stop: false, line, after };
+    const shown: MoveClass = slip ? 'good' : cls;
+    const praised = !!praiseFor(shown, before, from, uci) && shown !== 'book';
+    return { cls: shown, text: why(shown, before, from, uci), notable: praised, stop: false, line, after };
   };
 
   const current = seen.fen === fen ? seen : null;

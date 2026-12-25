@@ -8,7 +8,7 @@ import { category, CLASSICAL, controlKey, controlLabel, parseControl, PRESETS } 
 import { newGame, type ColourChoice, type GameChoice } from '../core/newGame';
 import { buildLine } from '../core/pgn';
 import { ratingOf } from '../core/rating';
-import { abandonGame, lossOnAbandon, newId } from '../core/record';
+import { abandonGame, lossOnAbandon, newId, worthAsking } from '../core/record';
 import type { Aids } from '../core/types';
 import { AID_NAMES } from './AidsSheet';
 import { Button, Sheet } from './common';
@@ -191,13 +191,15 @@ export function useStartGame() {
   };
   const start = (s: Start) => {
     const current = store.data.current;
-    if (current && lossOnAbandon(current)) return setHeld(s);
+    if (current && worthAsking(current)) return setHeld(s);
     begin(s);
   };
   const asking = held && (
     <Sheet title="Abandon the current game?" onClose={() => setHeld(null)}>
-      <p class="muted">It is rated and under way, so it counts as a loss.</p>
-      <Button variant="danger" onClick={() => { setHeld(null); void abandonGame(store); begin(held); }}>Take the loss and start</Button>
+      <p class="muted">{store.data.current && lossOnAbandon(store.data.current) ? 'It is rated and under way, so it counts as a loss.'
+        : 'It is still under way. Starting a new game ends it.'}</p>
+      <Button variant="danger" onClick={() => { setHeld(null); void abandonGame(store); begin(held); }}>
+        {store.data.current && lossOnAbandon(store.data.current) ? 'Take the loss and start' : 'End it and start'}</Button>
       <Button onClick={() => setHeld(null)}>Keep the game</Button>
     </Sheet>
   );

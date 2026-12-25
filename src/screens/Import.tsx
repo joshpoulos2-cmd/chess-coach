@@ -54,7 +54,7 @@ export function Import() {
       try {
         const first = splitPgn(pgn)[0];
         if (!first) throw new Error('Paste a game first.');
-        if (many === 1) return open({ ...pgnToGame(first, 'pgn'), userColor: colour });
+        if (many === 1) return open({ ...pgnToGame(first, 'pgn'), userColor: colour, mine: true });
         setBusy(`Reading ${many} games`);
         const list = await readPgnFile(pgn, name, colour);
         if (!list.length) throw new Error('None of those games could be read.');

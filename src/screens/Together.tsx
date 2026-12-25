@@ -6,7 +6,7 @@ import { controlLabel, formatClock } from '../core/clock';
 import { loadEco, openingName } from '../core/eco';
 import type { End } from '../core/friend';
 import {
-  addScore, answer, ask, BOARD_MODES, checkFlag, clearTable, move, nameOf, NEW_TOGETHER, newTable, playerAt, readTable,
+  addScore, answer, ask, BOARD_MODES, checkFlag, clearTable, keepTable, move, nameOf, NEW_TOGETHER, newTable, playerAt, readTable,
   rematch, remainingMs, resign, running, scoreLine, setPaused, tableRecord, tidyName, timed, turnOf, writeTable,
   type Table as State,
 } from '../core/local';
@@ -186,16 +186,10 @@ const HOW: Partial<Record<End['reason'], string>> = {
 const howItEnded = (end: End) => (end.reason !== 'flag' ? HOW[end.reason]!
   : end.result === '1/2-1/2' ? 'time ran out, but there is not enough material to mate' : 'on time');
 
-/** Writes the finished game to the library, keeping any review it already has. */
+/** Saves the finished game, then names its opening. */
 async function save(t: State) {
   const record = tableRecord(t);
-  await store.commit((tx) => {
-    const old = tx.data.games[t.id];
-    const { mine: _, ...kept } = old ?? record;
-    tx.game(old ? { ...kept, userColor: record.userColor, ...(record.mine ? { mine: true } : {}) } : record);
-    // No longer yours: its mistakes leave your reviews.
-    if (!record.mine) for (const id of Object.keys(tx.data.cards)) if (id.startsWith(`m:${t.id}:`)) tx.uncard(id);
-  });
+  await store.commit((tx) => keepTable(tx, record));
   const name = openingName(await loadEco(), replay(START_FEN, t.moves).fens);
   const game = store.data.games[t.id];
   if (name && game && !game.opening) await store.commit((tx) => tx.game({ ...game, opening: name }));

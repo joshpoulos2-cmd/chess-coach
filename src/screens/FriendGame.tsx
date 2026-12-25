@@ -279,7 +279,7 @@ function Table({ session, problem, retry }: Props) {
   const lead = captures(START_FEN, game.moves).lead[me];
   return (
     <>
-      <GameFrame
+      <GameFrame talk
         title={name} sub="Unrated game" onBack={() => back('/friend')}
         right={<Button variant="ghost" icon={sound ? 'speaker' : 'mute'} label={sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}

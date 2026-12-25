@@ -2,6 +2,7 @@
 import { replay, START_FEN, tryMove } from './chess';
 import { flagResult, parseControl, pause, resume, spent, type Timer } from './clock';
 import { boardEnd, colorAt, NAME_LENGTH, type End } from './friend';
+import type { Tx } from './store';
 import type { Color, Game } from './types';
 
 /** turn: the board faces whoever moves. flat: two people sit opposite. still: nothing turns. */
@@ -158,6 +159,16 @@ export function tableRecord(t: Table, at = Date.now()): Game {
     // One control describes the game only when both had the same.
     ...(a === b && a !== 'none' ? { control: a } : {}),
   };
+}
+
+/** Writes a finished game to the library, keeping any review it already has. */
+export function keepTable(tx: Tx, record: Game) {
+  const old = tx.data.games[record.id];
+  const { mine: _, ...kept } = old ?? record;
+  tx.game(old ? { ...kept, userColor: record.userColor, ...(record.mine ? { mine: true } : {}) } : record);
+  // No longer yours, or you played the other side: the mistakes filed before leave your reviews.
+  if (record.mine && (!old || old.userColor === record.userColor)) return;
+  for (const id of Object.keys(tx.data.cards)) if (id.startsWith(`m:${record.id}:`)) tx.uncard(id);
 }
 
 const KEY = 'table-game';

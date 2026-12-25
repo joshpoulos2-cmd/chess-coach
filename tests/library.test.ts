@@ -129,6 +129,8 @@ describe('checkmate patterns', () => {
 describe('read aloud', () => {
   it('says notation in words', () => {
     expect(spoken('Nf3 then Bxf7+ and O-O.')).toBe('knight f 3 then bishop takes f 7 check and castles short.');
+    expect(spoken('O-O takes your king out of the centre.')).toBe('castles short, takes your king out of the centre.');
+    expect(spoken('Bxe6 puts your bishop where dxe6 takes it.')).toBe('bishop takes e 6, puts your bishop where d takes e 6 takes it.');
     expect(spoken('exd5, e8=Q, 3...Bc5')).toBe('e takes d 5, e 8 makes a queen, 3, bishop c 5');
     expect(emptyData().profile.settings.readAloud).toBe(false);
   });

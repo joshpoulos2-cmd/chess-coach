@@ -1,9 +1,28 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { statSync } from 'node:fs';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+/** Unhinged bots: sources and `known` notes stay out of the app, and the long part loads on its own. */
+const unhinged = () => ({
+  name: 'unhinged',
+  enforce: 'pre' as const,
+  async load(this: { addWatchFile: (f: string) => void }, id: string) {
+    const [file, part] = id.split('?') as [string, string?];
+    if (!/content\/unhinged\/(more\/)?[^/]+\.mjs$/.test(file) || (part !== 'meta' && part !== 'body')) return null;
+    this.addWatchFile(file);
+    const data = (await import(`${pathToFileURL(file).href}?${statSync(file).mtimeMs}`)).default;
+    const bare = (rants: Record<string, unknown>[]) => rants.map(({ source, known, ...r }) => r);
+    // A batch of extra rants is a list and nothing else.
+    if (Array.isArray(data)) return `export default ${JSON.stringify(bare(data))}`;
+    const { hello, react, teach, rants, openers, closers, topics, ...meta } = data;
+    const body = { hello, react, teach, rants: bare(rants), openers, closers, topics };
+    return `export default ${JSON.stringify(part === 'meta' ? meta : body)}`;
+  },
+});
 
 export default defineConfig({
   base: './',
@@ -16,6 +35,7 @@ export default defineConfig({
   },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   plugins: [
+    unhinged(),
     preact(),
     VitePWA({
       registerType: 'prompt',
@@ -41,6 +61,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webp,wasm,json,txt,webmanifest}'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        // The big pools (src/core/pools.ts) are far too big for the first download: each file is kept once read.
+        globIgnores: ['data/facts/**', 'data/theories/**'],
+        runtimeCaching: [{ urlPattern: /\/data\/(facts|theories)\/[^/]+\.json$/, handler: 'StaleWhileRevalidate', options: { cacheName: 'pools' } }],
         // The engine worker reads its wasm path from the URL fragment.
         ignoreURLParametersMatching: [/.*/],
       },

@@ -159,7 +159,7 @@ export function looseNote(fen: string, said?: ReadonlyMap<string, number>): Note
     .filter((p) => p.type !== 'p' && p.type !== 'k' && p.type !== 'q' && !atHome(p.type, p.square, me) && !c.attackers(p.square, me).length && !c.attackers(p.square, other(me)).length
       && !said?.has(`loose ${p.type} ${p.square}`))
     .sort((a, b) => VALUE[b.type] - VALUE[a.type])[0];
-  if (!found || phaseOf(fen) === 'endgame') return null;
+  if (!found || phaseOf(fen) === 'endgame' || Number(fen.split(' ')[5]) < 6) return null;
   return {
     kind: 'loose', key: `loose ${found.type} ${found.square}`,
     text: `Nothing defends your ${NAME[found.type]} on ${found.square}, so keep an eye on it.`, draw: { from: found.square, color: 'yellow' },
@@ -268,7 +268,7 @@ export interface Mistake { text: string; cause: Lesson; reply?: Draw }
 export interface Moved { fen: string; uci: string; before: Analysis; after: Analysis | (Evaluation & { lines: Analysis['lines']; best: string }) }
 
 /** Why a slip is a slip. Never names the better move, so that you can find it yourself. */
-export function mistake(x: Moved): Mistake {
+function slip(x: Moved & { named?: boolean }): Mistake {
   const chess = new Chess(x.fen);
   const me = chess.turn();
   const sign = me === 'w' ? 1 : -1;
@@ -293,9 +293,11 @@ export function mistake(x: Moved): Mistake {
     const moved = reply.to === played.to;
     const free = !new Chess(reply.after).moves({ verbose: true }).some((r) => r.to === reply.to);
     const what = `${NAME[reply.captured]} on ${reply.to}`;
+    // A capture just made is not nothing: say what was won for it.
+    const got = played.captured ? `You won ${a(played.captured)} for it.` : '';
     return said('hung', moved
-      ? `${san} puts your ${NAME[reply.captured]} where ${reply.san} takes it${free ? ' for nothing' : ' and you come out behind'}.`
-      : `${san} leaves your ${what} to be taken by ${reply.san}${free ? ', for nothing' : ''}.`);
+      ? `${san} puts your ${NAME[reply.captured]} where ${reply.san} takes it${got ? `. ${got}` : `${free ? ' for nothing' : ' and you come out behind'}.`}`
+      : `${san} leaves your ${what} to be taken by ${reply.san}${got ? `. ${got}` : `${free ? ', for nothing' : ''}.`}`);
   }
   if (mate(x.before) > 0 && !(mate(x.after) > 0))
     return said('missedMate', `There was a forced mate, and ${san} lets it go.`, false);
@@ -308,7 +310,7 @@ export function mistake(x: Moved): Mistake {
   if (best && uciOf(best) !== x.uci) {
     if (best.captured && captureGain(new Chess(x.fen), best) >= 1 && captureGain(new Chess(x.fen), best) > taken
       && pvGain(x.fen, x.before.lines[0]?.pv ?? [x.before.best]) >= 1)
-      return said('capture', `${san} passes up a capture that would have won material.`, false);
+      return said('capture', `${san} passes up a capture: taking their ${NAME[best.captured]} would have won material.`, false);
     const motif = facts(new Chess(x.fen), best).find((f) => f.kind === 'fork' || f.kind === 'pin' || f.kind === 'skewer');
     if (motif && pvGain(x.fen, x.before.lines[0]?.pv ?? []) >= 2) {
       const what = motif.kind === 'fork' ? 'a fork' : motif.kind === 'pin' ? 'a pin' : 'a skewer';
@@ -316,21 +318,46 @@ export function mistake(x: Moved): Mistake {
     }
   }
   const after = winPercent(x.after.cp * sign);
-  const lost = after >= 60 ? 'much of your advantage goes'
+  const net = Math.max(0, pvGain(played.after, pv) - taken);
+  const outcome = net >= 1 ? `in the best line they win about ${worthOf(net)}` : after >= 60 ? 'much of your advantage goes'
     : after >= 42 ? (winPercent(x.before.cp * sign) >= 58 ? 'your advantage is gone' : 'you had something better')
       : after >= 25 ? 'they are now clearly better' : 'they are now winning';
+  const lost = outcome;
   const own = weakens(x.fen, played);
+  // When nothing concrete explains the slip, point at the idea behind the better move without naming it.
+  const idea1 = x.named ? '' : ideaFor(x.fen, x.before.lines[0]?.pv ?? (x.before.best ? [x.before.best] : []));
+  const nudge = idea1 ? ` Think about this: ${idea1[0]!.toLowerCase()}${idea1.slice(1)}` : '';
   if (reply) {
+    if (reply.captured) {
+      const back = new Chess(reply.after).moves({ verbose: true }).some((r) => r.to === reply.to);
+      return said(phase, `${san} allows ${reply.san}, which takes your ${NAME[reply.captured]}${back ? '. You can take back, but' : ', and'} ${lost}.`);
+    }
     const hit = targets(reply);
     if (hit.length) return said(phase, `After ${san} they have ${reply.san}, attacking ${list(hit)}, and ${lost}.`);
-    const does = facts(new Chess(played.after), reply).find((f) => f.kind === 'attack' || f.kind === 'check' || f.kind === 'threat');
-    if (does?.kind === 'attack') return said(phase, `After ${san} they have ${reply.san}, which ${yours(does.text)}, and ${lost}.`);
-    if (does?.kind === 'check') return said(phase, `${san} allows ${reply.san} with check, and ${lost}.`);
-    if (own) return said(phase, `${san} ${own}. They have ${reply.san}, and ${lost}.`);
-    return said(phase, `${san} lets them play ${reply.san}, and ${lost}.`);
+    const doing = facts(new Chess(played.after), reply).find((f) => f.kind === 'attack' || f.kind === 'check' || f.kind === 'threat');
+    if (doing?.kind === 'attack') return said(phase, `After ${san} they have ${reply.san}, which ${yours(doing.text)}, and ${lost}.`);
+    if (doing?.kind === 'check') return said(phase, `${san} allows ${reply.san} with check, and ${lost}.`);
+    if (own) return said(phase, `${san} ${own}, and ${lost}.`);
+    // What their reply does, said from their side.
+    const d = does(played.after, x.after.best);
+    const rest = d.startsWith(`${reply.san} `) ? d.slice(reply.san.length + 1).replace(/\.$/, '').replace(/\b(your|their)\b/g, (w: string) => (w === 'your' ? 'their' : 'your')) : '';
+    if (!rest && net < 1) return said(phase, `${san} was not the strongest move here${lost === 'you had something better' ? '' : `, and ${lost}`}.${nudge}`);
+    return said(phase, `${san} lets them play ${reply.san}${rest ? `, which ${rest}` : ''}, and ${lost}.`);
   }
-  return said(phase, own ? `${san} ${own}, and ${lost}.` : `After ${san}, ${lost}.`);
+  return said(phase, own ? `${san} ${own}, and ${lost}.` : `After ${san}, ${lost}.${nudge}`);
 }
+
+/** Why a slip is a slip. A slip that is only an inaccuracy also says what was better, since nobody takes it back. */
+export function mistake(x: Moved & { named?: boolean }): Mistake {
+  const r = slip(x);
+  const best = x.named && x.before.best ? tryMove(new Chess(x.fen), x.before.best) : null;
+  const d = best && uciOf(best) !== x.uci ? does(x.fen, x.before.best) : '';
+  return best && d.startsWith(`${best.san} `)
+    ? { ...r, text: `${r.text} A better move was ${best.san}, which ${d.slice(best.san.length + 1).replace(/\.$/, '')}.` } : r;
+}
+
+const a = (t: PieceSymbol) => `a ${NAME[t]}`;
+const worthOf = (n: number) => (n >= 9 ? 'a queen' : n >= 5 ? 'a rook' : n >= 3 ? 'a piece' : n === 2 ? 'two pawns' : 'a pawn');
 
 /** What the piece that just moved could win if it moved again. */
 function targets(reply: Move): string[] {
@@ -429,6 +456,12 @@ export function why(cls: MoveClass, before: Analysis, fen: string, uci: string):
   return [does(fen, uci), praiseFor(cls, before, fen, uci)].filter(Boolean).join(' ');
 }
 
+/** Slips with a plain tactical reason, which are worth a word even in the first moves. */
+const CONCRETE: Lesson[] = ['hung', 'allowedMate', 'missedMate', 'capture', 'fork', 'pin'];
+
+/** In the first moves a quick look is too rough to scold an opening choice: only concrete losses count. */
+export const scolds = (ply: number, drop: number, cause: Lesson) => ply >= 10 || drop >= 15 || CONCRETE.includes(cause);
+
 /** Whether the move is bad enough to hold the game. */
 export function stops(cls: MoveClass, before: Evaluation, after: Evaluation, mover: Color): boolean {
   if (isSlip(cls) && cls !== 'inaccuracy') return true;
@@ -451,6 +484,13 @@ export function hints(fen: string, pv: string[]): Hint[] {
     { text: `Look at your ${piece}.`, draw: { from: m.from, color: 'blue' } },
     { text: `The move is ${m.san}.`, draw: { from: m.from, to: m.to, color: 'blue' } },
   ];
+}
+
+/** The first hint, for a position, when it says something specific. */
+export function ideaFor(fen: string, pv: string[]): string {
+  const m = pv[0] ? tryMove(new Chess(fen), pv[0]) : null;
+  const text = m ? idea(new Chess(fen), m, pv) : '';
+  return /^A (quiet|pawn) move/.test(text) ? '' : text;
 }
 
 function idea(c: Chess, m: Move, pv: string[]): string {
@@ -530,6 +570,13 @@ export function takeaway(causes: Lesson[], moves: number): Takeaway | null {
 export interface CoachRun { step: number; run: number }
 
 export const coachElo = (rating: number, c?: CoachRun) => nearestLevel(rating + (c?.step ?? 0) * 100);
+
+/** How the coach's strength stands against yours: set by hand, moved by results, or matched. */
+export function coachLabel(elo: number, matched: number, c?: CoachRun): string {
+  if (elo !== matched) return elo > matched ? 'Stronger than you' : 'Easier than you';
+  const step = c?.step ?? 0;
+  return step > 0 ? 'Stepped up after your wins' : step < 0 ? 'Eased off after your losses' : 'Matched to you';
+}
 
 export function afterResult(c: CoachRun | undefined, score: number): CoachRun {
   const { step, run } = c ?? { step: 0, run: 0 };

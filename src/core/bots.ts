@@ -1,5 +1,6 @@
 import roster from '#bots';
 import openings from '#openings';
+import { UNHINGED } from '../content/unhinged';
 import type { Bot, Style } from '#bots';
 import { Chess, type Move, type Square } from 'chess.js';
 import { posKey, uciOf, VALUE } from './chess';
@@ -11,7 +12,7 @@ import { buildLine } from './pgn';
  * rates about equally, so it should not change how strong the opponent is.
  */
 export type { Bot, Style };
-export const BOTS: Bot[] = roster;
+export const BOTS: Bot[] = [...roster, ...UNHINGED];
 
 const distance = (a: Square, b: Square) =>
   Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));

@@ -10,7 +10,7 @@ import { setReadAloud } from './Speak';
 import type { Aids } from '../core/types';
 import { pieceUrl } from './piece';
 
-const BOARDS: Settings['board'][] = ['moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'];
+const BOARDS: Settings['board'][] = ['wood', 'moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'];
 const LABELS: Record<keyof Aids, string> = { bar: 'Evaluation bar', threats: 'Threat arrows', suggest: 'Suggestions', feedback: 'Move feedback' };
 const ORDER: (keyof Aids)[] = ['bar', 'threats', 'suggest', 'feedback'];
 
@@ -23,7 +23,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 /** The sheet behind Options. Only what is passed in appears. */
-export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew, coach }: {
+export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew, coach, chat }: {
   onClose: () => void; onFlip: () => void;
   draw?: { off: boolean; go: () => void };
   end?: { label: 'Resign' | 'Abort'; go: () => void };
@@ -33,6 +33,8 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
   blind?: boolean; onBlind?: () => void; onNew?: () => void;
   /** A game with the coach: how often it speaks, and whether aloud. */
   coach?: { talk: Talk; options: [Talk, string][]; onTalk: (v: Talk) => void };
+  /** A bot opponent: what it may say. Facts and theories only matter for the unhinged ones. */
+  chat?: { unhinged: boolean };
 }) {
   const settings = useStore().data.profile.settings;
   const [asking, setAsking] = useState<keyof Aids | null>(null);
@@ -60,6 +62,13 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
         <Segmented label="How often the coach speaks" value={coach.talk} onChange={coach.onTalk} options={coach.options} />
         {canSpeak() && group(<Switch label="Read aloud" on={!!settings.readAloud} onChange={setReadAloud} />)}
       </>}
+      {chat && group(<>
+        <Switch label="Bot chat" on={settings.botChat !== false} onChange={(v) => set((s) => { s.botChat = v; })} />
+        {chat.unhinged && settings.botChat !== false && <>
+          <Switch label="Facts" on={settings.facts !== false} onChange={(v) => set((s) => { s.facts = v; })} />
+          <Switch label="Conspiracy theories" on={settings.theories !== false} onChange={(v) => set((s) => { s.theories = v; })} />
+        </>}
+      </>)}
       {group(<>
         <Switch label="Sound" on={settings.sound} onChange={(v) => set((s) => { s.sound = v; })} />
         {aids && ORDER.filter((k) => AID_NAMES.some(([a]) => a === k)).map((k) => (
@@ -78,7 +87,7 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
           ))}
         </div>
         <Segmented label="Pieces" value={settings.pieces} onChange={(v) => set((s) => { s.pieces = v; })}
-          options={[['staunty', 'Staunty'], ['cburnett', 'Classic']]} />
+          options={[['wood', 'Wood'], ['staunty', 'Staunty'], ['cburnett', 'Classic']]} />
         <div class="piece-peek" aria-hidden="true">
           {['wK', 'wQ', 'wN', 'bN', 'bQ', 'bK'].map((p) => <img key={p + settings.pieces} src={pieceUrl(p)} alt="" />)}
         </div>

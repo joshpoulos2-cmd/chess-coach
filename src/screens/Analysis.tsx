@@ -207,7 +207,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
 
   return (
     <>
-      <GameFrame compact
+      <GameFrame compact talk={mode === 'key'}
         title={opening || 'Game review'} sub={`${!own ? `${review.accuracy.white}% and ${review.accuracy.black}%` : mode === 'all' ? `${acc}% accuracy` : `Your accuracy ${acc}%`}, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
         onBack={() => { stopRetry(); setMode('summary'); }}
         right={<><span class={explore ? 'head-on' : ''}><Button variant="ghost" icon="learn" label="Explorer" onClick={() => { setExplore(!explore); setMode('all'); stopRetry(); tools.close(); }} /></span>

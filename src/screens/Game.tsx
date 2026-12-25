@@ -6,6 +6,7 @@ import { bookOpponent } from '../core/path';
 import { NAME, posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
 import { isSetUp } from '../core/odds';
 import { CLASS_NAME, isError, judge, praise } from '../core/classify';
+import { isUnhinged, linesOf } from '../core/banter';
 import { chatEvent, chatLine } from '../core/botChat';
 import {
   afterResult, coachElo, demoLine, hints, takeaway, TALK, type Draw, type Lesson, type Talk,
@@ -27,6 +28,7 @@ import { Chess, type Square } from 'chess.js';
 import { anyAid } from '../ui/AidsSheet';
 import { Blindfold } from '../ui/Blindfold';
 import { ClassIcon } from '../ui/badges';
+import { useBanter } from '../ui/Banter';
 import { Board, type Arrow } from '../ui/Board';
 import { Button, Sheet } from '../ui/common';
 import { EvalBar, evalText } from '../ui/EvalBar';
@@ -135,9 +137,11 @@ function Table({ game }: { game: CurrentGame }) {
   const ticked = useRef(false);
   const fallen = useRef<Color | null>(null);
 
+  const banter = useBanter(game, { ready: myTurn && !checking && !warning && !chess.isGameOver(), visible, feedback: aids.feedback, graded, ended: !!ending });
+
   // The clock runs only while someone is really on the move and the screen is in view.
   const running = !!clock && !ending && !isFree(clock, ply) && !chess.isGameOver() && visible
-    && !warning && !checking && !hinting && !error;
+    && !warning && !checking && !hinting && !error && !banter?.paused;
 
   const at = view === null ? ply : Math.min(view, ply);
   const shownFen = fens[at]!;
@@ -201,7 +205,9 @@ function Table({ game }: { game: CurrentGame }) {
     void recordGame(store, record, g.rated ? score : null, cat);
     const now = ratingOf(store.data.profile, cat).elo;
     const delta = now - before;
-    const said = score === 0 ? findBot(g.bot)?.lines.win : score === 1 ? findBot(g.bot)?.lines.lose : undefined;
+    const lines = linesOf(findBot(g.bot), store.data.profile.settings.swear !== false);
+    const chat = store.data.profile.settings.botChat !== false;
+    const said = !chat ? undefined : score === 0 ? lines?.win : score === 1 ? lines?.lose : undefined;
     const mine = g.userColor;
     const lead = captures(g.startFen, g.moves).lead[mine];
     const taken = captures(g.startFen, g.moves).taken[mine].length;
@@ -375,7 +381,8 @@ function Table({ game }: { game: CurrentGame }) {
     try {
       const signal = abort.current.signal;
       const before = await (base ?? getEngine().analyse(fen, { movetime: 400, signal }));
-      const after = await getEngine().analyse(probe.fen(), { movetime: 400, signal });
+      if (uci === before.best) return;
+      const after = await getEngine().analyse(probe.fen(), { movetime: 300, signal });
       const sign = me === 'w' ? 1 : -1;
       const clamp = (cp: number) => Math.max(-1500, Math.min(1500, cp));
       const loss = (clamp(before.cp) - clamp(after.cp)) * sign;
@@ -508,7 +515,7 @@ function Table({ game }: { game: CurrentGame }) {
       tx.current({
         id: newId(), startedAt: Date.now(), userColor: setUp === (game.userColor === 'white') ? 'white' : 'black', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}), ...(game.book ? { book: game.book } : {}),
         ...(game.lesson ? { botElo: tx.profile.settings.strength ?? coachElo(ratingOf(tx.profile, 'none').elo, tx.profile.coachRun), lesson: true } : {}),
-        coach: game.coach, rated: !game.lesson && !setUp && !anyAid(tx.profile.settings.aids), startFen: game.startFen, moves, ...(game.from ? { from: game.from } : {}),
+        coach: game.coach, rated: !game.lesson && !setUp && (!!game.coach || !anyAid(tx.profile.settings.aids)), startFen: game.startFen, moves, ...(game.from ? { from: game.from } : {}),
         ...(clock ? { clock: newClock({ base: clock.base / 1000, inc: clock.inc / 1000 }, moves.length) } : {}),
       });
     });
@@ -553,15 +560,19 @@ function Table({ game }: { game: CurrentGame }) {
   const result = <Button onClick={() => setCard(true)}>Result</Button>;
   const endTitle = !ending ? '' : ending.result === '1/2-1/2' ? 'Draw' : (ending.result === '1-0') === (me === 'w') ? 'You won' : 'You lost';
 
-  const gradeBubble = (cls: MoveClass, san: string, text: string) => (
-    <Bubble who="coach" tone={isError(cls) ? 'bad' : cls === 'inaccuracy' ? 'warn' : 'good'}
-      title={<><ClassIcon cls={cls} />{san}: {CLASS_NAME[cls]}</>}>{text}</Bubble>
-  );
+  const gradeBubble = (cls: MoveClass, san: string, text: string) => {
+    // With move feedback on, an unhinged opponent gives it themselves.
+    const they = aids.feedback && !warning && banter?.chat ? banter : null;
+    const bubble = <Bubble who={they ? oppFace : 'coach'} tone={isError(cls) ? 'bad' : cls === 'inaccuracy' ? 'warn' : 'good'}
+      title={<><ClassIcon cls={cls} />{san}: {CLASS_NAME[cls]}</>}>{they ? they.graded(text, isError(cls) || cls === 'inaccuracy') : text}</Bubble>;
+    return they ? <>{they.tap(bubble)}</> : bubble;
+  };
   /** The opponent's own remark, moved on by captures. */
   const remark = () => {
     const event = chatEvent(game.startFen, game.moves, me === 'w' ? 'b' : 'w', game.from ?? 0);
-    if (event) return chatLine(bot?.style, event.kind, event.ply);
-    return bot?.lines.start ?? (game.startFen === START_FEN && !game.from ? 'Good luck. Start by taking the centre.' : 'Good luck.');
+    const swear = settings.swear !== false;
+    if (event && !isUnhinged(bot)) return chatLine(bot?.style, event.kind, event.ply, swear);
+    return linesOf(bot, swear)?.start ?? (game.startFen === START_FEN && !game.from ? 'Good luck. Start by taking the centre.' : 'Good luck.');
   };
 
   /** What the coach is saying now, so that it can be read aloud. */
@@ -575,7 +586,7 @@ function Table({ game }: { game: CurrentGame }) {
     );
     if (demo) return <Bubble who="coach" title="A better line">{say(`Watch: ${demo.steps.map((x) => x.san).join(' ')}.`)}</Bubble>;
     if (warning) return gradeBubble(warning.cls, warning.san, say(warning.text));
-    if (checking) return <Bubble who="coach" title="Looking at your move" />;
+    if (checking) return <div class="late"><Bubble who="coach" title="Looking at your move" /></div>;
     if (view !== null && view < ply) return <Status title="Looking back" text="Tap the latest move to carry on." />;
     if (notice) return <Status title={notice} text={turnText} />;
     if (hinted) {
@@ -611,7 +622,10 @@ function Table({ game }: { game: CurrentGame }) {
       return <Bubble who="coach" tone="warn" title="Careful">{threat.mate ? 'They are threatening checkmate.'
         : threatened ? `Your ${NAME[threatened.type]} on ${threat.to} is under threat.` : `Look at what they can do on ${threat.to}.`}</Bubble>;
     }
-    if (graded && !checking) return gradeBubble(graded.cls, sans[graded.ply]!, graded.text);
+    if (graded && !checking && !banter?.fresh) return gradeBubble(graded.cls, sans[graded.ply]!, graded.text);
+    if (banter?.chat && banter.stale) return <Status title={turnText} text={openingHere} />;
+    if (banter?.chat) return banter.bubble(game.coach && game.rated && movesMade(game) < 1
+      ? <Button onClick={() => void save({ rated: false })}>Full help, unrated</Button> : undefined);
     if (game.coach) {
       const start = movesMade(game) < 1;
       return <Bubble who="coach" title={turnText}
@@ -620,10 +634,7 @@ function Table({ game }: { game: CurrentGame }) {
           : openingHere || (game.rated ? 'I am watching for big mistakes.' : '')}
       </Bubble>;
     }
-    return <>
-      <Bubble who={oppFace}>{remark()}</Bubble>
-      <Status title={turnText} text={openingHere} />
-    </>;
+    return settings.botChat !== false ? <Bubble who={oppFace}>{remark()}</Bubble> : <Status title={turnText} text={openingHere} />;
   };
 
   const canTakeBack = played && myTurn && !checking;
@@ -689,7 +700,7 @@ function Table({ game }: { game: CurrentGame }) {
   const mode = `${game.rated ? (clock ? `Rated ${CATEGORY_NAME[cat].toLowerCase()}` : 'Rated') : 'Unrated'}${lesson ? ', coach game' : game.coach ? ', quiet coach' : ''}`;
   return (
     <>
-      <GameFrame
+      <GameFrame talk
         title={oppName} sub={mode} onBack={() => back('/play')}
         right={<Button variant="ghost" icon={settings.sound ? 'speaker' : 'mute'} label={settings.sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !settings.sound; })} />}
@@ -707,15 +718,18 @@ function Table({ game }: { game: CurrentGame }) {
           </Board>
         </>}
         bottom={row(top === 'white' ? 'black' : 'white')}
-        message={<>{message()}{game.coach && <Spoken text={lesson ? spokenText : warning?.text ?? graded?.text ?? ''} />}</>}
+        message={<>{message()}{banter?.chat && !warning ? banter.speech : game.coach && <Spoken text={lesson ? spokenText : warning?.text ?? graded?.text ?? ''} />}</>}
         bar={bar}
         over={ending && card && (
           <GameOver over={ending} game={games[ending.gameId]} onClose={() => setCard(false)}
             me={{ who: 'you', name: 'You' }} them={{ who: oppFace, name: oppName }}
             onReview={() => go(`/analysis/${ending.gameId}`, true)} onRematch={rematch}
-            next={plan.complete ? 'Continue plan' : 'New game'} onNew={plan.complete ? plan.next : () => go('/play', true)} />
+            next={plan.complete ? 'Continue plan' : 'New game'} onNew={plan.complete ? plan.next : () => go('/play', true)}>
+            {banter?.card(ending.result, ending.how, games[ending.gameId])}
+          </GameOver>
         )}
       />
+      {banter?.sheet}
       {sheet && (
         <GameOptions onClose={() => setSheet(false)} onFlip={() => setFlipped(!flipped)}
           draw={ending ? undefined : { off: !myTurn || ply - offered.current < 10, go: () => void offerDraw() }}
@@ -724,6 +738,7 @@ function Table({ game }: { game: CurrentGame }) {
           onAid={(key, on) => (game.coach && key !== 'suggest' ? setOff({ ...off, [key]: !on }) : setAids({ ...settings.aids, [key]: on }))}
           blind={game.blind} onBlind={ending ? undefined : () => void save(game.blind ? { blind: false } : { blind: true, rated: false })}
           onNew={() => go('/play')}
+          chat={bot && !lesson && !ending ? { unhinged: isUnhinged(bot) && settings.swear !== false } : undefined}
           coach={lesson && !ending ? { talk, options: TALK, onTalk: (v) => void store.commit((tx) => { tx.profile.settings.coachTalk = v; }) } : undefined} />
       )}
       {confirm && (

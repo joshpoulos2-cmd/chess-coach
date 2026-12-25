@@ -329,3 +329,8 @@
 .dot.blunder { background: #e0392f; }
 .grade-mark { font: 900 16px/1 -apple-system, system-ui, sans-serif; letter-spacing: -0.5px; }
 .board[data-graded] cg-board square.last-move, [data-board='wood'] .board[data-graded] cg-board square.last-move { background: color-mix(in srgb, var(--grade) 66%, transparent); box-shadow: none; }
+/* game.css styles the game sheet's swatches (which hold an <i>) and flattened these ones; Settings keeps its own. */
+.setting .swatches { grid-template-columns: repeat(4, 48px); gap: 10px; }
+.setting .swatches button { width: 48px; height: 48px; padding: 0; border: 3px solid transparent; border-radius: 12px; }
+.setting .swatches button:not([data-board='wood']) { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); }
+.setting .swatches button.on { border-color: var(--accent); }

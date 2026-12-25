@@ -2,6 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
 import { eloText, findBot, opponentName } from '../core/bots';
+import { coachElo, coachLabel } from '../core/coach';
+import { ratingOf } from '../core/rating';
 import { parseControl } from '../core/clock';
 import { replay, START_FEN } from '../core/chess';
 import { myColor } from '../core/friend';
@@ -51,7 +53,12 @@ export function Play() {
   const table = readTable();
   const tableGame = table && !table.end && table.moves.length ? table : null;
   const { start, asking } = useStartGame();
-  const { elo: freeElo, matched } = useStrength();
+  const strength = useStrength();
+  // The coach's own strength follows your untimed rating and your recent results with it.
+  const coachMatched = coachElo(ratingOf(p, 'none').elo, p.coachRun);
+  const coaching = (p.settings.lastPlay ?? 'bot') === 'coach' && !p.settings.quietCoach;
+  const matched = coaching ? coachMatched : strength.matched;
+  const freeElo = coaching ? p.settings.strength ?? coachMatched : strength.elo;
   const friend = readFriend();
   const friendGame = friend?.game && !friend.game.end ? friend : null;
   const bot = findBot(p.settings.bot);
@@ -92,7 +99,7 @@ export function Play() {
         <div class="entries">
           <Entry title="Play a bot" sub={bot ? `${bot.name}, ${eloText(bot.elo)}, and many others` : 'Pick who you want to face'}
             lead={bot ? <Avatar id={bot.id} /> : <Icon name="target" size={26} />} onClick={() => go('/play/bots')} />
-          <Entry title="Play the coach" sub={`${freeElo === matched ? 'Matched to you' : 'Your setting'}, ${eloText(freeElo)}${helped ? ', with help' : ''}`}
+          <Entry title="Play the coach" sub={`${coaching ? coachLabel(freeElo, matched, p.coachRun) : freeElo === matched ? 'Matched to you' : 'Your setting'}, ${eloText(freeElo)}${helped ? ', with help' : ''}`}
             lead={<Avatar id="coach" />} onClick={() => go('/play/coach')} />
           <Entry title="Play a friend" sub="On one phone or two" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
           <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Icon name="puzzle" size={26} />} onClick={() => go('/play/odds')} />
@@ -110,7 +117,7 @@ export function Play() {
         </Button>
         <p class="dock-note">
           {kind === 'friend' ? 'Sets up a game with a friend'
-            : `${opponent.name} ${eloText(opponent.elo)}, ${unrated ? 'unrated' : 'rated'}`}
+            : `${opponent.name} ${eloText(opponent.elo)}, ${unrated || coaching ? 'unrated' : 'rated'}`}
         </p>
       </div>
       {friends && (

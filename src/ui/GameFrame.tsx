@@ -1,5 +1,6 @@
 /**
- * The one game layout: header, move strip, their bar, board, your bar, message area, bottom bar.
+ * The one game layout: header, move strip, what they say, their bar, board, your bar, bottom bar.
+ * Without `talk` the message area is under the board instead.
  * Every row but the message area has a fixed height, so the board never moves or resizes.
  */
 import type { PieceSymbol } from 'chess.js';
@@ -15,12 +16,14 @@ import { MoveStrip } from './MoveStrip';
 import { pieceUrl } from './piece';
 import '../styles/game.css';
 
-export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom, message, bar, over, compact }: {
+export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom, message, bar, over, compact, talk }: {
   title: string; sub?: string; onBack: () => void; right?: ComponentChildren; strip: ComponentChildren;
   top?: ComponentChildren; board: ComponentChildren; bottom?: ComponentChildren; message: ComponentChildren;
   bar: ComponentChildren; over?: ComponentChildren;
   /** One row above the board and none below: the review. */
   compact?: boolean;
+  /** Someone is talking to you: their words go above the board, by their face. */
+  talk?: boolean;
 }) {
   const msg = useRef<HTMLElement>(null);
   // Long sentences on a short screen step down a size rather than hide behind a scroll.
@@ -29,18 +32,20 @@ export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom
     el.classList.remove('tight');
     if (el.scrollHeight > el.clientHeight + 1) el.classList.add('tight');
   });
+  const says = <section key="msg" class="gf-msg" ref={msg} aria-live="polite">{message}</section>;
   return (
-    <main class={`gf${compact ? ' gf-compact' : ''}`}>
+    <main class={`gf${compact ? ' gf-compact' : ''}${talk ? ' gf-talk' : ''}`}>
       <header class="gf-head">
         <Button variant="ghost" icon="back" label="Back" onClick={onBack} />
         <div class="gf-title"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
         <div class="gf-right">{right}</div>
       </header>
       <div class="gf-strip">{strip}</div>
+      {talk && says}
       {top}
       <div class="gf-board">{board}<DragRing /></div>
       {bottom}
-      <section class="gf-msg" ref={msg} aria-live="polite">{message}</section>
+      {!talk && says}
       <footer class="gf-bar">{bar}</footer>
       {over}
     </main>

@@ -5,9 +5,10 @@ import { analyseGame } from './review';
 import { storeReview } from './saveReview';
 import type { Store } from './store';
 import type { Game } from './types';
+import { yours } from './yours';
 
 export const waitingGames = (games: Record<string, Game>) =>
-  Object.values(games).filter((g) => !g.review && g.moves.length > 1).sort((a, b) => b.t - a.t);
+  Object.values(games).filter((g) => !g.review && yours(g) && g.moves.length > 1).sort((a, b) => b.t - a.t);
 
 /** A game on the board comes first: the queue stands still on the game screens (not on "#/games"). */
 export const playing = (hash: string) => /^#\/(game|friend\/play)(\/|$)/.test(hash);

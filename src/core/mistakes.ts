@@ -9,9 +9,10 @@ import { newCard, Rating, review } from './srs';
 import { dayKey } from './stats';
 import type { Tx } from './store';
 import type { Game, MoveClass } from './types';
+import { yours } from './yours';
 
 /** Yours: not someone else's game pasted in to look at. */
-export const isMine = (g: Game) => (g.source !== 'pgn' && g.source !== 'local') || !!g.mine;
+export const isMine = yours;
 
 export type Kind = 'hung' | 'tactic' | 'mate' | 'allowed' | 'trade' | 'other';
 export const KIND_NAME: Record<Kind, string> = {

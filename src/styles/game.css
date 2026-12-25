@@ -169,3 +169,21 @@
 .coach-setup .opt-row { padding: 0; width: 100%; }
 .coach-setup .opt-row span { display: flex; flex-direction: column; }
 .coach-setup .opt-row small { font-size: 13px; }
+
+/* What they say sits just above their face, in room that is always there, so the board never moves. */
+.gf-talk .gf-msg { flex: 0 1 128px; padding: 4px 8px 7px; }
+.gf-talk .gf-msg > :first-child { margin-top: auto; }
+.gf-talk .gf-bar { margin-top: auto; }
+@media (min-height: 721px) {
+  .gf-talk .gf-msg:not(.tight) .bubble-say, .gf-talk .gf-msg:not(.tight) .bubble-say strong, .gf-talk .gf-msg:not(.tight) .taunt .bubble-say p { font-size: 15px; line-height: 1.32; }
+  .gf-talk .gf-msg:not(.tight) .bubble-say { padding: 8px 13px; }
+}
+@media (max-height: 720px) { .gf-talk .gf-msg, .gf-talk .gf-msg:has(.taunt) { padding: 1px 6px 6px; } }
+.gf-talk .bubble-say .grade-chip { color: #4d5144; }
+.gf-talk:not(.gf-compact) .gf-msg .bubble > .avatar { display: none; }
+.gf-talk:not(.gf-compact) .bubble-say::before { left: 16px; top: auto; bottom: -5px; border: 6px solid transparent; border-bottom: 0; border-top-color: #f6f6f0; }
+:root[data-theme='light'] .gf-talk:not(.gf-compact) .bubble-say::before { border-right-color: transparent; border-top-color: #fff; }
+.gf-talk .bubble { animation-duration: 0.12s; }
+/* Only seen when the verdict takes longer than a blink. */
+.late { opacity: 0; animation: late 0.1s 0.35s forwards; }
+@keyframes late { to { opacity: 1; } }
