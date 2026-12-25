@@ -1,0 +1,65 @@
+import { Chess } from 'chess.js';
+import { uciOf } from './chess';
+import type { Engine, PvLine } from './engine';
+
+export const BOT_LEVELS = Array.from({ length: 21 }, (_, i) => 400 + i * 100);
+export const nearestLevel = (elo: number) => Math.min(2400, Math.max(400, Math.round(elo / 100) * 100));
+
+interface WeakParams { depth: number; maxLoss: number; temperature: number; missTactic: number; takeMate: number }
+
+/** Tuned by self-play, see scripts/calibrate-bots.test.ts. Interpolated between rows. */
+export const WEAK_TABLE: [number, WeakParams][] = [
+  [400, { depth: 1, maxLoss: 650, temperature: 260, missTactic: 0.45, takeMate: 0.45 }],
+  [700, { depth: 2, maxLoss: 540, temperature: 180, missTactic: 0.35, takeMate: 0.65 }],
+  [1000, { depth: 3, maxLoss: 410, temperature: 135, missTactic: 0.2, takeMate: 0.85 }],
+  [1300, { depth: 4, maxLoss: 350, temperature: 120, missTactic: 0.15, takeMate: 0.97 }],
+];
+
+export function weakParams(elo: number): WeakParams {
+  const i = Math.min(WEAK_TABLE.length - 2, Math.max(0, WEAK_TABLE.findIndex((_, j) => elo < (WEAK_TABLE[j + 1]?.[0] ?? Infinity))));
+  const [e0, a] = WEAK_TABLE[i]!;
+  const [e1, b] = WEAK_TABLE[i + 1]!;
+  const f = Math.max(0, Math.min(1.34, (elo - e0) / (e1 - e0)));
+  const mix = (k: keyof WeakParams) => a[k] + (b[k] - a[k]) * f;
+  return {
+    depth: Math.round(mix('depth')), maxLoss: mix('maxLoss'), temperature: mix('temperature'),
+    missTactic: mix('missTactic'), takeMate: Math.min(1, mix('takeMate')),
+  };
+}
+
+export const WEAK_MULTIPV = 16;
+
+/** Softmax over centipawn loss, with a chance of overlooking a tactic or a mate in one. */
+export function chooseWeak(fen: string, lines: PvLine[], elo: number, rng: () => number = Math.random): string {
+  const chess = new Chess(fen);
+  const sign = chess.turn() === 'w' ? 1 : -1;
+  const p = weakParams(elo);
+  const mates = chess.moves({ verbose: true }).filter((m) => m.san.endsWith('#')).map(uciOf);
+  if (mates.length && rng() < p.takeMate) return mates[0]!;
+  let pool = lines.filter((l) => l.pv[0] && !mates.includes(l.pv[0]));
+  if (!pool.length) return lines[0]?.pv[0] ?? mates[0] ?? uciOf(chess.moves({ verbose: true })[0]!);
+  const score = (l: PvLine) => sign * l.cp;
+  pool = [...pool].sort((a, b) => score(b) - score(a));
+  // A tactic is a move far better than the alternatives.
+  if (pool.length > 1 && score(pool[0]!) - score(pool[1]!) > 150 && rng() < p.missTactic) pool = pool.slice(1);
+  const top = score(pool[0]!);
+  const allowed = pool.filter((l) => top - score(l) <= p.maxLoss);
+  const weights = allowed.map((l) => Math.exp(-(top - score(l)) / p.temperature));
+  let r = rng() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < allowed.length; i++) if ((r -= weights[i]!) <= 0) return allowed[i]!.pv[0]!;
+  return allowed[0]!.pv[0]!;
+}
+
+export async function botMove(engine: Engine, fen: string, elo: number, signal?: AbortSignal): Promise<string> {
+  const delay = 400 + Math.random() * 800;
+  const started = Date.now();
+  let move: string;
+  if (elo < 1400) {
+    const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
+    move = chooseWeak(fen, a.lines, elo);
+  } else {
+    move = (await engine.analyse(fen, { movetime: 500, elo, fresh: true, signal })).best;
+  }
+  await new Promise((r) => setTimeout(r, Math.max(0, delay - (Date.now() - started))));
+  return move;
+}

@@ -1,0 +1,19 @@
+declare module '#openings' {
+  export interface OpeningLine { name: string; pgn: string }
+  export interface Opening {
+    id: string; name: string; side: 'white' | 'black'; level: number; tag: string;
+    blurb: string; plans: string[]; lines: OpeningLine[];
+  }
+  const openings: Opening[];
+  export default openings;
+}
+declare module '#lessons' {
+  export type Step =
+    | { k: 'say'; text: string; fen: string; arrows?: string[] }
+    | { k: 'move'; text: string; fen: string; best: string[]; hint: string; why: string }
+    | { k: 'drill'; themes: string[]; n: number }
+    | { k: 'play'; text: string; fen: string; goal: 'win' | 'draw' };
+  export interface Lesson { level: number; id: string; title: string; mins: number; steps: Step[] }
+  const lessons: Lesson[];
+  export default lessons;
+}

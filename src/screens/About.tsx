@@ -1,0 +1,24 @@
+import { back } from '../app';
+import { List, Page, Row } from '../ui/common';
+
+const CREDITS: [string, string, string][] = [
+  ['Stockfish 19 (stockfish.js)', 'GPL-3.0. Source code', 'https://github.com/nmrugg/stockfish.js'],
+  ['chessground', 'GPL-3.0, by the Lichess team', 'https://github.com/lichess-org/chessground'],
+  ['chess.js', 'BSD-2-Clause, by Jeff Hlywa', 'https://github.com/jhlywa/chess.js'],
+  ['Lichess puzzle database', 'CC0', 'https://database.lichess.org/#puzzles'],
+  ['Lichess opening names', 'CC0', 'https://github.com/lichess-org/chess-openings'],
+  ['Staunty pieces by sadsnake1', 'CC BY-NC-SA 4.0', 'https://github.com/lichess-org/lila/tree/master/public/piece/staunty'],
+];
+
+export function About() {
+  return (
+    <Page title="About" back={() => back('/you')}>
+      <p class="muted">Chess Coach is free software under the GPL, version 3 or later. It comes with no warranty.</p>
+      <List>
+        {CREDITS.map(([name, sub, url]) => (
+          <Row key={name} title={name} sub={sub} chevron onClick={() => window.open(url, '_blank', 'noopener')} />
+        ))}
+      </List>
+    </Page>
+  );
+}

@@ -1,0 +1,81 @@
+import { migrate, SCHEMA } from './store';
+import type { AppData } from './types';
+
+export interface Backup { app: 'chess-coach'; schema: number; exportedAt: number; data: AppData }
+
+export const makeBackup = (data: AppData, now = Date.now()): string =>
+  JSON.stringify({ app: 'chess-coach', schema: SCHEMA, exportedAt: now, data } satisfies Backup);
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const str = (v: unknown) => typeof v === 'string';
+const strs = (v: unknown) => Array.isArray(v) && v.every(str);
+const every = (v: unknown, ok: (x: Obj) => boolean) => isObj(v) && Object.values(v).every((x) => isObj(x) && ok(x));
+const isPuzzle = (p: unknown) => isObj(p) && str(p.id) && str(p.fen) && strs(p.moves) && num(p.rating) && strs(p.themes);
+
+function isCardData(d: unknown) {
+  if (!isObj(d)) return false;
+  if (d.kind === 'puzzle') return isPuzzle(d.puzzle);
+  return (d.kind === 'mistake' || d.kind === 'opening') && str(d.fen) && strs(d.accept);
+}
+
+function validate(d: unknown): string | null {
+  if (!isObj(d)) return 'no data';
+  const p = d.profile;
+  if (!isObj(p) || !isObj(p.elo) || !num(p.elo.puzzle) || !num(p.elo.play)) return 'ratings';
+  if (!isObj(p.count) || !num(p.count.puzzle) || !num(p.count.play)) return 'counts';
+  if (!isObj(p.settings)) return 'settings';
+  if (!every(p.themes, (t) => num(t.elo) && num(t.n) && num(t.ok))) return 'themes';
+  if (!every(p.days, (x) => num(x.sec) && num(x.puzzles))) return 'daily history';
+  if (!every(p.lessons, (x) => num(x.step))) return 'lessons';
+  if (!every(p.lines, (x) => num(x.streak))) return 'openings';
+  if (!strs(p.repertoire)) return 'repertoire';
+  if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';
+  const logOk = Array.isArray(d.log) && d.log.every((e) => isObj(e) && str(e.id) && num(e.t) && num(e.elo)
+    && (e.k === 'play' || (e.k === 'puzzle' && str(e.pid) && strs(e.themes))));
+  if (!logOk) return 'history';
+  if (!every(d.cards, (c) => str(c.id) && isObj(c.fsrs) && num(c.fsrs.due) && isCardData(c.data))) return 'review cards';
+  if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen))) return 'games';
+  const c = d.current;
+  if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';
+  return null;
+}
+
+export function readBackup(text: string): { data: AppData; summary: string } {
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { throw new Error('That file is not a Chess Coach backup.'); }
+  if (!isObj(raw) || raw.app !== 'chess-coach' || !num(raw.schema) || !num(raw.exportedAt))
+    throw new Error('That file is not a Chess Coach backup.');
+  const bad = validate(raw.data);
+  if (bad) throw new Error(`The backup is damaged (${bad}). Nothing was changed.`);
+  const data = migrate(raw.data as AppData, raw.schema as number);
+  return { data, summary: summarise(data, raw.exportedAt as number) };
+}
+
+export function summarise(data: AppData, at: number) {
+  const solved = data.log.filter((e) => e.k === 'puzzle').length;
+  const date = new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `${solved} puzzles, Elo ${data.profile.elo.puzzle}, ${date}`;
+}
+
+/** Share sheet on iPhone, plain download elsewhere. Returns false if cancelled. */
+export async function shareBackup(json: string): Promise<boolean> {
+  const name = `chess-coach-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([json], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return true;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return false;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
+}

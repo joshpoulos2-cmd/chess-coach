@@ -1,0 +1,41 @@
+@import 'chessground/assets/chessground.base.css';
+
+.board { position: relative; width: 100%; width: round(down, 100%, 8px); margin: 0 auto; aspect-ratio: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.board .cg-wrap { position: absolute; inset: 0; box-sizing: border-box; }
+cg-board { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 25% 25%; }
+[data-board='moss'] { --sq-light: #e9e6d3; --sq-dark: #718f5c; }
+[data-board='walnut'] { --sq-light: #ead9bd; --sq-dark: #a47c58; }
+[data-board='slate'] { --sq-light: #dbe0e3; --sq-dark: #71859a; }
+[data-board='sand'] { --sq-light: #f1e7cf; --sq-dark: #bfa274; }
+cg-board square.last-move { background: rgba(232, 201, 58, 0.45); }
+cg-board square.selected { background: rgba(38, 66, 18, 0.45); }
+cg-board square.check { background: radial-gradient(ellipse at center, rgba(228, 58, 40, 0.95) 0%, rgba(228, 58, 40, 0.55) 40%, rgba(228, 58, 40, 0) 75%); }
+cg-board square.move-dest { background: radial-gradient(rgba(24, 40, 14, 0.38) 19%, transparent 20%); cursor: pointer; }
+cg-board square.move-dest.oc { background: radial-gradient(transparent 0%, transparent 79%, rgba(24, 40, 14, 0.38) 80%); }
+cg-board square.move-dest:hover { background: rgba(24, 40, 14, 0.28); }
+.cg-wrap coords { font: 600 10px/1 var(--font); opacity: 0.85; text-transform: none; z-index: 1; }
+.cg-wrap coords.ranks { left: 2px; top: 0; height: 100%; width: 10px; }
+.cg-wrap coords.ranks coord { transform: none; display: flex; padding-top: 3px; }
+.cg-wrap coords.files { bottom: 1px; left: 0; height: 13px; width: 100%; text-transform: none; }
+.cg-wrap coords.files coord { text-align: right; padding-right: 3px; }
+.cg-wrap coords coord:nth-child(odd) { color: var(--sq-light); }
+.cg-wrap coords coord:nth-child(even) { color: var(--sq-dark); }
+.cg-wrap coords.ranks.black coord:nth-child(odd), .cg-wrap coords.files.black coord:nth-child(odd) { color: var(--sq-dark); }
+.cg-wrap coords.ranks.black coord:nth-child(even), .cg-wrap coords.files.black coord:nth-child(even) { color: var(--sq-light); }
+.promo { position: absolute; inset: 0; z-index: 20; background: rgba(10, 12, 8, 0.6); display: grid; place-items: center; }
+.promo-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 88%; padding: 10px; border-radius: 16px; background: var(--raised-2); }
+.promo-box button { aspect-ratio: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--raised); padding: 4px; }
+.promo-box img { width: 100%; height: 100%; }
+.cg-wrap piece.pawn.white { background-image: url('/pieces/staunty/wP.svg'); }
+.cg-wrap piece.knight.white { background-image: url('/pieces/staunty/wN.svg'); }
+.cg-wrap piece.bishop.white { background-image: url('/pieces/staunty/wB.svg'); }
+.cg-wrap piece.rook.white { background-image: url('/pieces/staunty/wR.svg'); }
+.cg-wrap piece.queen.white { background-image: url('/pieces/staunty/wQ.svg'); }
+.cg-wrap piece.king.white { background-image: url('/pieces/staunty/wK.svg'); }
+.cg-wrap piece.pawn.black { background-image: url('/pieces/staunty/bP.svg'); }
+.cg-wrap piece.knight.black { background-image: url('/pieces/staunty/bN.svg'); }
+.cg-wrap piece.bishop.black { background-image: url('/pieces/staunty/bB.svg'); }
+.cg-wrap piece.rook.black { background-image: url('/pieces/staunty/bR.svg'); }
+.cg-wrap piece.queen.black { background-image: url('/pieces/staunty/bQ.svg'); }
+.cg-wrap piece.king.black { background-image: url('/pieces/staunty/bK.svg'); }
+.board:empty { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 25% 25%; opacity: 0.55; }

@@ -1,0 +1,106 @@
+import { bumpPlan } from './daily';
+import { applyGame, applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
+import { autoGrade, newCard, Rating, review, type Attempt } from './srs';
+import { dayKey } from './stats';
+import type { Store, Tx } from './store';
+import type { Card, CardData, DayStat, Game, LogEntry, Profile, Puzzle, PuzzleMode } from './types';
+
+export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+export function today(p: Profile): DayStat {
+  return (p.days[dayKey()] ??= { sec: 0, puzzles: 0, reviews: 0, lessons: 0, lines: 0, games: 0 });
+}
+
+export const seenPuzzles = (log: LogEntry[]) => new Set(log.flatMap((e) => (e.k === 'puzzle' ? [e.pid] : [])));
+
+function logPuzzle(tx: Tx, puzzle: Puzzle, ok: boolean, ms: number, mode: PuzzleMode) {
+  tx.log({
+    id: newId(), t: Date.now(), k: 'puzzle', pid: puzzle.id, rating: puzzle.rating, themes: puzzle.themes,
+    ok, ms, mode, elo: tx.profile.elo.puzzle,
+  });
+}
+
+function addPuzzleCard(tx: Tx, puzzle: Puzzle) {
+  const id = `p:${puzzle.id}`;
+  if (!tx.data.cards[id]) tx.card(review(newCard(id, { kind: 'puzzle', puzzle }), Rating.Again));
+}
+
+/** Called once per new puzzle, with the result of the first attempt. */
+export function recordPuzzle(
+  store: Store, puzzle: Puzzle, r: { ok: boolean; ms: number; mode: PuzzleMode; placementIndex?: number },
+) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    const score = r.ok ? 1 : 0;
+    if (r.mode === 'train' || r.mode === 'theme') applyPuzzle(p, puzzle.themes, puzzle.rating, score);
+    if (r.mode === 'drill') applyThemes(p, puzzle.themes, puzzle.rating, score);
+    if (r.mode === 'placement') {
+      applyThemes(p, puzzle.themes, puzzle.rating, score);
+      p.elo.puzzle = updateElo(p.elo.puzzle, puzzle.rating, score, PLACEMENT_K[r.placementIndex ?? 0] ?? 40);
+      p.count.puzzle++;
+    }
+    logPuzzle(tx, puzzle, r.ok, r.ms, r.mode);
+    if (!r.ok && r.mode !== 'placement') addPuzzleCard(tx, puzzle);
+    if (r.mode !== 'placement') today(p).puzzles++;
+    if (r.mode === 'train' || r.mode === 'theme') {
+      if (p.pending?.id === puzzle.id) p.pending = null;
+      bumpPlan(p, 'puzzles');
+    }
+  });
+}
+
+/** Grades a due card. Repeats never touch Elo. */
+export function recordReview(store: Store, card: Card, attempt: Attempt) {
+  return store.commit((tx) => {
+    tx.card(review(card, autoGrade(attempt)));
+    if (card.data.kind === 'puzzle') logPuzzle(tx, card.data.puzzle, !attempt.wrong && !attempt.hint, attempt.ms, 'review');
+    today(tx.profile).reviews++;
+    bumpPlan(tx.profile, 'review');
+  });
+}
+
+/** An opening position where it was the user's move. attempt = null when only shown in Learn mode. */
+export function recordPosition(
+  store: Store, id: string, data: Extract<CardData, { kind: 'opening' }>, attempt: Attempt | null,
+) {
+  return store.commit((tx) => {
+    const old = tx.data.cards[id];
+    const card = old ? { ...old, data } : newCard(id, data);
+    tx.card(review(card, attempt ? autoGrade(attempt) : Rating.Good));
+  });
+}
+
+export function recordLine(store: Store, key: string, how: 'learned' | 'clean' | 'missed') {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    const line = (p.lines[key] ??= { learned: false, streak: 0 });
+    line.learned = true;
+    if (how === 'clean') line.streak++;
+    if (how === 'missed') line.streak = 0;
+    today(p).lines++;
+    bumpPlan(p, 'opening');
+  });
+}
+
+/** score is from the user's side; null for unrated games. */
+export function recordGame(store: Store, game: Game, score: number | null) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    if (score !== null && game.botElo) {
+      applyGame(p, game.botElo, score);
+      tx.log({ id: newId(), t: Date.now(), k: 'play', elo: p.elo.play, opp: game.botElo, score });
+    }
+    tx.game(game);
+    tx.current(null);
+    today(p).games++;
+    bumpPlan(p, 'game');
+  });
+}
+
+export function finishLesson(store: Store, id: string, steps: number) {
+  return store.commit((tx) => {
+    tx.profile.lessons[id] = { step: steps - 1, done: true };
+    today(tx.profile).lessons++;
+    bumpPlan(tx.profile, 'lesson');
+  });
+}

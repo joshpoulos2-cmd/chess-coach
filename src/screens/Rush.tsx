@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { back, store, useStore } from '../app';
+import { fetchPuzzle } from '../core/puzzleData';
+import { recordPuzzle, seenPuzzles } from '../core/record';
+import type { Puzzle } from '../core/types';
+import { BoardScreen, Button, Feedback, Loading } from '../ui/common';
+import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+const SECONDS = 180;
+
+export function Rush() {
+  const best = useStore().data.profile.rushBest;
+  const [phase, setPhase] = useState<'ready' | 'run' | 'over'>('ready');
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [score, setScore] = useState(0);
+  const [strikes, setStrikes] = useState(0);
+  const [left, setLeft] = useState(SECONDS);
+  const [error, setError] = useState('');
+  const tally = useRef({ score: 0, strikes: 0, end: 0 });
+
+  const finish = () => {
+    setPhase('over');
+    void store.commit((tx) => { tx.profile.rushBest = Math.max(tx.profile.rushBest, tally.current.score); });
+  };
+
+  const load = () => {
+    if (tally.current.strikes >= 3) return finish();
+    const target = Math.max(400, Math.min(600, store.data.profile.elo.puzzle - 400)) + tally.current.score * 60;
+    fetchPuzzle({ target, seen: seenPuzzles(store.data.log) }).then(setPuzzle, (e: Error) => { setError(e.message); setPhase('ready'); });
+  };
+
+  const start = () => {
+    tally.current = { score: 0, strikes: 0, end: Date.now() + SECONDS * 1000 };
+    setScore(0); setStrikes(0); setLeft(SECONDS); setPuzzle(null); setError('');
+    setPhase('run');
+    load();
+  };
+
+  useEffect(() => {
+    if (phase !== 'run') return;
+    const t = setInterval(() => {
+      const s = Math.max(0, Math.ceil((tally.current.end - Date.now()) / 1000));
+      setLeft(s);
+      if (s === 0) finish();
+    }, 250);
+    return () => clearInterval(t);
+  }, [phase]);
+
+  const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  if (phase === 'run' && puzzle) {
+    return (
+      <PuzzleSolver
+        key={puzzle.id} puzzle={puzzle} strict revealTheme={false} title={`Score ${score}`}
+        sub={`${3 - strikes} ${strikes === 2 ? 'life' : 'lives'} left`} right={clock} onBack={() => back('/puzzles')}
+        onResult={(r) => {
+          if (r.wrong) setStrikes(++tally.current.strikes);
+          else setScore(++tally.current.score);
+          void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'rush' });
+        }}
+        onNext={load}
+      />
+    );
+  }
+  return (
+    <BoardScreen
+      title="Puzzle Rush" onBack={() => back('/puzzles')} board={<div class="board" />}
+      panel={
+        phase === 'run' ? <Loading /> :
+        error ? <Feedback tone="warn" title="Could not start">{error}</Feedback> :
+        phase === 'over' ? <Feedback tone="good" title={`You solved ${score}`}>Best: {best}. Missed puzzles are now in your reviews.</Feedback> :
+        <Feedback title="Three minutes, three strikes">Puzzles get harder as you go. Unrated. Your best is {best}.</Feedback>
+      }
+      actions={phase === 'run' ? null : <Button variant="primary" onClick={start}>{phase === 'over' ? 'Play again' : 'Start'}</Button>}
+    />
+  );
+}

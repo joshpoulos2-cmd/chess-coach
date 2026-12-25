@@ -1,0 +1,50 @@
+import { useState } from 'preact/hooks';
+import { back, go, store, useStore } from '../app';
+import openings from '#openings';
+import { recordReview } from '../core/record';
+import { dueCards } from '../core/srs';
+import { Button, Feedback, BoardScreen } from '../ui/common';
+import { usePlanStep } from '../ui/PlanNext';
+import { PositionDrill } from '../ui/PositionDrill';
+import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+export function Review() {
+  const s = useStore();
+  const [queue, setQueue] = useState(() => dueCards(s.data.cards).map((c) => c.id));
+  const [i, setI] = useState(0);
+  const plan = usePlanStep('review');
+  const card = s.data.cards[queue[i] ?? ''];
+  const leave = () => back('/today');
+  const restart = () => { setQueue(dueCards(store.data.cards).map((c) => c.id)); setI(0); };
+
+  if (!card) {
+    const more = dueCards(s.data.cards).length;
+    return (
+      <BoardScreen title="Review" onBack={leave} board={<div class="board" />}
+        panel={<Feedback tone="good" title={queue.length ? 'Reviews done' : 'Nothing due'}>
+          {more ? `${more} ${more === 1 ? 'position is' : 'positions are'} ready to see again.` : 'Missed puzzles, game mistakes and opening moves come back here when you are about to forget them.'}
+        </Feedback>}
+        actions={<>
+          {more > 0 && <Button onClick={restart}>Review again</Button>}
+          <Button variant="primary" onClick={plan.complete ? plan.next : () => go('/today')}>{plan.complete ? 'Continue plan' : 'Done'}</Button>
+        </>} />
+    );
+  }
+  const sub = `${i + 1} of ${queue.length}`;
+  const next = () => (plan.complete ? plan.next() : setI(i + 1));
+  const d = card.data;
+  if (d.kind === 'puzzle') {
+    return (
+      <PuzzleSolver key={card.id + i} puzzle={d.puzzle} title="Review" sub={sub} onBack={leave} gradeAtEnd nextLabel="Next"
+        onResult={(r) => void recordReview(store, card, r)} onNext={next} />
+    );
+  }
+  const opening = d.kind === 'opening' ? openings.find((o) => o.id === d.openingId) : null;
+  return (
+    <PositionDrill key={card.id + i} title={d.kind === 'mistake' ? 'Your game' : opening?.name ?? 'Opening'} sub={sub} onBack={leave}
+      fen={d.fen} accept={d.accept} best={d.kind === 'mistake' ? d.best : d.main}
+      prompt={d.kind === 'mistake' ? 'Find the better move than the one you played.' : 'What is your repertoire move?'}
+      explain={d.kind === 'mistake' ? d.note : d.comment || 'This is the line you learned.'}
+      onResult={(r) => void recordReview(store, card, r)} onNext={next} />
+  );
+}

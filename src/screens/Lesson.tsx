@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import lessons, { type Lesson as LessonData, type Step } from '#lessons';
+import { back, go, store } from '../app';
+import { nextLesson } from '../core/daily';
+import { fetchPuzzle } from '../core/puzzleData';
+import { finishLesson, recordPuzzle, seenPuzzles } from '../core/record';
+import { targetRating } from '../core/select';
+import type { Puzzle } from '../core/types';
+import { Board } from '../ui/Board';
+import { BoardScreen, Button, Feedback, Loading, Progress } from '../ui/common';
+import { MoveStep } from '../ui/MoveStep';
+import { PlayStep } from '../ui/PlayStep';
+import { usePlanStep } from '../ui/PlanNext';
+import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+interface StepProps<S> { step: S; title: string; sub: string; onBack: () => void; onNext: () => void }
+
+function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k: 'drill' }>> & { id: string }) {
+  const [count, setCount] = useState(() => store.data.profile.lessons[id]?.sub ?? 0);
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [error, setError] = useState('');
+
+  const load = () => {
+    setError('');
+    setPuzzle(null);
+    const { profile, log } = store.data;
+    fetchPuzzle({ target: targetRating(profile.elo.puzzle), themes: step.themes, seen: seenPuzzles(log) })
+      .then(setPuzzle, (e: Error) => setError(e.message));
+  };
+  useEffect(load, []);
+
+  const advance = () => {
+    const n = count + 1;
+    if (n >= step.n) return onNext();
+    setCount(n);
+    void store.commit((tx) => { const l = tx.profile.lessons[id]; if (l) l.sub = n; });
+    load();
+  };
+
+  const sub = `Practice ${count + 1} of ${step.n}`;
+  if (!puzzle) {
+    return (
+      <BoardScreen title={title} sub={sub} onBack={onBack} board={<div class="board" />}
+        panel={error ? <Feedback tone="warn" title="No puzzle">{error}</Feedback> : <Loading />}
+        actions={error ? <><Button onClick={load}>Try again</Button><Button onClick={onNext}>Skip practice</Button></> : null} />
+    );
+  }
+  return (
+    <PuzzleSolver key={puzzle.id} puzzle={puzzle} title={title} sub={sub} onBack={onBack}
+      onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' })}
+      onNext={advance} nextLabel={count + 1 >= step.n ? 'Continue' : 'Next puzzle'} />
+  );
+}
+
+function Runner({ lesson }: { lesson: LessonData }) {
+  const id = lesson.id;
+  const [i, setI] = useState(() => {
+    const s = store.data.profile.lessons[id];
+    return s && !s.done ? Math.min(s.step, lesson.steps.length - 1) : 0;
+  });
+  const [finished, setFinished] = useState(false);
+  const plan = usePlanStep('lesson');
+  const wasDone = useRef(!!store.data.profile.lessons[id]?.done).current;
+  const leave = () => back('/learn/lessons');
+
+  const save = (step: number) => store.commit((tx) => {
+    tx.profile.lessons[id] = { step, done: wasDone, sub: 0 };
+  });
+  useEffect(() => { if (!wasDone && !store.data.profile.lessons[id]) void save(0); }, []);
+
+  const next = () => {
+    if (i + 1 >= lesson.steps.length) {
+      void finishLesson(store, id, lesson.steps.length);
+      setFinished(true);
+      return;
+    }
+    if (!wasDone) void save(i + 1);
+    setI(i + 1);
+  };
+
+  if (finished) {
+    const following = nextLesson(store.data.profile);
+    return (
+      <BoardScreen title={lesson.title} onBack={leave} board={<Board fen={lastFen(lesson)} orientation="white" />}
+        panel={<Feedback tone="good" title="Lesson complete">{following ? `Next up: ${following.title}.` : 'You have finished every lesson.'}</Feedback>}
+        actions={plan.complete
+          ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>
+          : <>
+            <Button onClick={leave}>Done</Button>
+            {following && <Button variant="primary" onClick={() => go(`/lesson/${following.id}`, true)}>Next lesson</Button>}
+          </>} />
+    );
+  }
+
+  const step = lesson.steps[i]!;
+  const common = { title: lesson.title, sub: `Step ${i + 1} of ${lesson.steps.length}`, onBack: leave, onNext: next };
+  if (step.k === 'move') return <MoveStep key={i} step={step} {...common} />;
+  if (step.k === 'drill') return <Drill key={i} id={id} step={step} {...common} />;
+  if (step.k === 'play') return <PlayStep key={i} step={step} {...common} />;
+  // Same view as the exercise that follows on this position, otherwise White's side.
+  const turn = lesson.steps.slice(i + 1).some((x) => x.k !== 'say' && x.k !== 'drill' && x.fen === step.fen) && step.fen.split(' ')[1] === 'b' ? 'black' : 'white';
+  return (
+    <BoardScreen title={common.title} sub={common.sub} onBack={leave}
+      board={<Board fen={step.fen} orientation={turn} arrows={step.arrows?.map((a) => ({ from: a.slice(0, 2), to: a.slice(2, 4) }))} />}
+      panel={<><Progress value={(i + 1) / lesson.steps.length} /><p key={i} class="feedback">{step.text}</p></>}
+      actions={<>
+        {i > 0 && <Button icon="back" label="Previous step" onClick={() => setI(i - 1)} />}
+        <Button variant="primary" onClick={next}>Next</Button>
+      </>} />
+  );
+}
+
+function lastFen(l: LessonData) {
+  for (let i = l.steps.length - 1; i >= 0; i--) {
+    const s = l.steps[i]!;
+    if (s.k !== 'drill') return s.fen;
+  }
+  return '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+}
+
+export function Lesson({ id }: { id: string }) {
+  const lesson = lessons.find((l) => l.id === id);
+  if (!lesson) { go('/learn/lessons', true); return null; }
+  return <Runner key={id} lesson={lesson} />;
+}

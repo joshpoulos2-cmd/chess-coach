@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import openings, { type Opening } from '#openings';
+import { back, go, store } from '../app';
+import { posKey, START_FEN } from '../core/chess';
+import { lineKey } from '../core/daily';
+import { buildLine, buildTree, type LineMove } from '../core/pgn';
+import { recordLine, recordPosition } from '../core/record';
+import { play } from '../core/sound';
+import { Board } from '../ui/Board';
+import { BoardScreen, Button, Feedback } from '../ui/common';
+import { usePlanStep } from '../ui/PlanNext';
+
+interface Props { opening: Opening; line: number | null; onRestart: () => void }
+
+function Trainer({ opening, line, onRestart }: Props) {
+  const lines = useMemo(() => opening.lines.map((l) => buildLine(l.pgn)), [opening]);
+  const tree = useMemo(() => buildTree(lines), [lines]);
+  // Practice stays inside the lines already learned. With none learned it covers them all.
+  const learnedTree = useMemo(() => {
+    const known = lines.filter((_, i) => store.data.profile.lines[lineKey(opening.id, i)]?.learned);
+    return known.length ? buildTree(known) : tree;
+  }, [lines]);
+  const learning = line !== null;
+  const [path, setPath] = useState<LineMove[]>([]);
+  const [missed, setMissed] = useState(false);
+  const [hinted, setHinted] = useState(false);
+  const [rev, setRev] = useState(0);
+  const [note, setNote] = useState('');
+  const flawless = useRef(true);
+  const shownAt = useRef(Date.now());
+  const saved = useRef(false);
+  const plan = usePlanStep('opening');
+
+  const fen = path.length ? path[path.length - 1]!.after : START_FEN;
+  const side = opening.side === 'white' ? 'w' : 'b';
+  const mine = fen.split(' ')[1] === side;
+  const options = learning ? (lines[line]![path.length] ? [lines[line]![path.length]!] : []) : (learnedTree.get(posKey(fen)) ?? []);
+  const done = options.length === 0;
+  const main = options[0];
+  const cardId = `o:${opening.id}:${posKey(fen)}`;
+  const data = () => {
+    const known = tree.get(posKey(fen))!;
+    return { kind: 'opening' as const, openingId: opening.id, fen, accept: known.map((m) => m.uci), main: main!.uci, comment: main!.comment };
+  };
+
+  const advance = (m: LineMove) => {
+    play(m.san.includes('x') ? 'capture' : 'move');
+    if (m.comment) setNote(m.comment);
+    setPath((p) => [...p, m]);
+    setMissed(false);
+    setHinted(false);
+    shownAt.current = Date.now();
+  };
+
+  // The opponent replies on its own, choosing among known lines when practising.
+  useEffect(() => {
+    if (done || mine) return;
+    const t = setTimeout(() => advance(options[Math.floor(Math.random() * options.length)]!), learning ? 1100 : 500);
+    return () => clearTimeout(t);
+  }, [path.length]);
+
+  useEffect(() => {
+    if (!done || saved.current) return;
+    saved.current = true;
+    play('success');
+    if (learning) {
+      void recordLine(store, lineKey(opening.id, line), 'learned');
+      return;
+    }
+    let matched = lines.map((l, i) => ({ i, l })).filter(({ l }) => posKey(l[l.length - 1]!.after) === posKey(fen));
+    if (!matched.length) {
+      const shared = (l: LineMove[]) => { let n = 0; while (n < path.length && l[n]?.uci === path[n]!.uci) n++; return n; };
+      const best = Math.max(...lines.map(shared));
+      matched = lines.map((l, i) => ({ i, l })).filter(({ l }) => shared(l) === best).slice(0, 1);
+    }
+    for (const { i } of matched) void recordLine(store, lineKey(opening.id, i), flawless.current ? 'clean' : 'missed');
+  }, [done]);
+
+  const onMove = (uci: string) => {
+    const hit = missed || learning ? (main!.uci === uci ? main : undefined) : (options.find((m) => m.uci === uci) ?? (tree.get(posKey(fen)) ?? []).find((m) => m.uci === uci));
+    if (!hit) {
+      play('fail');
+      setRev((n) => n + 1);
+      if (!learning && !missed) {
+        flawless.current = false;
+        void recordPosition(store, cardId, data(), { wrong: true, hint: hinted, ms: Date.now() - shownAt.current });
+      }
+      setMissed(true);
+      return;
+    }
+    if (learning) void recordPosition(store, cardId, data(), null);
+    else if (!missed) void recordPosition(store, cardId, data(), { wrong: false, hint: hinted, ms: Date.now() - shownAt.current });
+    advance(hit);
+  };
+
+  const showArrow = !done && main && (learning || missed);
+  const arrows = showArrow ? [{ from: main.from, to: main.to }]
+    : hinted && mine && main ? [{ from: main.from, color: 'blue' as const }] : [];
+  const unlearned = opening.lines.findIndex((_, i) => !store.data.profile.lines[lineKey(opening.id, i)]?.learned);
+  const last = path[path.length - 1];
+
+  let panel;
+  if (done) {
+    panel = <Feedback tone="good" title={learning ? 'Line learned' : flawless.current ? 'Clean run' : 'Line finished'}>
+      {learning ? 'Now play it from memory to lock it in.' : flawless.current ? 'Every move from memory.' : 'The moves you missed will come back in your reviews.'}
+    </Feedback>;
+  } else if (missed) {
+    panel = <Feedback tone="bad" title={`Play ${main!.san}`}>{main!.comment || 'That is the move in your line.'}</Feedback>;
+  } else if (learning) {
+    panel = <Feedback title={mine ? `Play ${main!.san}` : 'Opponent replies'}>{mine ? main!.comment || note : note}</Feedback>;
+  } else {
+    panel = <Feedback title={mine ? 'Your move' : 'Opponent replies'}>{note || 'Play your repertoire from memory.'}</Feedback>;
+  }
+
+  return (
+    <BoardScreen
+      title={opening.name} sub={learning ? `Learn: ${opening.lines[line]!.name}` : 'Practise'}
+      onBack={() => back(`/opening/${opening.id}`)}
+      board={<Board key={rev} fen={fen} orientation={opening.side} lastMove={last ? [last.from, last.to] : null}
+        movable={!done && mine ? opening.side : false} onMove={onMove} arrows={arrows} />}
+      panel={panel}
+      actions={done ? <>
+        {plan.complete ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>
+          : learning ? <>
+            {unlearned >= 0 && <Button onClick={() => go(`/opening/${opening.id}/learn/${unlearned}`, true)}>Next line</Button>}
+            <Button variant="primary" onClick={() => go(`/opening/${opening.id}/practise`, true)}>Practise</Button>
+          </> : <>
+            <Button onClick={() => back(`/opening/${opening.id}`)}>Done</Button>
+            <Button variant="primary" onClick={onRestart}>Again</Button>
+          </>}
+      </> : <>
+        <Button icon="refresh" onClick={onRestart}>Restart</Button>
+        {!learning && <Button icon="hint" disabled={!mine || hinted || missed} onClick={() => setHinted(true)}>Hint</Button>}
+      </>}
+    />
+  );
+}
+
+export function OpeningTrain({ id, line }: { id: string; line: number | null }) {
+  const [run, setRun] = useState(0);
+  const opening = openings.find((o) => o.id === id);
+  if (!opening || (line !== null && !opening.lines[line])) { go('/learn/openings', true); return null; }
+  return <Trainer key={`${id}/${line}/${run}`} opening={opening} line={line} onRestart={() => setRun(run + 1)} />;
+}

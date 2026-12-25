@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'preact/hooks';
+import { registerSW } from 'virtual:pwa-register';
+import { go, store, useStore } from '../app';
+import { today } from '../core/record';
+import { configureFeedback, unlockAudio } from '../core/sound';
+import { About } from '../screens/About';
+import { Analysis } from '../screens/Analysis';
+import { Game } from '../screens/Game';
+import { Import } from '../screens/Import';
+import { Learn } from '../screens/Learn';
+import { Lesson } from '../screens/Lesson';
+import { InstallHint, Onboarding } from '../screens/Onboarding';
+import { Opening } from '../screens/Opening';
+import { OpeningTrain } from '../screens/OpeningTrain';
+import { Play } from '../screens/Play';
+import { Puzzles } from '../screens/Puzzles';
+import { Review } from '../screens/Review';
+import { Rush } from '../screens/Rush';
+import { Backup, Settings } from '../screens/Settings';
+import { Today } from '../screens/Today';
+import { Train } from '../screens/Train';
+import { You } from '../screens/You';
+import { Button } from './common';
+import { Icon, type IconName } from './icons';
+
+const TABS: [string, string, IconName][] = [
+  ['today', 'Today', 'today'], ['puzzles', 'Puzzles', 'puzzle'], ['learn', 'Learn', 'learn'], ['play', 'Play', 'play'], ['you', 'You', 'you'],
+];
+
+const readRoute = () => location.hash.slice(2).split('/').filter(Boolean).map(decodeURIComponent);
+
+function useRoute() {
+  const [route, setRoute] = useState(readRoute);
+  useEffect(() => {
+    const on = () => setRoute(readRoute());
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  return route;
+}
+
+/** Counts time while you are actively training. */
+function useTrainingTime(training: boolean) {
+  useEffect(() => {
+    if (!training) return;
+    let touched = Date.now();
+    const touch = () => { touched = Date.now(); };
+    addEventListener('pointerdown', touch);
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible' && Date.now() - touched < 120_000)
+        void store.commit((tx) => { today(tx.profile).sec += 15; });
+    }, 15_000);
+    return () => { removeEventListener('pointerdown', touch); clearInterval(t); };
+  }, [training]);
+}
+
+function useTheme() {
+  const { theme, board, sound, haptics } = store.data.profile.settings;
+  useEffect(() => {
+    const media = matchMedia('(prefers-color-scheme: light)');
+    const apply = () => {
+      const light = theme === 'light' || (theme === 'system' && media.matches);
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f4f4ee' : '#161814');
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+  useEffect(() => { document.documentElement.dataset.board = board; }, [board]);
+  useEffect(() => configureFeedback(sound, haptics), [sound, haptics]);
+}
+
+function needsInstall() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = (navigator as { standalone?: boolean }).standalone || matchMedia('(display-mode: standalone)').matches;
+  return ios && !standalone;
+}
+
+function screen(route: string[]) {
+  const [a, b, c, d] = route;
+  switch (a) {
+    case 'puzzles':
+      if (b === 'train') return <Train key={c ?? 'mixed'} theme={c} />;
+      if (b === 'rush') return <Rush />;
+      return <Puzzles />;
+    case 'review': return <Review />;
+    case 'learn': return <Learn tab={b ?? 'lessons'} />;
+    case 'lesson': return <Lesson id={b ?? ''} />;
+    case 'opening':
+      if (c === 'learn') return <OpeningTrain key="learn" id={b!} line={Number(d ?? 0)} />;
+      if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} />;
+      return <Opening id={b ?? ''} />;
+    case 'play': return <Play />;
+    case 'game': return <Game />;
+    case 'analysis': return <Analysis key={b} id={b ?? ''} />;
+    case 'import': return <Import />;
+    case 'you': return <You />;
+    case 'settings': return <Settings />;
+    case 'backup': return <Backup />;
+    case 'about': return <About />;
+    default: return <Today />;
+  }
+}
+
+export function App() {
+  useStore();
+  const route = useRoute();
+  const [update, setUpdate] = useState<(() => void) | null>(null);
+  const p = store.data.profile;
+  useTheme();
+  useTrainingTime(['puzzles', 'review', 'lesson', 'opening', 'game', 'analysis'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+
+  useEffect(() => {
+    addEventListener('pointerdown', unlockAudio);
+    if (import.meta.env.PROD) {
+      const apply = registerSW({ immediate: true, onNeedRefresh: () => setUpdate(() => () => void apply(true)) });
+    }
+    return () => removeEventListener('pointerdown', unlockAudio);
+  }, []);
+
+  const tab = route[0] ?? 'today';
+  const isTab = route.length === 0 || TABS.some(([id]) => id === tab && (route.length === 1 || tab === 'learn'));
+  const banner = store.error && <div class="banner error" role="alert"><p>{store.error}</p></div>;
+
+  if (!p.onboarded) {
+    if (needsInstall() && !p.installDismissed)
+      return <>{banner}<InstallHint onClose={() => void store.commit((tx) => { tx.profile.installDismissed = true; })} /></>;
+    return <>{banner}<Onboarding /></>;
+  }
+  return (
+    <>
+      {banner}
+      {screen(route)}
+      {isTab && (
+        <nav class="tabbar">
+          {TABS.map(([id, label, icon]) => (
+            <button type="button" key={id} class={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(`/${id}`)}>
+              <Icon name={icon} size={24} />{label}
+            </button>
+          ))}
+        </nav>
+      )}
+      {update && isTab && (
+        <div class="toast" role="status">
+          <span>New version ready</span>
+          <Button variant="ghost" onClick={() => setUpdate(null)}>Later</Button>
+          <Button variant="primary" onClick={update}>Update</Button>
+        </div>
+      )}
+    </>
+  );
+}

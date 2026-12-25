@@ -1,0 +1,219 @@
+import { openDB, type IDBPDatabase } from 'idb';
+import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
+
+export const SCHEMA = 1;
+
+export const defaultProfile = (): Profile => ({
+  onboarded: false,
+  created: Date.now(),
+  experience: 'rules',
+  elo: { puzzle: 800, play: 700 },
+  count: { puzzle: 0, play: 0 },
+  themes: {},
+  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, theme: 'dark', coach: null },
+  days: {},
+  lessons: {},
+  lines: {},
+  repertoire: [],
+  rushBest: 0,
+  plan: null,
+  pending: null,
+  lastBackup: 0,
+  installDismissed: false,
+});
+
+export const emptyData = (): AppData => ({ profile: defaultProfile(), log: [], cards: {}, games: {}, current: null });
+
+/** Upgrades data written by older schema versions. Add one entry per new version. */
+const MIGRATIONS: Record<number, (d: AppData) => AppData> = {};
+
+export function migrate(data: AppData, from: number): AppData {
+  if (from > SCHEMA) throw new Error('This data comes from a newer version of the app.');
+  for (let v = from; v < SCHEMA; v++) data = MIGRATIONS[v]?.(data) ?? data;
+  const base = defaultProfile();
+  const p = data.profile;
+  data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
+  return data;
+}
+
+export type Op =
+  | { s: 'kv'; key: string; value: unknown }
+  | { s: 'log'; value: LogEntry }
+  | { s: 'cards'; value: Card }
+  | { s: 'games'; value: Game };
+
+export interface Backend {
+  load(): Promise<{ data: AppData; schema: number } | null>;
+  write(ops: Op[]): Promise<void>;
+  replace(data: AppData): Promise<void>;
+}
+
+const STORES = ['kv', 'log', 'cards', 'games'] as const;
+
+export function idbBackend(name = 'chess-coach'): Backend {
+  let db: Promise<IDBPDatabase> | null = null;
+  const open = () =>
+    (db ??= openDB(name, 1, {
+      upgrade(d) {
+        d.createObjectStore('kv');
+        for (const s of ['log', 'cards', 'games']) d.createObjectStore(s, { keyPath: 'id' });
+      },
+    }));
+  const put = (tx: ReturnType<IDBPDatabase['transaction']>, op: Op) => {
+    const store = tx.objectStore(op.s) as unknown as { put(v: unknown, k?: string): Promise<unknown> };
+    return op.s === 'kv' ? store.put(op.value, op.key) : store.put(op.value);
+  };
+  return {
+    async load() {
+      const d = await open();
+      const tx = d.transaction([...STORES]);
+      const kv = tx.objectStore('kv');
+      const [schema, profile, current, log, cards, games] = await Promise.all([
+        kv.get('schema'), kv.get('profile'), kv.get('current'),
+        tx.objectStore('log').getAll(), tx.objectStore('cards').getAll(), tx.objectStore('games').getAll(),
+      ]);
+      if (!profile) return null;
+      const byId = <T extends { id: string }>(a: T[]) => Object.fromEntries(a.map((x) => [x.id, x]));
+      return {
+        schema: (schema as number) ?? 1,
+        data: {
+          profile, current: current ?? null,
+          log: (log as LogEntry[]).sort((a, b) => a.t - b.t),
+          cards: byId(cards as Card[]), games: byId(games as Game[]),
+        },
+      };
+    },
+    async write(ops) {
+      const d = await open();
+      const tx = d.transaction([...STORES], 'readwrite');
+      await Promise.all([...ops.map((op) => put(tx, op)), tx.done]);
+    },
+    async replace(data) {
+      const d = await open();
+      // One transaction: either the whole backup lands or nothing changes.
+      const tx = d.transaction([...STORES], 'readwrite');
+      const jobs: Promise<unknown>[] = STORES.map((s) => tx.objectStore(s).clear());
+      for (const op of allOps(data)) jobs.push(put(tx, op));
+      await Promise.all([...jobs, tx.done]);
+    },
+  };
+}
+
+export function allOps(data: AppData): Op[] {
+  return [
+    { s: 'kv', key: 'schema', value: SCHEMA },
+    { s: 'kv', key: 'profile', value: data.profile },
+    { s: 'kv', key: 'current', value: data.current },
+    ...data.log.map((value): Op => ({ s: 'log', value })),
+    ...Object.values(data.cards).map((value): Op => ({ s: 'cards', value })),
+    ...Object.values(data.games).map((value): Op => ({ s: 'games', value })),
+  ];
+}
+
+export function memoryBackend(): Backend {
+  let saved: { data: AppData; schema: number } | null = null;
+  return {
+    async load() { return saved && structuredClone(saved); },
+    async write(ops) {
+      saved ??= { data: emptyData(), schema: SCHEMA };
+      for (const op of structuredClone(ops)) {
+        const d = saved.data;
+        if (op.s === 'log') d.log = [...d.log.filter((e) => e.id !== op.value.id), op.value];
+        else if (op.s === 'cards') d.cards[op.value.id] = op.value;
+        else if (op.s === 'games') d.games[op.value.id] = op.value;
+        else if (op.key === 'profile') d.profile = op.value as Profile;
+        else if (op.key === 'current') d.current = op.value as CurrentGame | null;
+      }
+    },
+    async replace(data) { saved = { data: structuredClone(data), schema: SCHEMA }; },
+  };
+}
+
+export interface Tx {
+  profile: Profile;
+  data: AppData;
+  log(e: LogEntry): void;
+  card(c: Card): void;
+  game(g: Game): void;
+  current(g: CurrentGame | null): void;
+}
+
+export class Store {
+  data: AppData = emptyData();
+  /** Set when progress cannot be saved, shown as a banner. */
+  error: string | null = null;
+  version = 0;
+  private queue: Promise<void> = Promise.resolve();
+  private listeners = new Set<() => void>();
+  private writable = true;
+
+  constructor(private backend: Backend) {}
+
+  async init() {
+    try {
+      const saved = await this.backend.load();
+      if (saved) this.data = migrate(saved.data, saved.schema);
+    } catch (e) {
+      // Do not write over data we could not read.
+      this.writable = false;
+      this.error = `Your saved progress could not be opened, so nothing new will be saved. ${(e as Error).message}`;
+    }
+    this.emit();
+  }
+
+  subscribe(fn: () => void) {
+    this.listeners.add(fn);
+    return () => void this.listeners.delete(fn);
+  }
+
+  private emit() {
+    this.version++;
+    for (const fn of this.listeners) fn();
+  }
+
+  /**
+   * Memory changes synchronously and writes are queued in order, so rapid
+   * calls never lose updates. Everything in one call lands atomically.
+   */
+  commit(fn: (tx: Tx) => void): Promise<void> {
+    const ops: Op[] = [];
+    const data = this.data;
+    let touchedCurrent = false;
+    fn({
+      profile: data.profile,
+      data,
+      log: (e) => { data.log.push(e); ops.push({ s: 'log', value: e }); },
+      card: (c) => { data.cards[c.id] = c; ops.push({ s: 'cards', value: c }); },
+      game: (g) => { data.games[g.id] = g; ops.push({ s: 'games', value: g }); },
+      current: (g) => { data.current = g; touchedCurrent = true; },
+    });
+    ops.push({ s: 'kv', key: 'schema', value: SCHEMA }, { s: 'kv', key: 'profile', value: data.profile });
+    if (touchedCurrent) ops.push({ s: 'kv', key: 'current', value: data.current });
+    const snapshot = structuredClone(ops);
+    this.emit();
+    return this.enqueue(() => this.backend.write(snapshot));
+  }
+
+  replace(data: AppData): Promise<void> {
+    const job = this.queue.then(async () => {
+      await this.backend.replace(structuredClone(data));
+      this.data = data;
+      this.writable = true;
+      this.error = null;
+      this.emit();
+    });
+    this.queue = job.catch(() => {});
+    return job;
+  }
+
+  flush() { return this.queue; }
+
+  private enqueue(job: () => Promise<void>) {
+    if (!this.writable) return this.queue;
+    this.queue = this.queue.then(job).catch((e: Error) => {
+      this.error = `Progress is not being saved on this device. Export a backup. ${e.message}`;
+      this.emit();
+    });
+    return this.queue;
+  }
+}
