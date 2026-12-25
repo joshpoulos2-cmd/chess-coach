@@ -8,7 +8,7 @@ import { PLAIN_BOT, eloText, findBot } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { ODDS_PIECES, oddsFen, PAWNS_FEN, type OddsPiece } from '../core/odds';
 import { buildLine } from '../core/pgn';
-import { abandonGame, lossOnAbandon, newId } from '../core/record';
+import { abandonGame, lossOnAbandon, newId, worthAsking } from '../core/record';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
@@ -87,7 +87,7 @@ export function Odds() {
   };
   const start = (from: typeof kept | null) => {
     setPreset(from);
-    if (store.data.current && lossOnAbandon(store.data.current)) setConfirm(true);
+    if (store.data.current && worthAsking(store.data.current)) setConfirm(true);
     else begin(from);
   };
 
@@ -184,8 +184,10 @@ export function Odds() {
       </>}
       {confirm && (
         <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>
-          <p class="muted">It is rated and under way, so it counts as a loss.</p>
-          <Button variant="danger" onClick={() => { setConfirm(false); void abandonGame(store); begin(); }}>Take the loss and start</Button>
+          <p class="muted">{store.data.current && lossOnAbandon(store.data.current) ? 'It is rated and under way, so it counts as a loss.'
+            : 'The game you have in progress ends here.'}</p>
+          <Button variant="danger" onClick={() => { setConfirm(false); void abandonGame(store); begin(); }}>
+            {store.data.current && lossOnAbandon(store.data.current) ? 'Take the loss and start' : 'End it and start'}</Button>
           <Button onClick={() => setConfirm(false)}>Keep the game</Button>
         </Sheet>
       )}

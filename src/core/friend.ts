@@ -636,7 +636,9 @@ export class FriendSession {
     const d = this.data;
     const g = d.game;
     if (this.running()) {
-      d.used = Math.max(0, now - d.since!);
+      // A phone clock set back hands nothing back: count on from what was already spent.
+      if (now - d.since! < d.used) d.since = now - d.used;
+      d.used = now - d.since!;
       // Only the phone of the player to move calls the flag: it alone knows when they moved.
       if (colorAt(g!.moves.length) === myColor(d) && this.left(myColor(d)) <= 0) this.flag(now);
       this.changed();

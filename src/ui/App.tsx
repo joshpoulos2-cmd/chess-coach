@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { preloadLook } from './piece';
 import { registerSW } from 'virtual:pwa-register';
+import { mayUpdate } from '../core/updates';
 import { go, store, useStore } from '../app';
 import { autoImport } from '../core/autoImport';
 import { backupDue } from '../core/home';
@@ -208,19 +209,39 @@ export function App() {
       registration?.update().catch(() => {});
     };
     document.addEventListener('visibilitychange', look);
+    // A new version goes in by itself when the app is opened, or returned to, on one of the main screens.
+    // Anywhere else, or once something has been touched, it waits for the button.
+    let ready: (() => void) | undefined;
+    let touched = false;
+    const touch = () => { touched = true; };
+    addEventListener('pointerdown', touch, { capture: true });
+    const install = () => {
+      if (!ready || document.hidden || touched || !mayUpdate(location.hash, sessionStorage.getItem('updated'), Date.now())) return;
+      sessionStorage.setItem('updated', String(Date.now()));
+      ready();
+    };
+    const back = () => { if (!document.hidden) { touched = false; install(); } };
+    document.addEventListener('visibilitychange', back);
     // iOS can leave the whole app pushed up after the keyboard has gone.
     const settle = () => setTimeout(() => { if (!document.activeElement?.matches('input, textarea')) scrollTo(0, 0); }, 100);
     addEventListener('focusout', settle);
     if (import.meta.env.PROD) {
       const apply = registerSW({
         immediate: true,
-        onNeedRefresh: () => setUpdate(() => () => void apply(true)),
-        onRegisteredSW: (_, r) => { registration = r; },
+        onNeedRefresh: () => {
+          ready = () => void apply(true);
+          setUpdate(() => ready!);
+          install();
+        },
+        // The browser does not always look for a new version by itself, so ask at every start.
+        onRegisteredSW: (_, r) => { registration = r; r?.update().catch(() => {}); },
       });
     }
     return () => {
       stopListening();
       document.removeEventListener('visibilitychange', look);
+      document.removeEventListener('visibilitychange', back);
+      removeEventListener('pointerdown', touch, { capture: true });
       removeEventListener('focusout', settle);
     };
   }, []);
