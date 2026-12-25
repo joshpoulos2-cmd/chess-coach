@@ -338,7 +338,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     if (bite.k !== 'choice' || state !== 'ask') return;
     setPicked(i);
     const ok = i === bite.answer;
-    finishBite(ok, ok ? 'Right' : bite.options[bite.answer]!, bite.why);
+    finishBite(ok, ok ? 'Right' : `Answer: ${bite.options[bite.answer]!}`, bite.why);
   };
 
   const tap = (sq: string) => {

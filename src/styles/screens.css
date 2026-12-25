@@ -262,11 +262,13 @@
 
 .bite-bar { flex: 1; height: 12px; margin-right: 14px; border-radius: 9px; background: var(--raised-2); overflow: hidden; }
 .bite-bar i { display: block; height: 100%; border-radius: 9px; background: var(--accent); transition: width 0.3s ease-out; }
-.bite-head { flex: none; height: 58px; padding: 0 14px; display: flex; flex-direction: column; justify-content: center; }
+/* Bigger words need a taller strip for their two lines, and the board gives up the same room. */
+.bite { --bite-more: calc((var(--ts-s, 1) - 1) * 90px); }
+.bite-head { flex: none; height: calc(58px + var(--bite-more)); padding: 0 14px; display: flex; flex-direction: column; justify-content: center; }
 .bite-head h1 { font-size: calc(18px * var(--ts-s, 1)); line-height: 1.25; }
 .bite-head p { color: var(--muted); font-size: calc(14px * var(--ts-s, 1)); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* Smaller than in a game, so three answers fit under it on a small phone. */
-.bite .bs-board { width: min(100%, calc(100dvh - 292px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+.bite .bs-board { width: min(100%, calc(100dvh - 292px - var(--bite-more) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 .bite .bs-head { height: 44px; }
 .bite .bs-panel { padding-top: 8px; gap: 6px; }
 /* With no button to show, answers and notes may use the room below. The board stays put. */
