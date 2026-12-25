@@ -1,4 +1,5 @@
 import { levelFor } from './elo';
+import { seedPathPoints } from './pathSeed';
 import { seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Study } from './study';
@@ -40,6 +41,9 @@ export function migrate(data: AppData, from: number): AppData {
   const base = defaultProfile();
   const p = data.profile;
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
+  // Progress from before the puzzle trail counts towards it, once: after that the points are stored.
+  const earned = p.pathPoints === undefined ? seedPathPoints(data.log) : 0;
+  if (earned) data.profile.pathPoints = earned;
   // Profiles from before the roadmap start at the stage their puzzle Elo has reached.
   if (data.profile.onboarded && !data.profile.roadmapStart) data.profile.roadmapStart = levelFor(data.profile.elo.puzzle);
   if (data.profile.onboarded && !data.profile.tc) data.profile.tc = seedRatings(data.profile);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { openingNote, pathOpenings } from '../core/path';
 import { Mistakes } from '../ui/Mistakes';
 import { back, go, store, useStore } from '../app';
 import { Chess } from 'chess.js';
@@ -54,8 +55,10 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
     const mine = movesOf(side, phase);
     return mine.length < 5 ? 'Short' : performance(mine.reduce((s, m) => s + m.accuracy, 0) / mine.length);
   };
+  const note = openingNote(game, pathOpenings(useStore().data.profile));
   return (
     <>
+      {note && <p class="muted small">{note}</p>}
       <table class="counts">
         <thead><tr><th>{game.white} vs {game.black}</th><th>You</th><th>Them</th></tr></thead>
         <tbody>

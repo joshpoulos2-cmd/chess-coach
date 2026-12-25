@@ -6,10 +6,11 @@ import lessons from '#lessons';
 import openings, { type Opening } from '#openings';
 import { go, useStore } from '../app';
 import { levelFor, mastery, nextLesson } from '../core/daily';
+import { crownOf, pathOpenings, unitsOf } from '../core/path';
 import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
 import { roadmap } from '../core/roadmap';
 import { goalText } from './Endgame';
-import { List, Page, Progress, Row, Segmented } from '../ui/common';
+import { List, Page, Progress, Ring, Row, Segmented } from '../ui/common';
 import { Icon } from '../ui/icons';
 
 const LEVEL_NAME = ['', 'Foundations', 'Tactics', 'Planning', 'Calculation', 'Mastery'];
@@ -173,6 +174,21 @@ function Openings() {
   const black = section('black', 'As Black against e4 / d4 / other');
   return (
     <>
+      {!q && (
+        <section class="section">
+          <h3>Your path</h3>
+          <List>
+            {pathOpenings(p, openings).map((o) => {
+              const units = unitsOf(o);
+              const done = units.filter((u) => crownOf(p, u) > 0).length;
+              return (
+                <Row key={o.id} title={o.name} sub={`${o.side === 'white' ? 'As White' : `As Black ${VS_LABEL[openingVs(o)]}`}, ${done} of ${units.length} units`}
+                  lead={<Ring value={units.length ? done / units.length : 0} />} onClick={() => go(`/path/${o.id}`)} />
+              );
+            })}
+          </List>
+        </section>
+      )}
       {openings.length > SEARCH_FROM && (
         <input type="search" placeholder="Search openings" aria-label="Search openings" value={query}
           onInput={(e) => setQuery(e.currentTarget.value)} />

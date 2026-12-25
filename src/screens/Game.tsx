@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
 import { findBot, opponentName } from '../core/bots';
+import { bookOpponent } from '../core/path';
 import { posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
 import { isSetUp } from '../core/odds';
 import { CLASS_NAME, judge, praise } from '../core/classify';
@@ -147,7 +148,7 @@ function Table({ game }: { game: CurrentGame }) {
       id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves,
       white: g.userColor === 'white' ? 'You' : opponentName(g),
       black: g.userColor === 'black' ? 'You' : opponentName(g),
-      result, botElo: g.botElo, rated: g.rated, ...(g.bot ? { bot: g.bot } : {}),
+      result, botElo: g.botElo, rated: g.rated, ...(g.bot ? { bot: g.bot } : {}), ...(g.book ? { book: g.book } : {}),
       ...(g.clock ? { control: `${g.clock.base / 1000}+${g.clock.inc / 1000}` } : {}),
       ...(g.clock && g.times ? { clocks: g.times } : {}),
     };
@@ -237,7 +238,8 @@ function Table({ game }: { game: CurrentGame }) {
     const stop = () => thinking.abort();
     signal.addEventListener('abort', stop);
     const delay = clock ? Math.max(0, think.current.ms - spent(timer.current)) : undefined;
-    botMove(getEngine(), fen, game.botElo, thinking.signal, delay, findBot(game.bot)).then(
+    const opponent = findBot(game.bot) ?? (game.book ? bookOpponent(game.book) : undefined);
+    botMove(getEngine(), fen, game.botElo, thinking.signal, delay, opponent).then(
       (uci) => {
         if (thinking.signal.aborted) return;
         const m = tryMove(replay(game.startFen, game.moves).chess, uci);
@@ -386,7 +388,7 @@ function Table({ game }: { game: CurrentGame }) {
     const moves = game.moves.slice(0, game.from ?? 0);
     void store.commit((tx) => {
       tx.current({
-        id: newId(), startedAt: Date.now(), userColor: setUp === (game.userColor === 'white') ? 'white' : 'black', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}),
+        id: newId(), startedAt: Date.now(), userColor: setUp === (game.userColor === 'white') ? 'white' : 'black', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}), ...(game.book ? { book: game.book } : {}),
         coach: game.coach, rated: !setUp && !anyAid(tx.profile.settings.aids), startFen: game.startFen, moves, ...(game.from ? { from: game.from } : {}),
         ...(clock ? { clock: newClock({ base: clock.base / 1000, inc: clock.inc / 1000 }, moves.length) } : {}),
       });

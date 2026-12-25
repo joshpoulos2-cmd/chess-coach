@@ -8,6 +8,8 @@ export interface SelectOptions {
   width: number;
   seen: Set<string>;
   themes?: string[];
+  /** The side the solver plays: the opposite of who moves first in the FEN. */
+  side?: 'any' | 'white' | 'black';
   rng?: () => number;
 }
 
@@ -24,6 +26,7 @@ export function selectPuzzle(pool: Puzzle[], o: SelectOptions): Puzzle | null {
   const rng = o.rng ?? Math.random;
   const ok = pool.filter(
     (p) => Math.abs(p.rating - o.target) <= o.width && !o.seen.has(p.id) &&
+      (!o.side || o.side === 'any' || (p.fen.split(' ')[1] === 'b') === (o.side === 'white')) &&
       (!o.themes || p.themes.some((t) => o.themes!.includes(t))),
   );
   return ok.length ? ok[Math.floor(rng() * ok.length)]! : null;

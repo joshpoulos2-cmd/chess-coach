@@ -1,1 +1,37 @@
-{"name":"chess-coach","private":true,"version":"1.0.0","type":"module","license":"GPL-3.0-or-later","scripts":{"dev":"vite --port 5199","build":"tsc --noEmit && vite build","preview":"vite preview --port 5198","test":"vitest run"},"dependencies":{"chess.js":"^1.4.0","chessground":"^9.2.1","idb":"^8.0.4","preact":"^11.3.0","ts-fsrs":"^5.4.2"},"devDependencies":{"@preact/preset-vite":"^2.10.6","fzstd":"^0.1.1","stockfish":"^19.0.2","typescript":"^7.1.2","vite":"^8.4.6","vite-plugin-pwa":"^2.0.0","vitest":"^5.1.2"}}
+{
+  "name": "chess-coach",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite --port 5199",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5198",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "idb": "^8.0.4",
+    "preact": "^11.3.0",
+    "ts-fsrs": "^5.4.2"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "fzstd": "^0.1.1",
+    "stockfish": "^19.0.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "imports": {
+    "#openings": "./src/content/openings.ts",
+    "#bites": "./src/content/bites.ts",
+    "#bots": "./content/bots.mjs",
+    "#lessons": "./content/lessons.mjs",
+    "#endgames": "./content/endgames.mjs",
+    "#games": "./content/games.mjs"
+  }
+}

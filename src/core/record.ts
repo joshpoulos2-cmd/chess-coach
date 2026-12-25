@@ -1,6 +1,12 @@
+import type { Opening } from '#openings';
+import type { Bite } from './bites';
 import { opponentName } from './bots';
+import { crownOf, leftLine, pathOpenings, unitsOf, type Unit } from './path';
+import { posKey } from './chess';
+import { lineKey } from './repertoire';
 import { bumpPlan } from './daily';
 import { clockCategory, type Category } from './clock';
+import { pointsFor } from './puzzlePath';
 import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
 import { applyResult } from './rating';
 import { autoGrade, newCard, Rating, review, type Attempt } from './srs';
@@ -44,12 +50,26 @@ export function recordPuzzle(
       p.count.puzzle++;
     }
     logPuzzle(tx, puzzle, r.ok, r.ms, r.mode);
+    if (!r.ok && PATH_MODES.has(r.mode)) p.pathRun = 0;
     if (!r.ok && r.mode !== 'placement') addPuzzleCard(tx, puzzle);
     if (r.mode !== 'placement') today(p).puzzles++;
     if (r.mode === 'train' || r.mode === 'theme') {
       if (p.pending?.id === puzzle.id) p.pending = null;
       bumpPlan(p, 'puzzles');
     }
+  });
+}
+
+const PATH_MODES = new Set<PuzzleMode>(['train', 'theme', 'daily']);
+
+/** Path points for finishing a rated, theme or daily puzzle. Paid once per puzzle. */
+export function recordSolved(store: Store, puzzleId: string, clean: boolean) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    if (p.pathAwarded?.includes(puzzleId)) return;
+    p.pathRun = clean ? (p.pathRun ?? 0) + 1 : 0;
+    p.pathPoints = (p.pathPoints ?? 0) + pointsFor({ clean, solved: true, run: p.pathRun });
+    p.pathAwarded = [...(p.pathAwarded ?? []), puzzleId].slice(-300);
   });
 }
 
@@ -136,6 +156,7 @@ function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
     p.botRecord = { ...p.botRecord, [game.bot]: { ...old, [key]: old[key] + 1 } };
   }
   tx.game(game);
+  noteDeviation(tx, game);
   tx.current(null);
   today(p).games++;
   bumpPlan(p, 'game');
@@ -175,5 +196,53 @@ export function finishLesson(store: Store, id: string, steps: number) {
     tx.profile.lessons[id] = { step: steps - 1, done: true };
     today(tx.profile).lessons++;
     bumpPlan(tx.profile, 'lesson');
+  });
+}
+
+function addOpeningCard(tx: Tx, openingId: string, fen: string, accept: string[], main: string, comment: string) {
+  const id = `o:${openingId}:${posKey(fen)}`;
+  if (!tx.data.cards[id]) tx.card(review(newCard(id, { kind: 'opening', openingId, fen, accept, main, comment }), Rating.Again));
+}
+
+/** A game that left a known line by your own move becomes a review of that exact position. */
+export function noteDeviation(tx: Tx, game: Game) {
+  const found = leftLine(game, pathOpenings(tx.profile));
+  if (found?.byYou) addOpeningCard(tx, found.openingId, found.fen, found.accept, found.main.uci, found.main.comment);
+}
+
+/** A move missed on the path comes back in spaced review. */
+export function recordMiss(store: Store, openingId: string, bite: Bite) {
+  return store.commit((tx) => {
+    const add = (fen: string, accept: string[], main: string, why: string) => addOpeningCard(tx, openingId, fen, accept, main, why);
+    if (bite.k === 'move') add(bite.fen, bite.accept, bite.uci, bite.why);
+    if (bite.k === 'two') add(bite.first.fen, bite.first.accept, bite.first.uci, bite.first.why);
+    if (bite.k === 'punish') add(bite.fen, bite.best, bite.best[0]!, bite.why);
+  });
+}
+
+/** Crowns after finishing a unit. A test clears the unit and everything before it. */
+export function recordUnit(
+  store: Store, o: Opening, unit: Unit, mode: 'learn' | 'practise' | 'check', r: { asked: number; right: number; ms: number },
+) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    const accuracy = r.asked ? r.right / r.asked : 1;
+    const units = unitsOf(o);
+    const set = (u: Unit, c: number) => {
+      p.units = { ...p.units, [u.key]: { c: Math.max(c, p.units?.[u.key]?.c ?? 0), t: Date.now() } };
+    };
+    const had = crownOf(p, unit);
+    const earned = mode !== 'practise' ? 1 : accuracy >= 1 && r.ms < 5000 ? 3 : accuracy >= 0.8 ? 2 : 1;
+    // One crown at a time.
+    set(unit, mode === 'practise' ? Math.min(had + 1, earned) : earned);
+    if (mode === 'check') for (const u of units.slice(0, unit.n)) set(u, 1);
+    // A line whose units are all done counts as learned everywhere else in the app.
+    for (const line of new Set(units.map((u) => u.line))) {
+      if (!units.filter((u) => u.line === line).every((u) => crownOf(p, u) > 0)) continue;
+      const stored = (p.lines[lineKey(o.id, line)] ??= { learned: false, streak: 0 });
+      if (!stored.learned) { stored.learned = true; stored.last = Date.now(); }
+    }
+    today(p).lines++;
+    bumpPlan(p, 'opening');
   });
 }

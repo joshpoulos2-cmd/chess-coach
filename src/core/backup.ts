@@ -40,6 +40,7 @@ function validate(d: unknown): string | null {
   if (p.external !== undefined && !every(p.external, (x) => num(x.elo) && num(x.t))) return 'outside ratings';
   if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
   if (p.best !== undefined && !(isObj(p.best) && Object.values(p.best).every(num))) return 'best scores';
+  if (p.units !== undefined && !every(p.units, (x) => num(x.c) && num(x.t))) return 'opening path';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';

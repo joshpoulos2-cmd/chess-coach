@@ -1,6 +1,7 @@
 import { nextAt, type Content } from './roadmap';
 import { levelFor } from './elo';
-import { fits, openingTask } from './repertoire';
+import { nextUnit } from './path';
+import { fits } from './repertoire';
 import { MIN_GAMES } from './insights';
 import type { Cause, Facts } from './facts';
 import { compare, mean, paired, wilson } from './stat';
@@ -47,12 +48,12 @@ function toolkit(data: AppData, content: Content) {
   };
   const opening = (side: Color): Action => {
     const own = content.openings.filter((o) => fits(o, side));
-    const task = openingTask(p, own, stage, stage);
-    if (!task) return look;
-    const ref = `${task.opening.id}/${task.index}${task.mode === 'learn' ? '' : '/practise'}`;
+    const next = nextUnit(p, own);
+    if (!next) return look;
+    const { opening: o, unit } = next;
     return {
-      button: { label: `Train the ${task.opening.name}`, route: `/opening/${task.opening.id}/${task.mode}/${task.index}` },
-      step: { kind: 'opening', ref, title: task.opening.name },
+      button: { label: `Train the ${o.name}`, route: `/unit/${o.id}/${unit.n}` },
+      step: { kind: 'opening', ref: `${o.id}/${unit.n}/unit`, title: `${o.name}: ${unit.title}` },
     };
   };
   return { lesson, endgame, opening };

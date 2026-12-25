@@ -22,6 +22,7 @@ export function Opening({ id }: { id: string }) {
   return (
     <Page title={o.name} back={() => back('/learn/openings')}>
       <p>{o.blurb}</p>
+      <Button variant="primary" block onClick={() => go(`/path/${o.id}`)}>Follow the path</Button>
       <section class="section">
         <h3>Your plans</h3>
         <ul class="plans">{o.plans.map((t) => <li key={t}>{t}</li>)}</ul>
@@ -36,7 +37,7 @@ export function Opening({ id }: { id: string }) {
         </List>
         <p class="muted small">Tap a line to learn it. Three clean practice runs master it.</p>
       </section>
-      <Button variant="primary" block onClick={() => go(learned ? `/opening/${o.id}/practise` : `/opening/${o.id}/learn/${Math.max(0, unlearned)}`)}>
+      <Button block onClick={() => go(learned ? `/opening/${o.id}/practise` : `/opening/${o.id}/learn/${Math.max(0, unlearned)}`)}>
         {learned ? 'Practise from memory' : 'Start learning'}
       </Button>
       {learned && unlearned >= 0 && <Button block onClick={() => go(`/opening/${o.id}/learn/${unlearned}`)}>Learn the next line</Button>}

@@ -96,3 +96,10 @@ describe('what falls next', () => {
     expect(run('4k3/8/8/8/8/8/4P3/4K3 b - - 0 1', 'e8d7 e2e4').result).toBeNull();
   });
 });
+
+describe('why not, while the puzzle is open', () => {
+  it('never names the answer', () => {
+    const r = whyNot('3q2k1/5ppp/8/8/8/8/r4PPP/3R2K1 w - - 0 1', 'h2h3', ['d1d8'], { cp: 0, mate: null, best: 'a2a1', lines: [{ cp: 0, mate: null, pv: ['a2a1'] }] }, true);
+    expect(r.text).not.toContain('Rxd8');
+  });
+});

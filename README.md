@@ -6,7 +6,7 @@ A chess trainer that installs on a phone from the browser and works offline. It 
 
 - **Today and roadmap:** a short daily plan and stages from first moves to club level.
 - **Puzzles:** rated training by theme, spaced review of what you missed, a daily puzzle, Rush (3 or 5 minutes), Streak and a coordinates drill.
-- **Learn:** lessons, openings to study and drill, endgames to play out and annotated model games.
+- **Learn:** lessons, an opening path of short units (watch, play, choose, spot the threat, punish mistakes) with crowns and a game from the opening afterwards, openings to study and drill, endgames to play out and annotated model games.
 - **Play:** computer opponents with or without a clock: a plain Coach at any strength from 400 to 2400, or a large roster of named opponents up to about 3000 with their own styles and openings, optional board aids, premoves and takebacks.
 - **Review:** move by move analysis, accuracy, a retry of your own mistakes, an analysis board and board editor, and a library of your games.
 - **Import:** games from chess.com, Lichess or PGN.

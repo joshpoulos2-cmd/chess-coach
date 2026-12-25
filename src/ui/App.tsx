@@ -21,6 +21,7 @@ import { Model } from '../screens/Model';
 import { InstallHint, Onboarding } from '../screens/Onboarding';
 import { Opening } from '../screens/Opening';
 import { OpeningTrain } from '../screens/OpeningTrain';
+import { PathScreen, UnitScreen } from '../screens/Path';
 import { Play } from '../screens/Play';
 import { Puzzles } from '../screens/Puzzles';
 import { Review } from '../screens/Review';
@@ -112,6 +113,8 @@ function screen(route: string[]) {
       if (c === 'learn') return <OpeningTrain key="learn" id={b!} line={Number(d ?? 0)} />;
       if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} focus={d === undefined ? undefined : Number(d)} />;
       return <Opening id={b ?? ''} />;
+    case 'path': return <PathScreen key={b} id={b ?? ''} />;
+    case 'unit': return <UnitScreen key={route.join('/')} id={b ?? ''} n={Number(c ?? 0)} check={d === 'check'} />;
     case 'play': return b === 'bots' ? <Bots /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
@@ -135,7 +138,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
-  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'game', 'analysis', 'studies'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'game', 'analysis', 'studies'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {

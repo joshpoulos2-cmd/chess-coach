@@ -48,6 +48,8 @@ export interface Profile {
   elo: { puzzle: number; play: number };
   count: { puzzle: number; play: number };
   themes: Record<string, ThemeStat>;
+  /** Points on the puzzle path. They only go up. */
+  pathPoints?: number;
   settings: Settings;
   days: Record<string, DayStat>;
   lessons: Record<string, { step: number; done: boolean; sub?: number }>;
@@ -58,12 +60,19 @@ export interface Profile {
   rushBest: number;
   /** Best scores of the other practice modes, keyed "rush5", "streak", "coords-white". */
   best?: Record<string, number>;
+  /** Opening path units: crowns 1 to 3 and when last played. */
+  units?: Record<string, { c: number; t: number }>;
   /** Results against each named opponent. */
   botRecord?: Record<string, { w: number; d: number; l: number }>;
   /** Today's puzzle, fixed once shown. */
   daily?: { date: string; puzzle: Puzzle; done?: boolean };
   plan: Plan | null;
   pending: Puzzle | null;
+  /** Clean solves in a row on the puzzle path, and puzzles already paid for. */
+  pathRun?: number;
+  pathAwarded?: string[];
+  /** Puzzle difficulty (rating offset) and which side to play. */
+  puzzlePrefs?: { difficulty: -300 | 0 | 200; side: 'any' | 'white' | 'black' };
   lastBackup: number;
   installDismissed: boolean;
   /** Roadmap stage placement put the user in (1-5). Set once. */
@@ -131,6 +140,8 @@ export interface Game {
   moves: string[]; // UCI
   botElo?: number;
   bot?: string;
+  /** Started from the opening path, against an opponent that keeps to it. */
+  book?: string;
   rated?: boolean;
   opening?: string;
   /** Imported games: your rating there and the clock category. */
@@ -153,6 +164,8 @@ export interface CurrentGame {
   userColor: Color;
   botElo: number;
   bot?: string;
+  /** The opening the opponent keeps to (Play it on the path). */
+  book?: string;
   coach: boolean;
   rated: boolean;
   startFen: string;

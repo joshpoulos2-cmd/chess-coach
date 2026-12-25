@@ -52,3 +52,14 @@ declare module '#bots' {
   const bots: Bot[];
   export default bots;
 }
+declare module '#bites' {
+  export interface OpeningBites {
+    units?: { title: string; goal: string; line: number | string; plies: [number, number] }[];
+    quizzes?: { fen: string; ask: string; options: string[]; answer: number; why: string }[];
+    punish?: { fen: string; ask: string; best: string[]; before?: string; hint?: string; why: string }[];
+    targets?: { fen: string; ask: string; squares: string[]; why: string }[];
+    setup?: { fen: string; pieces: { piece: string; to: string }[]; why: string };
+  }
+  const bites: Record<string, OpeningBites>;
+  export default bites;
+}

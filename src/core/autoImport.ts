@@ -1,3 +1,4 @@
+import { noteDeviation } from './record';
 import { fetchChessCom, fetchLichess } from './importGames';
 import type { Store } from './store';
 import type { Game, ImportSource, Profile } from './types';
@@ -40,7 +41,7 @@ export async function autoImport(store: Store, fetchers = FETCHERS, now = Date.n
       const current = tx.profile.accounts?.[source];
       // Removed or changed while we were fetching.
       if (!current?.check || current.name !== account.name) return;
-      for (const g of games) if (g.t > current.seen && !tx.data.games[g.id]) tx.game({ ...g, fresh: true });
+      for (const g of games) if (g.t > current.seen && !tx.data.games[g.id]) { tx.game({ ...g, fresh: true }); noteDeviation(tx, g); }
       current.seen = Math.max(current.seen, ...games.map((g) => g.t));
       current.last = now;
       noteRatings(tx.profile, source, games);

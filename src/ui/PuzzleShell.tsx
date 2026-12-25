@@ -1,0 +1,119 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import { go, store, useStore } from '../app';
+import { pathLevel } from '../core/puzzlePath';
+import { unlockAudio } from '../core/sound';
+import type { Color, Profile } from '../core/types';
+import { Button, Segmented, Sheet } from './common';
+import { Icon, type IconName } from './icons';
+import { pieceUrl } from './piece';
+import '../styles/puzzles.css';
+
+export const prefs = (p: Profile) => p.puzzlePrefs ?? { difficulty: 0 as const, side: 'any' as const };
+
+/** A move written with its piece drawn, as in "(queen)h6#". */
+export function Figurine({ san, color }: { san: string; color: Color }) {
+  const piece = /^[KQRBN]/.test(san) ? san[0]! : '';
+  return (
+    <span class="fig">
+      {piece && <img src={pieceUrl((color === 'white' ? 'w' : 'b') + piece)} alt={{ K: 'King ', Q: 'Queen ', R: 'Rook ', B: 'Bishop ', N: 'Knight ' }[piece as 'K']} />}
+      {san.slice(piece.length)}
+    </span>
+  );
+}
+
+/** The line at the top of the bubble: a round badge, the move and a word about it. */
+export function Verdict({ tone, san, color, title }: { tone: 'good' | 'bad' | 'info'; san?: string; color: Color; title: string }) {
+  return (
+    <div class={`verdict ${tone}`}>
+      <i><Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'close' : 'hint'} size={16} /></i>
+      {san && <Figurine san={san} color={color} />}
+      <strong>{title}</strong>
+    </div>
+  );
+}
+
+export function Act({ icon, label, onClick, disabled }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" class="act" onClick={onClick} disabled={disabled}>
+      <Icon name={icon} size={22} /><span>{label}</span>
+    </button>
+  );
+}
+
+const clockText = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+
+/** Elo, its change, the current run, the time and the bar towards the next level. */
+export function ScoreCard({ delta = 0, ms }: { delta?: number; ms?: number }) {
+  const p = useStore().data.profile;
+  const level = pathLevel(p);
+  return (
+    <div class="score">
+      <div class="score-row">
+        <b>{p.elo.puzzle}</b>
+        {delta !== 0 && <em class={delta > 0 ? 'up' : 'down'}>{delta > 0 ? '+' : ''}{delta}</em>}
+        <span class="run" aria-label={`${p.pathRun ?? 0} clean solves in a row`}><Icon name="flame" size={16} />{p.pathRun ?? 0}</span>
+        {ms !== undefined && <span class="time"><Icon name="clock" size={14} />{clockText(ms)}</span>}
+      </div>
+      <div class="score-row">
+        <div class="bar" role="progressbar" aria-label={`Level ${level.level}`} aria-valuemax={level.need} aria-valuenow={level.into}>
+          <i style={{ width: `${(100 * level.into) / level.need}%` }} />
+        </div>
+        <span class="lvl">{level.level + 1}</span>
+      </div>
+    </div>
+  );
+}
+
+function PuzzleSettings({ onClose }: { onClose: () => void }) {
+  const p = useStore().data.profile;
+  const now = prefs(p);
+  return (
+    <Sheet title="Puzzle settings" onClose={onClose}>
+      <Segmented label="Difficulty" value={now.difficulty} options={[[-300, 'Easier'], [0, 'Normal'], [200, 'Harder']]}
+        onChange={(difficulty) => void store.commit((tx) => { tx.profile.puzzlePrefs = { ...prefs(tx.profile), difficulty }; })} />
+      <Segmented label="Side to play" value={now.side} options={[['any', 'Either side'], ['white', 'White'], ['black', 'Black']]}
+        onChange={(side) => void store.commit((tx) => { tx.profile.puzzlePrefs = { ...prefs(tx.profile), side }; })} />
+      <Segmented label="Sound" value={p.settings.sound ? 1 : 0} options={[[1, 'Sound on'], [0, 'Sound off']]}
+        onChange={(v) => { if (v) unlockAudio(); void store.commit((tx) => { tx.profile.settings.sound = !!v; }); }} />
+      <p class="muted small">Difficulty and side apply from the next puzzle. Easier is 300 points below your level, harder 200 above.</p>
+      <Button onClick={() => go('/settings')}>Board and pieces</Button>
+      <Button variant="primary" onClick={onClose}>Done</Button>
+    </Sheet>
+  );
+}
+
+interface Props {
+  title: string; sub?: ComponentChildren; right?: ComponentChildren; onBack: () => void;
+  /** Offers difficulty, sound and board settings. */
+  gear?: boolean;
+  say: ComponentChildren; board: ComponentChildren; card: ComponentChildren; actions: ComponentChildren;
+  /** A tap on the board or the bubble, used to skip a reply. */
+  onTap?: () => void;
+}
+
+/** Header, speech bubble, board, score card and buttons, all of fixed size. */
+export function PuzzleShell(p: Props) {
+  const level = pathLevel(useStore().data.profile).level;
+  const [open, setOpen] = useState(false);
+  return (
+    <main class="ps">
+      <header class="ps-head">
+        <Button variant="ghost" icon="back" label="Back" onClick={p.onBack} />
+        <div class="ps-title">
+          <span class="ps-level" aria-label={`Level ${level}`}>{level}</span>
+          <div><h1>{p.title}</h1>{p.sub && <p>{p.sub}</p>}</div>
+        </div>
+        <div class="ps-right">{p.right ?? (p.gear && <Button variant="ghost" icon="settings" label="Puzzle settings" onClick={() => setOpen(true)} />)}</div>
+      </header>
+      <div class="ps-say" onPointerDown={p.onTap}>
+        <span class="ps-coach" aria-hidden="true"><img src={pieceUrl('wN')} alt="" /></span>
+        <section class="ps-bubble" aria-live="polite">{p.say}</section>
+      </div>
+      <div class="ps-board" onPointerDown={p.onTap}>{p.board}</div>
+      <div class="ps-card">{p.card}</div>
+      <footer class="ps-bar">{p.actions}</footer>
+      {open && <PuzzleSettings onClose={() => setOpen(false)} />}
+    </main>
+  );
+}

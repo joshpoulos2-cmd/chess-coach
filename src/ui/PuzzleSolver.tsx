@@ -1,59 +1,22 @@
 import { Chess } from 'chess.js';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { exchange, NAME, replay, sanOf, tryMove, uciOf, VALUE } from '../core/chess';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { go, store, useStore } from '../app';
+import { exchange, NAME, parseUci, replay, sanOf, START_FEN, tryMove, uciOf } from '../core/chess';
+import { findClue, lookFor } from '../core/clue';
 import { getEngine } from '../core/engine';
-import { go } from '../app';
+import { judge, type Verdict as Judged } from '../core/judge';
 import { analyseLink } from '../core/position';
-import { whyLine, whyNot, type Refutation } from '../core/why';
 import { PuzzleRun } from '../core/puzzle';
 import { play } from '../core/sound';
 import { themeLabel } from '../core/stats';
-import type { Puzzle } from '../core/types';
+import { mainTheme, THEMES } from '../core/themes';
+import type { Color, Puzzle } from '../core/types';
+import { buildWalk } from '../core/walk';
+import type { Mark } from '../core/why';
 import { Board, type Arrow } from './Board';
-import { BoardScreen, Button, Feedback } from './common';
-
-export const THEME_WHY: Record<string, string> = {
-  fork: 'One piece attacked two targets, so only one could be saved.',
-  pin: 'A piece could not move without giving up something bigger behind it.',
-  skewer: 'The valuable piece had to move and left the one behind it.',
-  hangingPiece: 'A piece had no defender. Always count attackers and defenders.',
-  mateIn1: 'The king had no square, no block and no capture.',
-  mateIn2: 'A forcing first move left only replies that allowed mate.',
-  mateIn3: 'Each check removed options until none were left.',
-  backRankMate: 'The king was shut in by its own pawns.',
-  smotheredMate: 'The king was boxed in by its own pieces and a knight finished it.',
-  discoveredAttack: 'Moving one piece opened the line of another.',
-  doubleCheck: 'Two checks at once force the king to move.',
-  deflection: 'A defender was forced away from its job.',
-  attraction: 'A piece was drawn onto a square where it could be hit.',
-  trappedPiece: 'A piece ran out of safe squares.',
-  capturingDefender: 'Removing the guard left the target loose.',
-  interference: 'A piece was placed to cut the link between defenders.',
-  clearance: 'A square or line was cleared for a stronger follow up.',
-  intermezzo: 'A stronger in-between threat came before the recapture.',
-  quietMove: 'A calm move made a threat with no good answer.',
-  defensiveMove: 'Stopping the threat first kept the position.',
-  sacrifice: 'Material was given up for something worth more.',
-  promotion: 'The pawn was worth a new queen.',
-  advancedPawn: 'A far advanced pawn ties the defence down.',
-  xRayAttack: 'A piece defended or attacked straight through another.',
-  zugzwang: 'Every move available made things worse.',
-  kingsideAttack: 'More attackers than defenders near the king.',
-  exposedKing: 'A king without cover can be chased with checks.',
-};
-
-function whyWrong(fen: string, uci: string, expected: string): string {
-  const probe = new Chess(fen);
-  const m = tryMove(probe, uci);
-  if (!m) return 'That move is not possible here.';
-  const loss = exchange(probe, m.to) - (m.captured ? VALUE[m.captured] : 0);
-  if (loss > 0) return `Your ${NAME[m.promotion ?? m.piece]} on ${m.to} can be taken and you come out behind.`;
-  const best = tryMove(new Chess(fen), expected);
-  if (best?.san.includes('+') && !m.san.includes('+')) return 'It lets the king rest. Look at your checks first.';
-  if (best?.captured && !m.captured) return 'Check every capture before you decide.';
-  return 'It gives your opponent time. Look for checks, captures and threats.';
-}
+import { Button } from './common';
+import { Act, PuzzleShell, ScoreCard, Verdict } from './PuzzleShell';
 
 export interface PuzzleResult { wrong: boolean; hint: boolean; ms: number; moves: number }
 
@@ -65,6 +28,8 @@ interface Props {
   onBack: () => void;
   /** Called once: at the first mistake or hint, or at a clean solve. */
   onResult: (r: PuzzleResult) => void;
+  /** The line was finished, cleanly or not. */
+  onSolved?: (clean: boolean) => void;
   /** Review grading waits for the end, so a hint is not the same as a miss. */
   gradeAtEnd?: boolean;
   /** One attempt only, no help (rush and placement). */
@@ -74,80 +39,181 @@ interface Props {
   revealTheme?: boolean;
   /** Explain this theme first when the puzzle has several. */
   focusTheme?: string;
+  /** Guided practice: the clue is told before the first move. */
+  clueNamed?: boolean;
+  /** Opens straight on the solution, for going back over a miss. */
+  study?: boolean;
+  /** After a miss, offers another on the same pattern. */
+  onSimilar?: (theme: string) => void;
   doneActions?: ComponentChildren;
   onNext: () => void;
   nextLabel?: string;
 }
 
 type Status = 'waiting' | 'your' | 'good' | 'wrong' | 'solved' | 'showing';
+interface Miss { san: string; text: string; also: boolean; judged: boolean }
+interface Hint { step: number; text: string; marks: Mark[] }
 
-const SHOWN = 3;
+const NO_HINT: Hint = { step: 0, text: '', marks: [] };
+
+/** What can be said at once, before the engine has looked. */
+function atOnce(fen: string, uci: string): string {
+  const probe = new Chess(fen);
+  const m = tryMove(probe, uci)!;
+  return exchange(probe, m.to) > (m.captured ? { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }[m.captured] : 0)
+    ? `Your ${NAME[m.promotion ?? m.piece]} on ${m.to} can be taken and you lose material in that trade.`
+    : 'That is not the move. Watch what they can do now.';
+}
 
 export function PuzzleSolver(p: Props) {
-  const run = useRef(new PuzzleRun(p.puzzle)).current;
-  if (import.meta.env.DEV) Object.assign(window, { __run: run });
-  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>({ fen: p.puzzle.fen, last: null });
-  const [status, setStatus] = useState<Status>('waiting');
-  const [why, setWhy] = useState('');
+  const latest = useRef(p);
+  latest.current = p;
+  const run = useRef(new PuzzleRun(p.puzzle));
+  if (import.meta.env.DEV) Object.assign(window, { __run: run.current });
+  const color = run.current.color;
+  const opening = useMemo(() => replay(p.puzzle.fen, p.puzzle.moves.slice(0, 1)).fens[1]!, []);
+  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>(() => p.study
+    ? { fen: opening, last: [p.puzzle.moves[0]!.slice(0, 2), p.puzzle.moves[0]!.slice(2, 4)] }
+    : { fen: p.puzzle.fen, last: null });
+  const [status, setStatus] = useState<Status>(p.study ? 'showing' : 'waiting');
+  const [hint, setHint] = useState<Hint>(NO_HINT);
+  const [miss, setMiss] = useState<Miss | null>(null);
   const [arrows, setArrows] = useState<Arrow[]>([]);
-  /** The last wrong move, and what the engine says about it. */
-  const [wrong, setWrong] = useState<{ fen: string; uci: string; san: string } | null>(null);
-  const [refuted, setRefuted] = useState<Refutation | 'looking' | null>(null);
-  /** After solving: how many moves of the line are on the board. */
-  const [at, setAt] = useState<number | null>(null);
-  const [more, setMore] = useState(false);
-  const engineAbort = useRef(new AbortController());
-  useEffect(() => () => engineAbort.current.abort(), []);
+  /** Which half-move of the explained line is on the board. */
+  const [cursor, setCursor] = useState<number | null>(p.study ? 1 : null);
+  const [now, setNow] = useState(Date.now());
+  const [solvedMs, setSolvedMs] = useState<number | null>(null);
   const started = useRef(Date.now());
   const reported = useRef(false);
+  /** Any miss or help on this puzzle, kept across retries. */
+  const stained = useRef(false);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
+  const stopTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  /** The wrong move still waiting for the engine's verdict. */
+  const pending = useRef<{ settle: (v: Judged | null) => void; skipped: boolean } | null>(null);
+  const abort = useRef(new AbortController());
+  const eloAtStart = useRef(store.data.profile.elo.puzzle);
+  const elo = useStore().data.profile.elo.puzzle;
   const moves = Math.max(1, Math.floor(p.puzzle.moves.length / 2));
 
   const report = () => {
-    if (reported.current) return;
+    if (reported.current || latest.current.study) return;
     reported.current = true;
-    p.onResult({ wrong: run.failed, hint: run.usedHelp, ms: Date.now() - started.current, moves });
+    const r = run.current;
+    latest.current.onResult({ wrong: r.failed, hint: r.usedHelp, ms: Date.now() - started.current, moves });
   };
 
-  const show = () => setView({ fen: run.chess.fen(), last: run.last ? [run.last.from, run.last.to] : null });
+  const show = () => {
+    const r = run.current;
+    setView({ fen: r.chess.fen(), last: r.last ? [r.last.from, r.last.to] : null });
+  };
 
   const opponent = (then: Status) => {
-    const m = run.advance();
+    const m = run.current.advance();
     if (m) play(m.captured ? 'capture' : 'move');
     show();
     setStatus(then);
   };
 
+  const begin = () => later(() => { opponent('your'); started.current = Date.now(); }, 450);
+
   useEffect(() => {
-    later(() => { opponent('your'); started.current = Date.now(); }, 450);
-    return () => timers.current.forEach(clearTimeout);
+    if (!p.study) begin();
+    // The engine takes a moment to start, so wake it before it is needed.
+    if (!p.strict) void getEngine().analyse(START_FEN, { depth: 1 }).catch(() => {});
+    return () => {
+      stopTimers();
+      abort.current.abort();
+      // Leaving before the verdict arrived still counts the miss.
+      pending.current?.settle(null);
+    };
   }, []);
 
-  const onMove = (uci: string) => {
-    const before = run.chess.fen();
+  useEffect(() => {
+    if (solvedMs !== null || p.study) return;
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(t);
+  }, [solvedMs]);
+
+  /** Puts the puzzle's own position back after a wrong move. */
+  const takeBack = () => {
+    stopTimers();
+    if (pending.current) pending.current.skipped = true;
     setArrows([]);
-    setWrong(null);
+    show();
+  };
+
+  const wrongMove = (before: string, uci: string, rest: string[], wasFailed: boolean) => {
     const probe = new Chess(before);
-    const m = tryMove(probe, uci);
-    const outcome = run.attempt(uci);
+    const m = tryMove(probe, uci)!;
+    setStatus('wrong');
+    setView({ fen: probe.fen(), last: [m.from, m.to] });
+    setMiss({ san: m.san, text: atOnce(before, uci), also: false, judged: false });
+    const at = Date.now();
+    const job = {
+      skipped: false,
+      settle: (v: Judged | null) => {
+        if (pending.current !== job) return;
+        pending.current = null;
+        if (v?.also) run.current.failed = wasFailed;
+        else {
+          stained.current = true;
+          if (!latest.current.gradeAtEnd) report();
+        }
+        setMiss((x) => x && { ...x, judged: true, also: !!v?.also, text: v?.text ?? x.text });
+        if (job.skipped) return;
+        const wait = Math.max(0, 600 - (Date.now() - at));
+        if (v?.also) later(takeBack, wait + 900);
+        else if (v?.arrow) {
+          later(() => {
+            const after = new Chess(probe.fen());
+            const reply = tryMove(after, v.arrow!.from + v.arrow!.to) ?? tryMove(after, `${v.arrow!.from}${v.arrow!.to}q`);
+            if (!reply) return takeBack();
+            play(reply.captured ? 'capture' : 'move');
+            setView({ fen: after.fen(), last: [reply.from, reply.to] });
+            setArrows([{ ...v.arrow!, color: 'red' }]);
+            later(takeBack, 1900);
+          }, wait);
+        } else later(takeBack, wait + 900);
+      },
+    };
+    pending.current = job;
+    judge(getEngine(), before, uci, rest, abort.current.signal).then(job.settle, () => job.settle(null));
+    later(() => job.settle(null), 5000);
+  };
+
+  const onMove = (uci: string) => {
+    const r = run.current;
+    const before = r.chess.fen();
+    const wasFailed = r.failed;
+    const rest = p.puzzle.moves.slice(r.index);
+    setArrows([]);
+    setMiss(null);
+    const m = tryMove(new Chess(before), uci);
+    const outcome = r.attempt(uci);
     if (outcome === 'wrong') {
       play('fail');
-      setWhy(whyWrong(before, uci, run.expected!));
-      setStatus('wrong');
-      if (m) setWrong({ fen: before, uci: uciOf(m), san: m.san });
-      if (m) setView({ fen: probe.fen(), last: [m.from, m.to] });
-      if (!p.gradeAtEnd || p.strict) report();
-      if (p.strict) later(p.onNext, 900);
-      else later(show, 650);
+      if (p.strict) {
+        const probe = new Chess(before);
+        const x = tryMove(probe, uci)!;
+        setView({ fen: probe.fen(), last: [x.from, x.to] });
+        setStatus('wrong');
+        setMiss({ san: x.san, text: atOnce(before, uci), also: false, judged: true });
+        report();
+        later(() => latest.current.onNext(), 900);
+      } else wrongMove(before, uci, rest, wasFailed);
       return;
     }
     show();
+    setHint(NO_HINT);
     if (outcome === 'solved') {
       play('success');
       setStatus('solved');
+      setSolvedMs(Date.now() - started.current);
       report();
-      if (p.strict) later(p.onNext, 600);
+      p.onSolved?.(!stained.current && r.score === 1);
+      if (p.strict) later(() => latest.current.onNext(), 600);
       return;
     }
     play(m?.captured ? 'capture' : 'move');
@@ -155,132 +221,199 @@ export function PuzzleSolver(p: Props) {
     later(() => opponent('good'), 400);
   };
 
-  const hint = () => {
-    const from = run.hint();
-    if (from) setArrows([{ from, color: 'blue' }]);
+  /** What came just before the position now on the board, for the clue. */
+  const previous = () => {
+    const i = run.current.index - 1;
+    return { fen: replay(p.puzzle.fen, p.puzzle.moves.slice(0, i)).fens.at(-1)!, move: p.puzzle.moves[i]! };
+  };
+
+  const askHint = () => {
+    const r = run.current;
+    takeBack();
+    const step = Math.min(3, hint.step + 1);
+    const u = r.expected!;
+    const { from, to } = parseUci(u);
+    const piece = NAME[r.chess.get(from)!.type];
+    setHint(step === 1
+      ? { step, text: lookFor(r.chess.fen(), p.puzzle.moves.slice(r.index), previous(), p.puzzle.themes), marks: [] }
+      : step === 2 ? { step, text: `Move your ${piece} on ${from}.`, marks: [{ from, color: 'blue' }] }
+        : { step, text: `Play ${sanOf(r.chess.fen(), u)}.`, marks: [{ from, to, color: 'blue' }] });
+    r.hint();
+    stained.current = true;
+    setMiss(null);
+    setStatus(r.index > 1 ? 'good' : 'your');
     if (!p.gradeAtEnd) report();
   };
 
   const solution = () => {
-    run.usedHelp = true;
-    if (!p.gradeAtEnd) report();
+    pending.current?.settle(null);
+    stopTimers();
+    run.current.usedHelp = true;
+    stained.current = true;
+    report();
+    setSolvedMs(Date.now() - started.current);
+    setMiss(null);
+    setHint(NO_HINT);
     setStatus('showing');
+    goTo(1);
+  };
+
+  /** Back to the start to play it again. Nothing is rated twice. */
+  const playIt = () => {
+    stopTimers();
+    run.current = new PuzzleRun(p.puzzle);
+    if (import.meta.env.DEV) Object.assign(window, { __run: run.current });
+    if (p.study) run.current.usedHelp = true;
     setArrows([]);
-    const step = () => {
-      const u = run.expected;
-      if (!u) return;
-      setArrows([{ from: u.slice(0, 2), to: u.slice(2, 4) }]);
-      later(() => {
-        setArrows([]);
-        if (run.attempt(u) === 'solved') { show(); report(); setStatus('solved'); return; }
-        show();
-        later(() => { opponent('showing'); step(); }, 450);
-      }, 800);
-    };
-    step();
+    setCursor(null);
+    setMiss(null);
+    setHint(NO_HINT);
+    setView({ fen: p.puzzle.fen, last: null });
+    setStatus('waiting');
+    begin();
   };
 
-  const whyNotWrong = async () => {
-    const w = wrong!;
-    setRefuted('looking');
-    const after = new Chess(w.fen);
-    tryMove(after, w.uci);
-    setView({ fen: after.fen(), last: [w.uci.slice(0, 2), w.uci.slice(2, 4)] });
-    const solution = p.puzzle.moves.slice(run.index);
-    try {
-      const found = after.isGameOver()
-        ? { cp: 0, mate: null, best: '', lines: [] }
-        : await getEngine().analyse(after.fen(), { depth: 12, signal: engineAbort.current.signal });
-      setRefuted(whyNot(w.fen, w.uci, solution, found));
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
-      setRefuted({ text: `The engine could not check it. The move here was ${sanOf(w.fen, solution[0]!)}.` });
-    }
-  };
-  const backToPuzzle = () => {
-    engineAbort.current.abort();
-    engineAbort.current = new AbortController();
-    setRefuted(null);
-    setWrong(null);
-    setStatus('your');
-    show();
-  };
-
-  // The line as it was really played, for the explanation and for stepping through.
   const solved = status === 'solved';
-  const played = solved ? run.chess.history({ verbose: true }).map(uciOf) : [];
-  const explained = solved && !p.strict ? whyLine(p.puzzle.fen, played) : null;
-  const line = solved ? replay(p.puzzle.fen, played) : null;
-  const shown = at ?? played.length;
-  const step = (n: number) => {
-    const to = Math.max(0, Math.min(played.length, n));
-    const u = played[to - 1];
-    setAt(to);
-    setView({ fen: line!.fens[to]!, last: u ? [u.slice(0, 2), u.slice(2, 4)] : null });
-  };
-  const sentences = explained ? [...explained.moves, ...(explained.result ? [explained.result] : [])] : [];
-  // Folded: the first moves and always the outcome.
-  const folded = sentences.length > SHOWN && !more
-    ? [...sentences.slice(0, SHOWN - 1), sentences.at(-1)!] : sentences;
+  const explaining = (solved || status === 'showing') && !p.strict;
+  // The line as really played once solved (another mate may have ended it), else the puzzle's.
+  const walk = useMemo(
+    () => (explaining ? buildWalk(p.puzzle, solved ? run.current.chess.history({ verbose: true }).map(uciOf) : p.puzzle.moves) : null),
+    [explaining, solved],
+  );
+  const last = walk ? walk.line.length : 1;
 
-  const side = run.color === 'white' ? 'White' : 'Black';
-  const theme = [p.focusTheme, ...p.puzzle.themes].find((t) => t && p.puzzle.themes.includes(t) && THEME_WHY[t]);
-  const clean = run.score === 1;
-  const solvedTitle = clean ? 'Solved' : run.usedHelp && !run.failed ? 'Solved with help' : 'Got there';
-  const panel =
-    refuted ? (
-      <Feedback tone="bad" title={`Why not ${wrong!.san}?`}>{refuted === 'looking' ? 'Looking for the reply.' : refuted.text}</Feedback>
-    ) : solved && explained ? (
-      <div class={`feedback why ${clean ? 'good' : 'info'}`}>
-        <strong>{theme && p.revealTheme !== false ? `${themeLabel(theme)}. ${THEME_WHY[theme]}` : solvedTitle}</strong>
-        {folded.map((t) => <p key={t}>{t}</p>)}
-        {sentences.length > SHOWN && <button type="button" class="more" onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</button>}
+  function goTo(ply: number) {
+    const w = walk ?? buildWalk(p.puzzle, p.puzzle.moves);
+    const to = Math.max(1, Math.min(w.line.length, ply));
+    const u = w.line[to - 1]!;
+    setCursor(to);
+    setView({ fen: w.fens[to]!, last: [u.slice(0, 2), u.slice(2, 4)] });
+  }
+
+  // Keep the sentence for the move on the board in sight.
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = list.current?.closest('.ps-bubble');
+    const item = list.current?.querySelector('.on');
+    if (box) box.scrollTop = item && cursor !== null && cursor > 1
+      ? box.scrollTop + item.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 : 0;
+  }, [cursor, status]);
+
+  // Studying a miss: open the walk on the clue.
+  useEffect(() => { if (p.study) goTo(1); }, []);
+
+  // The clue for guided practice, worked out once.
+  const told = useMemo(() => {
+    if (!p.clueNamed) return null;
+    const rest = p.puzzle.moves.slice(1);
+    return findClue(opening, rest, { fen: p.puzzle.fen, move: p.puzzle.moves[0]! }, p.puzzle.themes)?.text ?? null;
+  }, []);
+
+  const theme = p.focusTheme && p.puzzle.themes.includes(p.focusTheme) ? p.focusTheme : mainTheme(p.puzzle.themes);
+  const side: Color = color;
+  const sideName = side === 'white' ? 'White' : 'Black';
+  const missed = stained.current || run.current.failed;
+  const step = walk?.steps.find((s) => s.ply === cursor);
+  const playedSan = run.current.last?.san;
+
+  const explanation = walk && (
+    <div class="walk" ref={list}>
+      {walk.steps.filter((s) => s.text).map((s) => (
+        <button type="button" key={s.ply} class={s.ply === cursor ? 'on' : ''} onClick={() => goTo(s.ply)}>
+          {s.kind === 'clue' && <b>The clue</b>}{s.text}
+        </button>
+      ))}
+      {walk.result && <p class="note">{walk.result}</p>}
+      {theme && p.revealTheme !== false && <p class="note"><b>What to remember</b>{THEMES[theme]!.remember}</p>}
+      <p class="note quiet">
+        Puzzle {p.puzzle.rating}{solved && solvedMs !== null && !p.study ? `, solved in ${Math.max(1, Math.round(solvedMs / 1000))} s` : ''}
+      </p>
+      {p.revealTheme !== false && (
+        <div class="chips">
+          {p.puzzle.themes.map((t) => <span key={t} class="chip">{themeLabel(t)}</span>)}
+        </div>
+      )}
+      <div>
+        {missed && theme && p.onSimilar && <Button onClick={() => p.onSimilar!(theme)}>One more like this</Button>}
+        {solved && p.doneActions}
       </div>
+    </div>
+  );
+
+  const say =
+    status === 'showing' ? (
+      <><Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />{explanation}</>
     ) : solved ? (
-      <Feedback tone={clean ? 'good' : 'info'} title={solvedTitle}>Well calculated.</Feedback>
-    ) : status === 'wrong' ? (
-      <Feedback tone="bad" title="Not that one">{why}</Feedback>
+      <>
+        <Verdict tone="good" color={side} san={playedSan}
+          title={!missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
+        {explanation}
+      </>
+    ) : hint.step ? (
+      <>
+        <Verdict tone="info" color={side} title={['', 'Look for this', 'The piece', 'The move'][hint.step]!} />
+        <p>{hint.text}</p>
+        {!p.gradeAtEnd && <p class="quiet">A hint counts as a miss for your rating. It is still the better way to learn.</p>}
+      </>
+    ) : status === 'wrong' && miss ? (
+      <>
+        <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
+        <p>{miss.text}</p>
+      </>
     ) : status === 'good' ? (
-      <Feedback tone="good" title="Good move">Keep going. Find the follow up.</Feedback>
-    ) : status === 'showing' ? (
-      <Feedback title="Solution">Watch how each move forces the next.</Feedback>
+      <><Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move" /><p>Keep going. Find the follow up.</p></>
     ) : (
-      <Feedback title={`${side} to move`}>{status === 'waiting' ? 'Watch the last move.' : 'Find the best move.'}</Feedback>
+      <>
+        <p><strong>{sideName} to move.</strong> {status === 'waiting' ? 'Watch their last move.' : 'Find the best move.'}</p>
+        {told && <p>The clue: {told}</p>}
+      </>
     );
+
+  const canAsk = status === 'your' || status === 'good' || (status === 'wrong' && !!miss?.judged);
+  const hintAct = <Act icon="hint" label={['Hint', 'Which piece', 'The move', 'Hint'][hint.step]!} onClick={askHint} disabled={!canAsk || hint.step === 3} />;
+  const solutionAct = <Act icon="eye" label="Solution" onClick={solution} disabled={!canAsk} />;
+  const nextLabel = p.nextLabel ?? 'Next';
 
   const actions = p.strict ? (
     p.onSkip && !solved && status !== 'wrong' ? <Button onClick={p.onSkip}>Skip this one</Button> : null
-  ) : refuted ? (
-    <Button variant="primary" onClick={backToPuzzle}>Back to puzzle</Button>
-  ) : status === 'solved' ? (
+  ) : status === 'showing' ? (
     <>
-      <Button icon="back" label="Previous move" disabled={shown === 0} onClick={() => step(shown - 1)} />
-      <Button icon="next" label="Next move" disabled={shown === played.length} onClick={() => step(shown + 1)} />
-      <Button icon="search" label="Analyse" onClick={() => go(analyseLink(p.puzzle.fen, played))} />
-      {p.doneActions}
-      <Button variant="primary" onClick={p.onNext}>{p.nextLabel ?? 'Next puzzle'}</Button>
+      <Act icon="back" label="Previous" disabled={cursor === 1} onClick={() => goTo((cursor ?? 2) - 1)} />
+      {cursor === last
+        ? <Button variant="primary" icon="refresh" onClick={playIt}>Now you play it</Button>
+        : <Button variant="primary" icon="next" onClick={() => goTo((cursor ?? 0) + 1)}>Next move</Button>}
+      <Act icon="arrow" label={p.nextLabel ?? 'Next puzzle'} onClick={p.onNext} />
     </>
-  ) : status === 'wrong' && wrong ? (
+  ) : solved ? (
     <>
-      <Button onClick={() => void whyNotWrong()}>{`Why not ${wrong.san}?`}</Button>
-      <Button icon="hint" label="Hint" onClick={hint} />
-      <Button icon="eye" label="Solution" onClick={() => { setWrong(null); solution(); }} />
+      <Act icon="search" label="Analysis" onClick={() => go(analyseLink(p.puzzle.fen, walk!.line))} />
+      <Act icon="back" label="Previous" disabled={cursor === 1} onClick={() => goTo((cursor ?? last) - 1)} />
+      <Button variant="primary" onClick={p.onNext}>{nextLabel}</Button>
+      <Act icon="next" label="Step" disabled={cursor === last} onClick={() => goTo((cursor ?? 0) + 1)} />
+      <Act icon="refresh" label="Retry" onClick={playIt} />
+    </>
+  ) : status === 'wrong' ? (
+    <>
+      {hintAct}
+      <Button variant="primary" icon="refresh" onClick={() => { takeBack(); setStatus(run.current.index > 1 ? 'good' : 'your'); setMiss(null); }}
+        disabled={!miss?.judged}>Retry</Button>
+      {solutionAct}
     </>
   ) : (
-    <>
-      <Button icon="hint" onClick={hint} disabled={status === 'waiting' || status === 'showing'}>Hint</Button>
-      <Button icon="eye" onClick={solution} disabled={status === 'waiting' || status === 'showing'}>Solution</Button>
-    </>
+    <>{hintAct}<span class="gap" />{solutionAct}</>
   );
 
+  const marks: Arrow[] = explaining ? step?.marks ?? [] : arrows.length ? arrows : hint.marks;
+  const open = status === 'your' || status === 'good' || (status === 'wrong' && !p.strict && !!miss?.judged && view.fen === run.current.chess.fen());
+
   return (
-    <BoardScreen
-      title={p.title} sub={p.sub} right={p.right} onBack={p.onBack}
-      board={<Board fen={view.fen} lastMove={view.last} orientation={run.color}
-        arrows={refuted && refuted !== 'looking' && refuted.arrow ? [{ ...refuted.arrow, color: 'red' }] : arrows}
-        movable={refuted ? false : status === 'your' || status === 'good' || (status === 'wrong' && !p.strict && view.fen === run.chess.fen()) ? run.color : false}
-        onMove={onMove} />}
-      panel={panel} actions={actions}
+    <PuzzleShell
+      title={p.title} sub={p.sub} right={p.right} onBack={p.onBack} gear={!p.strict}
+      say={say}
+      board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove} />}
+      card={<ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
+      actions={actions}
+      onTap={status === 'wrong' && !p.strict && view.fen !== run.current.chess.fen() ? takeBack : undefined}
     />
   );
 }

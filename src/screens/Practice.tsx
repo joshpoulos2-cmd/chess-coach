@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
 import { dayFraction, nextSquare, streakTarget } from '../core/practice';
 import { fetchPuzzle } from '../core/puzzleData';
-import { recordPuzzle, seenPuzzles } from '../core/record';
+import { recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
 import { play } from '../core/sound';
 import { dayKey } from '../core/stats';
 import type { Color, Puzzle } from '../core/types';
@@ -67,7 +67,6 @@ export function Daily() {
   const [date] = useState(() => dayKey());
   const daily = p.daily?.date === date ? p.daily : null;
   const [error, setError] = useState('');
-  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (daily) return;
@@ -85,14 +84,14 @@ export function Daily() {
   }
   return (
     <PuzzleSolver
-      key={`${daily.puzzle.id}-${round}`} puzzle={daily.puzzle} title="Daily puzzle" sub={daily.done ? 'Done for today' : undefined}
+      key={daily.puzzle.id} puzzle={daily.puzzle} title="Daily puzzle" sub={daily.done ? 'Done for today' : undefined}
       onBack={() => back('/puzzles')} nextLabel="Done" onNext={() => back('/puzzles')}
-      doneActions={<Button icon="refresh" label="Solve it again" onClick={() => setRound(round + 1)} />}
       onResult={(r) => {
         if (store.data.profile.daily?.done) return;
         void recordPuzzle(store, daily.puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'daily' });
         void store.commit((tx) => { if (tx.profile.daily) tx.profile.daily = { ...tx.profile.daily, done: true }; });
       }}
+      onSolved={(clean) => void recordSolved(store, daily.puzzle.id, clean)}
     />
   );
 }

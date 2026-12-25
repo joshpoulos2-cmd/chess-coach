@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { rememberAccount } from '../core/autoImport';
+import { noteDeviation } from '../core/record';
 import { fetchChessCom, fetchLichess, pgnToGame, splitPgn } from '../core/importGames';
 import type { Color, Game } from '../core/types';
 import { Button, List, Loading, Page, Row, Segmented } from '../ui/common';
@@ -9,7 +10,7 @@ type Source = 'chesscom' | 'lichess' | 'pgn';
 const saved = (k: string) => localStorage.getItem(`user-${k}`) ?? '';
 
 function open(game: Game) {
-  if (!store.data.games[game.id]) void store.commit((tx) => tx.game(game));
+  if (!store.data.games[game.id]) void store.commit((tx) => { tx.game(game); noteDeviation(tx, game); });
   go(`/analysis/${game.id}`);
 }
 

@@ -1,0 +1,61 @@
+/* The solving screen. Header 44, card 60 and buttons 68 are fixed; the bubble takes what is left. */
+.ps { --puzzle: #f08a3c; --puzzle-edge: #bf6320; --bar: #f7cf46; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); animation: fade 0.18s; }
+.ps-head { height: 44px; flex: none; display: flex; align-items: center; padding: 0 4px; }
+.ps-head .btn-ghost { min-height: 44px; }
+.ps-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left; }
+.ps-title h1 { font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-title p { font-size: 12px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+.ps-title > div { min-width: 0; }
+.ps-level { flex: none; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 7px; display: grid; place-items: center; background: var(--puzzle); box-shadow: 0 3px 0 var(--puzzle-edge); color: #fff; font-weight: 800; font-size: 13px; }
+.ps-right { min-width: 48px; display: flex; justify-content: flex-end; align-items: center; font-weight: 700; font-size: 15px; }
+
+.ps-say { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 4px 8px 8px; }
+.ps-coach { flex: none; align-self: flex-end; width: 40px; height: 40px; border-radius: 50%; background: var(--puzzle); box-shadow: 0 3px 0 var(--puzzle-edge); display: grid; place-items: center; }
+.ps-coach img { width: 32px; height: 32px; }
+.ps-bubble { flex: 1; min-width: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; border-radius: 10px; background: #fff; color: #23221f; box-shadow: 0 3px 0 #b9bab2; font-size: 14px; line-height: 1.35; }
+.ps-bubble p + p { margin-top: 4px; }
+.ps-bubble .quiet { color: #62655a; font-size: 13px; }
+.ps-bubble .btn { margin-top: 8px; margin-right: 8px; min-height: 44px; background: #e9eae1; color: #23221f; box-shadow: 0 3px 0 #b9bab2; }
+
+.ps-board { flex: none; width: min(100%, calc(100dvh - 292px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); margin: 0 auto; }
+
+.ps-card { flex: none; height: 60px; padding: 4px 8px 0; }
+.score { height: 56px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 12px; border-radius: 10px; background: var(--raised); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); }
+.score-row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.score b { font-size: 24px; line-height: 1.1; font-weight: 800; }
+.score em { font-style: normal; font-weight: 800; }
+.score em.up { color: var(--accent); }
+.score em.down { color: var(--bad); }
+.score .run, .score .time { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.score .run { color: var(--puzzle); }
+.score .time { margin-left: auto; color: var(--muted); font-size: 14px; }
+.score .bar { flex: 1; height: 10px; border-radius: 9px; background: var(--raised-2); overflow: hidden; }
+.score .bar i { display: block; height: 100%; background: var(--bar); border-radius: 9px; transition: width 0.25s; }
+.score .lvl { flex: none; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 5px; display: grid; place-items: center; background: var(--puzzle); color: #fff; font-size: 11px; font-weight: 800; }
+
+.ps-bar { flex: none; min-height: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 0 8px env(safe-area-inset-bottom); }
+.ps-bar > .btn { flex: 1; min-width: 0; height: 48px; white-space: nowrap; padding: 0 8px; }
+.act { flex: none; width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.15; text-align: center; }
+.act:active:not(:disabled) { color: var(--text); transform: translateY(2px); }
+.act:disabled { opacity: 0.4; }
+.ps-bar > .act:first-child:nth-last-child(2), .ps-bar > .act:first-child:nth-last-child(2) ~ .act { flex: 1; }
+.ps-bar > .gap { flex: 1; }
+
+.verdict { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.verdict i { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--puzzle); color: #fff; }
+.verdict i svg { stroke-width: 3; }
+.verdict.good i { background: #4f8a2a; }
+.verdict.bad i { background: #c04a3b; }
+.verdict strong { font-size: 16px; line-height: 1.25; }
+.fig { display: inline-flex; align-items: center; font-size: 19px; font-weight: 800; white-space: nowrap; }
+.fig img { width: 24px; height: 24px; }
+
+.walk { display: flex; flex-direction: column; gap: 2px; }
+.walk > button { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; }
+.walk > button.on { background: #ffe9a3; }
+.walk > * > b { display: block; font-size: 13px; }
+.walk .note { padding: 4px 6px; }
+.ps-bubble .chips { gap: 5px; margin-top: 6px; }
+.ps-bubble .chip { background: #e9eae1; color: #50544a; }
+
+@media (prefers-reduced-motion: reduce) { .ps, .score .bar i { animation: none; transition: none; } }

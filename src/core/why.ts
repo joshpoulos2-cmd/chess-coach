@@ -23,7 +23,7 @@ const men = (c: Chess, color: Color): Man[] =>
   c.board().flat().flatMap((p) => (p && p.color === color ? [{ square: p.square, type: p.type }] : []));
 
 /** The same position with `color` to move, for asking what it could do. */
-function toMove(c: Chess, color: Color): Chess {
+export function toMove(c: Chess, color: Color): Chess {
   const f = c.fen().split(' ');
   f[1] = color;
   f[3] = '-';
@@ -69,25 +69,49 @@ function mateDetail(c: Chess): string {
   return `${text[0]!.toUpperCase()}${text.slice(1)}.`;
 }
 
-/** Facts about one move, as clauses that follow its name. */
-function facts(before: Chess, m: Move): string[] {
+/** Something drawn on the board. Without `to` it rings a square. */
+export interface Mark { from: string; to?: string; color?: 'green' | 'red' | 'blue' | 'yellow' }
+
+export type FactKind = 'takes' | 'promotes' | 'near' | 'double' | 'uncover' | 'fork' | 'check' | 'attack' | 'pin' | 'skewer' | 'through' | 'open' | 'defender' | 'threat';
+export interface Fact {
+  kind: FactKind;
+  /** A clause that follows the move's name. */
+  text: string;
+  marks: Mark[];
+  /** The enemy squares it is about (for a pin or skewer, front then back). */
+  at: Square[];
+  /** The slider behind an uncovered check or an opened line. */
+  by?: Square;
+}
+
+/** Facts about one move. */
+export function facts(before: Chess, m: Move): Fact[] {
   const me = m.color;
   const enemy = OTHER[me];
   const after = new Chess(m.after);
   const piece = m.promotion ?? m.piece;
-  const out: string[] = [];
+  const out: Fact[] = [];
+  const add = (kind: FactKind, text: string, marks: Mark[] = [], squares: Square[] = [], by?: Square) =>
+    out.push({ kind, text, marks, at: squares, by });
+  const arrow = (from: Square, to: Square, color: Mark['color'] = 'green'): Mark => ({ from, to, color });
   const at = (sq: Square): Man => ({ square: sq, type: after.get(sq)!.type });
   const loose = (sq: Square) => !after.attackers(sq, enemy).length;
   const enemyKing = men(after, enemy).find((x) => x.type === 'k')!;
 
-  if (m.captured) out.push(m.flags.includes('e') ? 'takes a pawn in passing' : `takes the ${NAME[m.captured]} on ${m.to}`);
-  if (m.promotion) out.push(`makes a new ${NAME[m.promotion]}`);
-  else if (m.piece === 'p' && m.to[1] === (me === 'w' ? '7' : '2')) out.push('leaves the pawn one step from promotion');
+  if (m.captured) add('takes', m.flags.includes('e') ? 'takes a pawn in passing' : `takes the ${NAME[m.captured]} on ${m.to}`,
+    [{ from: m.to, color: 'green' }], [m.to]);
+  if (m.promotion) add('promotes', `makes a new ${NAME[m.promotion]}`, [{ from: m.to, color: 'green' }]);
+  else if (m.piece === 'p' && m.to[1] === (me === 'w' ? '7' : '2')) {
+    const queen = (m.to[0]! + (me === 'w' ? '8' : '1')) as Square;
+    add('near', 'leaves the pawn one step from promotion', [arrow(m.to, queen, 'yellow')]);
+  }
 
   const checkers = after.inCheck() ? after.attackers(enemyKing.square, me) : [];
   const direct = checkers.includes(m.to);
-  if (checkers.length > 1) out.push('checks with two pieces at once');
-  else if (checkers.length && !direct && !m.flags.match(/[kq]/)) out.push(`uncovers check from ${the(at(checkers[0]!))}`);
+  const checkMarks = checkers.map((sq) => arrow(sq, enemyKing.square, 'red'));
+  if (checkers.length > 1) add('double', 'checks with two pieces at once', checkMarks, [enemyKing.square], checkers.find((sq) => sq !== m.to));
+  else if (checkers.length && !direct && !m.flags.match(/[kq]/))
+    add('uncover', `uncovers check from ${the(at(checkers[0]!))}`, checkMarks, [enemyKing.square], checkers[0]);
 
   // What the moved piece now attacks, counting only captures it could really make.
   const reach = toMove(after, me).moves({ square: m.to, verbose: true }).filter((x) => x.captured).map((x) => x.to);
@@ -97,30 +121,38 @@ function facts(before: Chess, m: Move): string[] {
   targets.sort((x, y) => VALUE[y.type] - VALUE[x.type]);
 
   // A slider's line through one enemy piece to another.
-  let line = '';
+  let line: Fact | null = null;
   const inLine = new Set<Square>();
   for (const d of slides(piece)) {
     const front = firstOn(after, m.to, d);
     if (!front || front.color !== enemy) continue;
     const back = firstOn(after, front.square, d);
     if (!back || back.color !== enemy) continue;
+    let kind: FactKind;
+    let text: string;
     if (front.type === 'k' && back.type !== 'p') {
-      line = `checks ${the(front)} with ${the(back)} behind it`;
+      kind = 'through';
+      text = `checks ${the(front)} with ${the(back)} behind it`;
     } else if (back.type === 'k' || (VALUE[back.type] > VALUE[front.type] && (VALUE[back.type] > VALUE[piece] || loose(back.square)))) {
-      line = `pins ${the(front)} to ${the(back)}`;
+      kind = 'pin';
+      text = `pins ${the(front)} to ${the(back)}`;
     } else if (front.type !== 'p' && back.type !== 'p' && VALUE[front.type] > VALUE[back.type] && VALUE[front.type] > VALUE[piece]) {
-      line = `skewers ${the(front)}, with ${the(back)} behind it`;
+      kind = 'skewer';
+      text = `skewers ${the(front)}, with ${the(back)} behind it`;
     } else continue;
+    line = { kind, text, at: [front.square, back.square], marks: [arrow(m.to, back.square), { from: front.square, color: 'red' }] };
     inLine.add(front.square).add(back.square);
     break;
   }
 
-  if (targets.length >= 2) out.push(`forks ${list(targets.map(the))}`);
+  if (targets.length >= 2)
+    add('fork', `forks ${list(targets.map(the))}`, targets.map((t) => arrow(m.to, t.square)), targets.map((t) => t.square));
   else {
-    if (direct && !line.startsWith('checks') && checkers.length === 1) out.push('gives check');
+    if (direct && line?.kind !== 'through' && checkers.length === 1) add('check', 'gives check', checkMarks, [enemyKing.square]);
     const one = targets[0];
     if (one && one.type !== 'k' && !inLine.has(one.square))
-      out.push(`attacks ${loose(one.square) ? `the undefended ${NAME[one.type]} on ${one.square}` : the(one)}`);
+      add('attack', `attacks ${loose(one.square) ? `the undefended ${NAME[one.type]} on ${one.square}` : the(one)}`,
+        [arrow(m.to, one.square)], [one.square]);
   }
   if (line) out.push(line);
 
@@ -133,7 +165,7 @@ function facts(before: Chess, m: Move): string[] {
       if (!(VALUE[hit.type] >= VALUE[own.type] || loose(hit.square))) continue;
       const was = firstOn(before, own.square, d);
       if (was?.square !== m.from) continue;
-      out.push(`opens the line of ${the(own)} to ${the(hit)}`);
+      add('open', `opens the line of ${the(own)} to ${the(hit)}`, [arrow(own.square, hit.square)], [hit.square], own.square);
     }
   }
 
@@ -142,26 +174,43 @@ function facts(before: Chess, m: Move): string[] {
     for (const t of men(after, enemy)) {
       if (t.type === 'k' || t.type === 'p' || t.square === m.to || targets.some((x) => x.square === t.square)) continue;
       if (before.attackers(t.square, enemy).includes(m.to) && after.attackers(t.square, me).length) {
-        out.push(`removes a defender of ${the(t)}`);
+        add('defender', `removes a defender of ${the(t)}`, [{ from: t.square, color: 'red' }], [t.square]);
         break;
       }
     }
   }
 
   if (!after.inCheck()) {
-    const mate = toMove(after, me).moves().find((x) => x.endsWith('#'));
-    if (mate) out.push(`threatens ${mate.replace('#', '')} mate`);
+    const mate = toMove(after, me).moves({ verbose: true }).find((x) => x.san.endsWith('#'));
+    if (mate) add('threat', `threatens ${mate.san.replace('#', '')} mate`, [arrow(mate.from, mate.to, 'yellow')], [mate.to]);
   }
   return out;
 }
 
-function moveSentence(before: Chess, m: Move): string {
+/** Checker, covered squares and own pieces in the way. */
+function mateMarks(c: Chess): Mark[] {
+  const loser = c.turn();
+  const king = men(c, loser).find((m) => m.type === 'k')!;
+  const marks: Mark[] = c.attackers(king.square, OTHER[loser]).map((sq) => ({ from: sq, to: king.square, color: 'red' }));
+  const without = new Chess(c.fen(), { skipValidation: true });
+  without.remove(king.square);
+  for (const d of AROUND) {
+    const sq = offset(d, king.square, 1);
+    if (!sq) continue;
+    if (c.get(sq)?.color === loser) marks.push({ from: sq, color: 'yellow' });
+    else if (without.attackers(sq, OTHER[loser]).length) marks.push({ from: sq, color: 'red' });
+  }
+  return marks;
+}
+
+function moveSentence(before: Chess, m: Move): { text: string; marks: Mark[] } {
   const after = new Chess(m.after);
-  if (after.isCheckmate()) return `${m.san} is mate. ${mateDetail(after)}`;
+  if (after.isCheckmate()) return { text: `${m.san} is mate. ${mateDetail(after)}`, marks: mateMarks(after) };
   const found = facts(before, m);
   const free = m.captured && m.captured !== 'p' && !after.moves({ verbose: true }).some((r) => r.to === m.to);
-  const what = `${found.length ? `${m.san} ${list(found)}.` : `${m.san} is a quiet move.`}${free ? ' Nothing can take back.' : ''}`;
-  return after.moves().length === 1 ? `${what} ${COLOR_NAME[after.turn()]} has only one legal reply.` : what;
+  const what = `${found.length ? `${m.san} ${list(found.map((f) => f.text))}.` : `${m.san} is a quiet move.`}${free ? ' Nothing can take back.' : ''}`;
+  const text = after.moves().length === 1 ? `${what} ${COLOR_NAME[after.turn()]} has only one legal reply.` : what;
+  return { text, marks: found.flatMap((f) => f.marks) };
 }
 
 /** What has changed hands over the line, after cancelling like for like. */
@@ -251,13 +300,15 @@ function playAll(fen: string, ucis: string[]): { before: Chess; move: Move }[] {
  * A solved line, as played from the puzzle's position (the first move is the opponent's).
  * One sentence per move of yours, then what you come out with.
  */
-export function whyLine(fen: string, ucis: string[]): { moves: string[]; result: string | null } {
+export function whyLine(fen: string, ucis: string[]): { moves: string[]; marks: Mark[][]; result: string | null } {
   const all = playAll(fen, ucis);
   const mine = all.filter((_, i) => i % 2 === 1);
-  if (!mine.length) return { moves: [], result: null };
+  if (!mine.length) return { moves: [], marks: [], result: null };
   const mated = new Chess(all.at(-1)!.move.after).isCheckmate();
+  const said = mine.map((x) => moveSentence(x.before, x.move));
   return {
-    moves: mine.map((x) => moveSentence(x.before, x.move)),
+    moves: said.map((x) => x.text),
+    marks: said.map((x) => x.marks),
     result: mated ? null : result(all.map((x) => x.move), mine[0]!.move.color),
   };
 }
@@ -268,7 +319,7 @@ export interface Refutation { text: string; arrow?: { from: string; to: string }
  * Why a wrong move falls short. `solution` is the rest of the right line from `fen`;
  * `found` is the engine's look at the position after the wrong move.
  */
-export function whyNot(fen: string, wrong: string, solution: string[], found: Analysis): Refutation {
+export function whyNot(fen: string, wrong: string, solution: string[], found: Analysis, hideAnswer = false): Refutation {
   const chess = new Chess(fen);
   const me = chess.turn();
   const them = COLOR_NAME[OTHER[me]];
@@ -281,13 +332,15 @@ export function whyNot(fen: string, wrong: string, solution: string[], found: An
   const net = first ? tally(right.map((x) => x.move), me) : { got: [], lost: [] };
   const gain = worth(net.got) > worth(net.lost) ? `, which wins ${things(net.got)}${net.lost.length ? ` for ${things(net.lost)}` : ''}` : '';
   const missed = first ? `${first.san}${mates ? ', which leads to mate' : gain}` : 'the best move';
+  // While the puzzle is still open the answer is never named.
+  const misses = hideAnswer ? 'There is something stronger here.' : `It misses ${missed}.`;
 
-  if (chess.isStalemate()) return { text: `${played.san} is stalemate, so only a draw. It misses ${missed}.` };
-  if (chess.isDraw()) return { text: `${played.san} only draws. It misses ${missed}.` };
+  if (chess.isStalemate()) return { text: `${played.san} is stalemate, so only a draw. ${misses}` };
+  if (chess.isDraw()) return { text: `${played.san} only draws. ${misses}` };
 
   const pv = found.lines[0]?.pv ?? [found.best];
   const reply = pv[0] ? tryMove(new Chess(chess.fen()), pv[0]) : null;
-  if (!reply) return { text: `It misses ${missed}.` };
+  if (!reply) return { text: misses };
   const arrow = { from: reply.from, to: reply.to };
   const sign = me === 'w' ? 1 : -1;
 
@@ -300,6 +353,6 @@ export function whyNot(fen: string, wrong: string, solution: string[], found: An
     const takes = reply.captured ? ` and takes the ${NAME[reply.captured]} on ${reply.to}` : ' and wins material';
     return { arrow, text: `${them} answers ${reply.san}${takes}. You come out behind.` };
   }
-  if (found.cp * sign <= -150) return { arrow, text: `${them} answers ${reply.san} and stands better. It misses ${missed}.` };
-  return { arrow, text: `It does not lose, but it misses ${missed}.` };
+  if (found.cp * sign <= -150) return { arrow, text: `${them} answers ${reply.san} and stands better. ${misses}` };
+  return { arrow, text: hideAnswer ? `It does not lose, but ${misses.toLowerCase()}` : `It does not lose, but it misses ${missed}.` };
 }

@@ -35,3 +35,39 @@ window.playOn = async (n = 200, depth = 9) => {
   }
   return `played ${k}`;
 };
+// Plays through the unit on screen with real input. `wrong` lists bite numbers to answer badly first.
+window.unit = async (wrong = []) => {
+  const seen = []; const tops = new Set(); let guard = 0;
+  while (guard++ < 80) {
+    if (!document.querySelector('.bite')) return { seen, tops: [...tops], end: txt(300) };
+    const b = await until(() => window.__bite && window.__bite.state === 'ask' && window.__bite.ready && window.__bite, 6000);
+    if (!b) return { stuck: window.__bite?.bite, state: window.__bite?.state, seen };
+    await W(250);
+    const { bite, step, index } = window.__bite; const bad = wrong.includes(index);
+    tops.add(Math.round(document.querySelector('.bs-board').getBoundingClientRect().top) + 'x' + Math.round(document.querySelector('.bs-board').getBoundingClientRect().height));
+    const other = async () => { const { Chess } = await import('/node_modules/.vite/deps/chess__js.js'); return Chess; };
+    const tapSq = (s) => document.querySelector(`.taps [data-square="${s}"]`).click();
+    if (bite.k === 'watch' || bite.k === 'move') await mv(bad && bite.k === 'move' ? wrongMove(bite.accept) : bite.uci);
+    else if (bite.k === 'two') await mv((step ? bite.second : bite.first).uci);
+    else if (bite.k === 'choice') document.querySelectorAll('.choices button')[bad ? (bite.answer + 1) % bite.options.length : bite.answer].click();
+    else if (bite.k === 'tap') tapSq(bad ? (bite.squares.includes('a1') ? 'a2' : 'a1') : bite.squares[0]);
+    else if (bite.k === 'setup') tapSq(bite.pieces[step].to);
+    else if (bite.k === 'punish') await mv(bite.best[0]);
+    else await mv(bite.items[step].uci);
+    await W(bite.k === 'speed' || bite.k === 'two' ? 900 : 250);
+    const next = has('Continue');
+    if (next) {
+      seen.push(`${index} ${bite.k}${bite.id.endsWith('~') ? ' again' : ''} ${document.querySelector('.bite-say')?.className.includes('right') ? 'ok' : 'no'}`);
+      tops.add(Math.round(document.querySelector('.bs-board').getBoundingClientRect().top) + 'x' + Math.round(document.querySelector('.bs-board').getBoundingClientRect().height));
+      const panel = document.querySelector('.bs-panel'); if (panel.scrollHeight > panel.clientHeight + 2) seen.push(`overflow ${bite.k} ${panel.scrollHeight - panel.clientHeight}`);
+      next.click(); await W(200);
+    }
+  }
+  return { seen, guard: 'hit' };
+};
+// Any legal-looking move on screen that is not one of the accepted ones.
+window.wrongMove = (accept) => {
+  const fen = window.__bite.bite.fen; const me = fen.split(' ')[1];
+  const home = me === 'w' ? ['a2a3', 'h2h3', 'a2a4', 'h2h4', 'b2b3'] : ['a7a6', 'h7h6', 'a7a5', 'h7h5', 'b7b6'];
+  return home.find((u) => !accept.includes(u));
+};

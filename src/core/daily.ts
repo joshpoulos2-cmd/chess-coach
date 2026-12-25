@@ -1,7 +1,7 @@
 import lessons from '#lessons';
 import { levelFor } from './elo';
 import { applyFocus, focus } from './focus';
-import { openingTask } from './repertoire';
+import { nextUnit } from './path';
 import { CONTENT, nextAt, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
 import { dueCards } from './srs';
 import { dayKey, themeLabel, weakestThisWeek } from './stats';
@@ -22,17 +22,15 @@ interface Ctx { data: AppData; content: Content; map: Roadmap; now: number }
 const serves = (map: Roadmap, kind: GoalKind, words: string) =>
   map.current.goals.some((g) => g.kind === kind && !g.done) ? ` For your Stage ${map.current.n} ${words} goal.` : '';
 
-function openingStep({ data, content, map, now }: Ctx): NewStep | null {
-  const task = openingTask(data.profile, content.openings, map.current.n, levelFor(data.profile.elo.puzzle), now);
-  if (!task) return null;
-  const line = task.opening.lines[task.index]!.name;
-  const learning = task.mode === 'learn';
-  const why = serves(map, 'openings', 'openings');
+function openingStep({ data, content, map }: Ctx): NewStep | null {
+  const next = nextUnit(data.profile, content.openings);
+  if (!next) return null;
+  const { opening, unit, learn } = next;
   return {
     kind: 'opening', target: 1,
-    title: learning ? task.opening.name : `Practise ${task.opening.name}`,
-    reason: `${learning ? `Learn the line "${line}".` : `Play "${line}" from memory.`}${why}`,
-    ref: `${task.opening.id}/${task.index}${learning ? '' : '/practise'}`,
+    title: learn ? `${opening.name}: ${unit.title}` : `Practise ${opening.name}`,
+    reason: `${learn ? `Learn to ${unit.goal}.` : `Recall "${unit.title}" from memory.`}${serves(map, 'openings', 'openings')}`,
+    ref: `${opening.id}/${unit.n}/unit`,
   };
 }
 
@@ -126,7 +124,10 @@ export function stepRoute(s: PlanStep): string {
     case 'lesson': return `/lesson/${s.ref}`;
     case 'endgame': return `/endgame/${s.ref}`;
     case 'model': return `/model/${s.ref}`;
-    case 'opening': { const [o, i, mode = 'learn'] = s.ref!.split('/'); return `/opening/${o}/${mode}/${i}`; }
+    case 'opening': {
+      const [o, i, mode = 'learn'] = s.ref!.split('/');
+      return mode === 'unit' ? `/unit/${o}/${i}` : `/opening/${o}/${mode}/${i}`;
+    }
     case 'game': return '/play';
   }
 }
