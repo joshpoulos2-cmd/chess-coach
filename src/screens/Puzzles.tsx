@@ -78,6 +78,7 @@ function LevelSheet({ n, profile: p, onClose }: { n: number; profile: Profile; o
         {stat?.n ? `Your Elo here is ${stat.elo}, with ${stat.ok} of ${stat.n} right first time.` : 'You have no rated tries at this pattern yet.'}
       </p>
       <div class="pzs-actions">
+        <button type="button" class="pz-btn plain" onClick={() => go(`/puzzles/theme/${theme}`)}>Learn it</button>
         <button type="button" class="pz-btn" onClick={() => go(`/puzzles/train/${theme}`)}>Practise</button>
       </div>
     </Sheet>
@@ -99,6 +100,9 @@ function MoreSheet({ profile: p, onClose }: { profile: Profile; onClose: () => v
       <input type="search" placeholder="Search patterns" aria-label="Search patterns" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
       {!q && (
         <List>
+          <Row title="History and failed puzzles" lead={<Icon name="clock" />} onClick={() => go('/puzzles/history')} />
+          <Row title="Custom sets" sub="Pick a pattern, then repeat the set for speed" lead={<Icon name="target" />} onClick={() => go('/puzzles/sets')} />
+          <Row title="Skill trainers" sub="Board vision, calculation and play-outs" lead={<Icon name="bolt" />} onClick={() => go('/practice')} />
           <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Icon name="target" />} onClick={() => go('/puzzles/coords')} />
         </List>
       )}
@@ -142,7 +146,7 @@ export function Puzzles() {
     <main class="pz">
       <header class="pz-head">
         <h1><PuzzleBadge />Puzzles</h1>
-        <button type="button" class="pz-stats" aria-label="Insights" onClick={() => go('/insights')}><StatsIcon /></button>
+        <button type="button" class="pz-stats" aria-label="Puzzle stats" onClick={() => go('/puzzles/stats')}><StatsIcon /></button>
       </header>
       <nav class="pz-quicks" aria-label="Puzzle modes">
         <Quick icon="bolt" label="Rush" note={`Best ${p.rushBest}`} path="/puzzles/rush" />

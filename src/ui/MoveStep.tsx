@@ -5,11 +5,13 @@ import { parseUci, sanOf, tryMove } from '../core/chess';
 import { play } from '../core/sound';
 import { Board } from './Board';
 import { BoardScreen, Button, Feedback } from './common';
+import { SpeakButton, Spoken } from './Speak';
+import { Terms } from './Terms';
 
-interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void }
+interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void; before?: string[] }
 
 /** Find the move. Hint after one miss, the answer after three. */
-export function MoveStep({ step, title, sub, onBack, onNext }: Props) {
+export function MoveStep({ step, title, sub, onBack, onNext, before }: Props) {
   const color = step.fen.split(' ')[1] === 'w' ? 'white' : 'black';
   const [misses, setMisses] = useState(0);
   const [solved, setSolved] = useState<{ fen: string; last: [string, string] } | null>(null);
@@ -28,17 +30,20 @@ export function MoveStep({ step, title, sub, onBack, onNext }: Props) {
     }
   };
 
+  const said = solved || misses >= 3 ? step.why : misses > 0 ? `Hint: ${step.hint}` : step.text;
+  const body = <Terms key={said} text={said} before={before} />;
   return (
-    <BoardScreen title={title} sub={sub} onBack={onBack}
+    <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />}
       board={<Board key={misses} fen={solved?.fen ?? step.fen} lastMove={solved?.last} orientation={color}
         movable={solved ? false : color} onMove={onMove}
         arrows={!solved && misses >= 3 ? [{ from: answer.from, to: answer.to }] : []} />}
-      panel={
-        solved ? <Feedback tone="good" title="Correct">{step.why}</Feedback> :
-        misses >= 3 ? <Feedback tone="bad" title={`Play ${sanOf(step.fen, step.best[0]!)}`}>{step.why}</Feedback> :
-        misses > 0 ? <Feedback tone="bad" title={misses === 1 ? 'Not that one' : 'Still not it'}>Hint: {step.hint}</Feedback> :
-        <Feedback title="Your move">{step.text}</Feedback>
-      }
+      panel={<>
+        {solved ? <Feedback tone="good" title="Correct">{body}</Feedback> :
+          misses >= 3 ? <Feedback tone="bad" title={`Play ${sanOf(step.fen, step.best[0]!)}`}>{body}</Feedback> :
+          misses > 0 ? <Feedback tone="bad" title={misses === 1 ? 'Not that one' : 'Still not it'}>{body}</Feedback> :
+          <Feedback title="Your move">{body}</Feedback>}
+        <Spoken text={said} />
+      </>}
       actions={solved ? <Button variant="primary" onClick={onNext}>Continue</Button> : null} />
   );
 }

@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { back, store, useStore } from '../app';
+import { fetchPuzzle, loadIndex } from '../core/puzzleData';
+import { newId, recordPuzzle, recordRetry, seenPuzzles } from '../core/record';
+import { targetRating } from '../core/select';
+import { addPass, clock, compare, newSet, SET_LIMIT } from '../core/sets';
+import { themeLabel } from '../core/stats';
+import { THEMES } from '../core/themes';
+import type { Puzzle, PuzzleSet } from '../core/types';
+import { Board } from '../ui/Board';
+import { Button, List, Page, Row, Segmented } from '../ui/common';
+import { MissList, MissView } from '../ui/Misses';
+import { PuzzleShell, ScoreCard } from '../ui/PuzzleShell';
+import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+type Level = -300 | 0 | 200;
+const nameOf = (theme: string) => (theme ? themeLabel(theme) : 'Mixed themes');
+
+async function gather(theme: string, level: Level, count: number): Promise<Puzzle[]> {
+  const { profile, log } = store.data;
+  const seen = seenPuzzles(log);
+  const found = new Map<string, Puzzle>();
+  for (let i = 0; i < count * 2 && found.size < count; i++) {
+    const p = await fetchPuzzle({ target: targetRating(profile.elo.puzzle) + level, themes: theme ? [theme] : undefined, seen });
+    seen.add(p.id);
+    found.set(p.id, p);
+  }
+  return [...found.values()].sort((a, b) => a.rating - b.rating);
+}
+
+const keep = (set: PuzzleSet) => store.commit((tx) => {
+  const sets = tx.profile.sets ?? [];
+  tx.profile.sets = sets.some((s) => s.id === set.id) ? sets.map((s) => (s.id === set.id ? set : s)) : [...sets, set].slice(-SET_LIMIT);
+});
+
+/** One go through a set. A first go teaches; a timed pass is strict and moves straight on. */
+function Run({ set, timed, onDone, onQuit }: { set: PuzzleSet; timed: boolean; onDone: (ok: number, ms: number, missed: Puzzle[]) => void; onQuit: () => void }) {
+  const [i, setI] = useState(0);
+  const tally = useRef({ ok: 0, ms: 0, missed: [] as Puzzle[] });
+  const puzzle = set.puzzles[i]!;
+  const last = i + 1 === set.puzzles.length;
+  const next = () => (last ? onDone(tally.current.ok, tally.current.ms, tally.current.missed) : setI(i + 1));
+  return (
+    <PuzzleSolver
+      key={puzzle.id} puzzle={puzzle} strict={timed} revealTheme={!timed} title={nameOf(set.theme)}
+      sub={`${i + 1} of ${set.puzzles.length}${timed ? ', timed' : ''}`} onBack={onQuit}
+      onResult={(r) => {
+        const ok = !r.wrong && !r.hint;
+        const t = tally.current;
+        t.ms += r.ms;
+        if (ok) t.ok++;
+        else t.missed.push(puzzle);
+        if (timed) void recordRetry(store, puzzle, ok, r.ms);
+        else void recordPuzzle(store, puzzle, { ok, ms: r.ms, mode: 'set' });
+      }}
+      onNext={next} nextLabel={last ? 'See results' : 'Next'}
+    />
+  );
+}
+
+interface Result { set: PuzzleSet; timed: boolean; ok: number; ms: number; missed: Puzzle[] }
+
+export function Sets() {
+  const { profile } = useStore().data;
+  const sets = profile.sets ?? [];
+  const [themes, setThemes] = useState<string[]>([]);
+  const [theme, setTheme] = useState('');
+  const [level, setLevel] = useState<Level>(0);
+  const [count, setCount] = useState(10);
+  const [run, setRun] = useState<{ set: PuzzleSet; timed: boolean } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [going, setGoing] = useState<Puzzle | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    loadIndex().then((x) => alive.current && setThemes(Object.keys(THEMES).filter((t) => x.available.includes(t))), () => {});
+    return () => { alive.current = false; };
+  }, []);
+
+  const start = () => {
+    setBusy(true);
+    setError('');
+    gather(theme, level, count).then(
+      (puzzles) => { if (!alive.current) return; setBusy(false); setRun({ set: newSet(newId(), theme, puzzles), timed: false }); },
+      (e: Error) => { if (!alive.current) return; setBusy(false); setError(e.message); });
+  };
+
+  const done = (ok: number, ms: number, missed: Puzzle[]) => {
+    const { set, timed } = run!;
+    const after = timed ? addPass(set, { t: Date.now(), ms, ok }) : set;
+    if (timed) void keep(after);
+    setRun(null);
+    setResult({ set: after, timed, ok, ms, missed });
+  };
+
+  if (going) return <MissView puzzle={going} onDone={() => setGoing(null)} />;
+  if (run) return <Run key={`${run.set.id}-${run.set.passes.length}-${run.timed}`} set={run.set} timed={run.timed} onDone={done} onQuit={() => setRun(null)} />;
+
+  if (result) {
+    const { set, timed, ok, ms, missed } = result;
+    const saved = sets.some((s) => s.id === set.id);
+    const again = () => {
+      const now = store.data.profile.sets?.find((s) => s.id === set.id) ?? set;
+      if (!saved) void keep(now);
+      setResult(null);
+      setRun({ set: now, timed: true });
+    };
+    const full = !saved && sets.length >= SET_LIMIT;
+    return (
+      <PuzzleShell
+        title={nameOf(set.theme)} sub="Results" onBack={() => setResult(null)}
+        board={<Board fen={set.puzzles.at(-1)!.fen} orientation="white" />}
+        say={<>
+          <p><strong>{ok} of {set.puzzles.length} right first time</strong>{timed ? ` in ${clock(ms)}.` : '.'}</p>
+          <p>{timed ? compare(set.passes) : full ? `You have ${SET_LIMIT} saved sets. Remove one to time this one.` : 'Time it to save this set and repeat the same puzzles.'}</p>
+        </>}
+        card={missed.length ? <MissList missed={missed} onOpen={setGoing} /> : <ScoreCard />}
+        actions={<>
+          <Button onClick={() => setResult(null)}>Done</Button>
+          <Button variant="primary" disabled={full} onClick={again}>{timed ? 'Run again' : 'Time it'}</Button>
+        </>}
+      />
+    );
+  }
+
+  return (
+    <Page title="Custom sets" back={() => back('/puzzles')}>
+      <section class="panel">
+        <h2>New set</h2>
+        <label class="field">
+          <span>Theme</span>
+          <select value={theme} onChange={(e) => setTheme(e.currentTarget.value)}>
+            <option value="">Mixed themes</option>
+            {themes.map((t) => <option key={t} value={t}>{themeLabel(t)}</option>)}
+          </select>
+        </label>
+        <Segmented label="Difficulty" value={level} onChange={setLevel} options={[[-300, 'Easier'], [0, 'Normal'], [200, 'Harder']]} />
+        <Segmented label="Number of puzzles" value={count} onChange={setCount} options={[[5, '5'], [10, '10'], [20, '20']]} />
+        {error && <p class="muted">{error}</p>}
+        <Button variant="primary" block disabled={busy} onClick={start}>{busy ? 'Finding puzzles' : 'Start set'}</Button>
+        <p class="muted small">Unrated. Solve it once with help, then repeat the same puzzles against the clock.</p>
+      </section>
+      {sets.length > 0 && (
+        <section class="panel">
+          <h2>Saved sets</h2>
+          {[...sets].reverse().map((s) => {
+            const latest = s.passes.at(-1);
+            const best = s.passes.filter((p) => p.ok === s.puzzles.length).reduce((b, p) => Math.min(b, p.ms), Infinity);
+            return (
+              <div class="saved-set" key={s.id}>
+                <List>
+                  <Row
+                    title={`${nameOf(s.theme)}, ${s.puzzles.length} puzzles`}
+                    sub={latest ? `Last: ${latest.ok} right in ${clock(latest.ms)}${best < Infinity ? `. Best clean: ${clock(best)}` : ''}` : 'Not timed yet'}
+                    onClick={() => setRun({ set: s, timed: true })}
+                  />
+                </List>
+                <Button variant="ghost" icon="close" label={`Remove ${nameOf(s.theme)} set`}
+                  onClick={() => confirm('Remove this set and its times?') && void store.commit((tx) => { tx.profile.sets = tx.profile.sets?.filter((x) => x.id !== s.id); })} />
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </Page>
+  );
+}

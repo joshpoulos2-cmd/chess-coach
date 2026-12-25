@@ -6,6 +6,7 @@ import { play } from '../core/sound';
 import type { Color } from '../core/types';
 import { Board } from './Board';
 import { BoardScreen, Button, Feedback } from './common';
+import { Spoken } from './Speak';
 
 interface Props {
   title: string; sub?: string; onBack: () => void;
@@ -60,11 +61,12 @@ export function PositionDrill(p: Props) {
       title={p.title} sub={p.sub} onBack={p.onBack}
       board={<Board key={rev} fen={fen} lastMove={last} orientation={color} movable={state === 'done' ? false : color} onMove={onMove}
         arrows={state === 'miss' ? [{ from: answer.from, to: answer.to }] : hinted && state === 'ask' ? [{ from: answer.from, color: 'blue' }] : []} />}
-      panel={
-        state === 'done' ? <Feedback tone="good" title={missed.current ? 'Now you have it' : 'Correct'}>{p.explain}</Feedback> :
+      panel={<>
+        <Spoken text={state === 'ask' ? p.prompt : p.explain} />
+        {state === 'done' ? <Feedback tone="good" title={missed.current ? 'Now you have it' : 'Correct'}>{p.explain}</Feedback> :
         state === 'miss' ? <Feedback tone="bad" title={`Play ${sanOf(p.fen, p.best)}`}>{p.explain}</Feedback> :
-        <Feedback title={`${color === 'white' ? 'White' : 'Black'} to move`}>{p.prompt}</Feedback>
-      }
+        <Feedback title={`${color === 'white' ? 'White' : 'Black'} to move`}>{p.prompt}</Feedback>}
+      </>}
       actions={state === 'done'
         ? <>{p.extra}<Button variant="primary" onClick={p.onNext}>Next</Button></>
         : <Button icon="hint" onClick={() => setHinted(true)} disabled={hinted || state === 'miss'}>Hint</Button>}

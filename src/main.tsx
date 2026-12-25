@@ -3,6 +3,8 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/screens.css';
 import './styles/board.css';
+import './styles/library.css';
+import './styles/trainers.css';
 import { App } from './ui/App';
 import { store } from './app';
 import { getEngine } from './core/engine';

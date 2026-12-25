@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { makeBackup, readBackup, shareBackup, summarise } from '../core/backup';
 import { play, unlockAudio } from '../core/sound';
+import { canSpeak } from '../core/speech';
+import { setReadAloud } from '../ui/Speak';
 import { SOURCE_NAME } from '../core/autoImport';
 import { listSnapshots, snapshots } from '../core/snapshots';
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
@@ -51,6 +53,7 @@ export function Settings() {
       </div>
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
+      {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
       {accounts.length > 0 && (
         <section class="section">

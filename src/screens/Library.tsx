@@ -18,7 +18,7 @@ const SELECTS: [Exclude<keyof Filters, 'text'>, string, [string, string][]][] = 
   ['result', 'Result', [['all', 'Any result'], ['won', 'Won'], ['lost', 'Lost'], ['drawn', 'Drawn']]],
   ['colour', 'Colour', [['all', 'Either colour'], ['white', 'As White'], ['black', 'As Black']]],
   ['clock', 'Clock', [['all', 'Any clock'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'No clock']]],
-  ['source', 'Source', [['all', 'Any source'], ['bot', 'Played here'], ['chesscom', 'chess.com'], ['lichess', 'Lichess'], ['pgn', 'PGN']]],
+  ['source', 'Source', [['all', 'Any source'], ['bot', 'Against the computer'], ['friend', 'Against a friend'], ['chesscom', 'chess.com'], ['lichess', 'Lichess'], ['pgn', 'PGN']]],
 ];
 
 // Kept while the app is open, so coming back from a game keeps your place.

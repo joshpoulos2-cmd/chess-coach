@@ -28,6 +28,9 @@ const PATHS = {
   flip: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
   search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  speaker: 'M4 9h4l5-4v14l-5-4H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11',
+  mute: 'M4 9h4l5-4v14l-5-4H4zM17 9.500l5 5M22 9.500l-5 5',
+  chat: 'M4 5h16v11H10l-5 4v-4H4z',
   refresh: 'M20 11a8 8 0 1 0-2 6.500M20 5v6h-6',
 };
 export type IconName = keyof typeof PATHS;

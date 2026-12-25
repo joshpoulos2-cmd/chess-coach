@@ -13,6 +13,8 @@ import { MoveStep } from '../ui/MoveStep';
 import { PlayStep } from '../ui/PlayStep';
 import { usePlanStep } from '../ui/PlanNext';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+import { SpeakButton, Spoken } from '../ui/Speak';
+import { Terms } from '../ui/Terms';
 
 interface StepProps<S> { step: S; title: string; sub: string; onBack: () => void; onNext: () => void }
 
@@ -95,15 +97,17 @@ function Runner({ lesson }: { lesson: LessonData }) {
 
   const step = lesson.steps[i]!;
   const common = { title: lesson.title, sub: `Step ${i + 1} of ${lesson.steps.length}`, onBack: leave, onNext: next };
-  if (step.k === 'move') return <MoveStep key={i} step={step} {...common} />;
+  // Words already explained earlier in this lesson are not marked again.
+  const before = lesson.steps.slice(0, i).flatMap((x) => (x.k === 'drill' ? [] : [x.text]));
+  if (step.k === 'move') return <MoveStep key={i} step={step} before={before} {...common} />;
   if (step.k === 'drill') return <Drill key={i} id={id} step={step} {...common} />;
-  if (step.k === 'play') return <PlayStep key={i} step={step} {...common} />;
+  if (step.k === 'play') return <PlayStep key={i} step={step} before={before} {...common} />;
   // Same view as the exercise that follows on this position, otherwise White's side.
   const turn = lesson.steps.slice(i + 1).some((x) => x.k !== 'say' && x.k !== 'drill' && x.fen === step.fen) && step.fen.split(' ')[1] === 'b' ? 'black' : 'white';
   return (
-    <BoardScreen title={common.title} sub={common.sub} onBack={leave}
+    <BoardScreen title={common.title} sub={common.sub} onBack={leave} right={<SpeakButton />}
       board={<Board fen={step.fen} orientation={turn} arrows={step.arrows?.map((a) => ({ from: a.slice(0, 2), to: a.slice(2, 4) }))} />}
-      panel={<><Progress value={(i + 1) / lesson.steps.length} /><p key={i} class="feedback">{step.text}</p></>}
+      panel={<><Progress value={(i + 1) / lesson.steps.length} /><p key={i} class="feedback"><Terms text={step.text} before={before} /></p><Spoken text={step.text} /></>}
       actions={<>
         {i > 0 && <Button icon="back" label="Previous step" onClick={() => setI(i - 1)} />}
         <Button variant="primary" onClick={next}>Next</Button>

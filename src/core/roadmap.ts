@@ -54,12 +54,13 @@ const lower = (theme: string) => themeLabel(theme).toLowerCase();
 export const openingRoute = (t: OpeningTask) => `/opening/${t.opening.id}/${t.mode}/${t.index}`;
 
 const lessonGoal: Provider = ({ data, content, stage }) => {
-  const all = content.lessons.filter((l) => l.level === stage.n);
+  // Extras are there to browse; only the core lessons make up a stage.
+  const all = content.lessons.filter((l) => l.level === stage.n && !l.extra);
   if (!all.length) return null;
   const open = all.filter((l) => !data.profile.lessons[l.id]?.done);
   const next = open.find((l) => (data.profile.lessons[l.id]?.step ?? 0) > 0) ?? open[0];
   return goal({
-    kind: 'lessons', title: `Finish the ${stage.name} lessons`, detail: `${all.length - open.length} of ${all.length} done`,
+    kind: 'lessons', title: `Finish the core ${stage.name} lessons`, detail: `${all.length - open.length} of ${all.length} done`,
     progress: (all.length - open.length) / all.length,
     route: next ? `/lesson/${next.id}` : '/learn/lessons',
     next: next ? `Take the lesson "${next.title}"` : 'Lessons done',
@@ -176,8 +177,8 @@ const gameGoal: Provider = ({ data, stage }) => {
 
 /** Endgames and model games of the level share one goal. */
 const practiceGoal: Provider = ({ data, content, stage }) => {
-  const ends = content.endgames.filter((e) => e.level === stage.n);
-  const models = content.games.filter((g) => g.level === stage.n);
+  const ends = content.endgames.filter((e) => e.level === stage.n && !e.extra);
+  const models = content.games.filter((g) => g.level === stage.n && !g.extra);
   const total = ends.length + models.length;
   if (!total) return null;
   const openEnds = ends.filter((e) => !data.profile.endgames[e.id]?.passed);
@@ -190,7 +191,7 @@ const practiceGoal: Provider = ({ data, content, stage }) => {
   ].filter(Boolean);
   return goal({
     kind: 'practice',
-    title: !models.length ? 'Pass the endgames' : !ends.length ? 'Study the model games' : 'Pass the endgames and study the model games',
+    title: !models.length ? 'Pass the core endgames' : !ends.length ? 'Study the model games' : 'Pass the core endgames and model games',
     detail: parts.join(', '),
     progress: (total - openEnds.length - openModels.length) / total,
     route: end ? `/endgame/${end.id}` : model ? `/model/${model.id}` : '/learn/endgames',

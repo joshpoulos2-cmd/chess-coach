@@ -92,6 +92,9 @@ export function Play() {
           <Button variant="primary" block onClick={() => go('/game')}>Resume game</Button>
         </section>
       )}
+      <List>
+        <Row title="Play a friend" sub="Phone to phone, with a code" lead={<Icon name="you" />} onClick={() => go('/friend')} />
+      </List>
       <section class="times" aria-label="Time control">
         {PRESETS.map((g) => (
           <div key={g.name} class="time-group">

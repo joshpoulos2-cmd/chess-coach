@@ -17,7 +17,7 @@ export type Claim =
   | { t: 'boxed'; free: number }
   | { t: 'backRank'; pawns: Square[] }
   | { t: 'exposed' }
-  | { t: 'hunted' }
+  | { t: 'outnumbered'; mine: Square[]; theirs: Square[] }
   | { t: 'weakSquare'; sq: Square }
   | { t: 'loose'; sq: Square }
   | { t: 'fork'; ply: number; from: Square; targets: Square[] }
@@ -193,14 +193,24 @@ const exposed: Finder = (l) => {
     [ring(f.king)]);
 };
 
-const hunted: Finder = (l) => {
-  if (!l.mates || !l.steps.every(isCheck)) return null;
-  const one = l.steps.length === 1;
-  return clue({ t: 'hunted' },
-    one ? 'There is a mate in one. Look at every check.' : 'Their king can be chased to mate. Look at every check.',
-    one ? `${SIDE[l.them]}'s king on ${l.king.square} can be mated in one move.`
-      : `${SIDE[l.them]}'s king on ${l.king.square} can be mated by checks alone.`,
-    [ring(l.king.square)]);
+/** How many apart two squares are, counted as a king walks. */
+const apart = (a: Square, b: Square) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(+a[1]! - +b[1]!));
+
+/** More of your pieces bear on the squares round their king than they have close by to defend it. */
+const outnumbered: Finder = (l) => {
+  if (!l.mates) return null;
+  const round = AROUND.flatMap((d) => offset(d, l.king.square, 1) ?? []);
+  const mine = men(l.c, l.me).filter((m) => m.type !== 'p' && m.type !== 'k'
+    && round.some((sq) => l.c.attackers(sq, l.me).includes(m.square))).map((m) => m.square);
+  const theirs = men(l.c, l.them).filter((m) => m.type !== 'p' && m.type !== 'k'
+    && apart(m.square, l.king.square) <= 2).map((m) => m.square);
+  if (mine.length < 2 || mine.length <= theirs.length) return null;
+  const close = theirs.length ? `only ${theirs.length === 1 ? 'one of theirs is' : `${theirs.length} of theirs are`} close by to help`
+    : 'none of their pieces is close by to help';
+  return clue({ t: 'outnumbered', mine, theirs },
+    'You have more pieces aimed at their king than they have around it. Look at every check.',
+    `${mine.length} of your pieces aim at squares next to ${SIDE[l.them]}'s king on ${l.king.square}, and ${close}.`,
+    [ring(l.king.square), ...mine.map((m) => ring(m, 'green')), ...theirs.map((m) => ring(m, 'yellow'))]);
 };
 
 /** A square beside their king that only the king defends, with two of yours aimed at it. */
@@ -257,7 +267,7 @@ const fork: Finder = (l) => {
     if (i === 0) return clue(claim, hint, `${cap(list(targets.map(name)))} can all be hit from ${s.m.to}.`.replace('can all', targets.length === 2 ? 'can both' : 'can all'),
       found.at.map((t) => arrow(s.m.to, t)));
     return clue(claim, hint,
-      `${cap(list(targets.map((t) => `the ${NAME[t.type]}`)))} can be hit by one move, once the way is prepared.`,
+      `Once the way is prepared, one move to ${s.m.to} hits ${list(targets.map((t) => `the ${NAME[t.type]}`))} together.`,
       found.at.map((t) => ring(s.origin(t))));
   }
   return null;
@@ -287,7 +297,7 @@ const aligned: Finder = (l) => {
     }
     return clue({ t: 'aligned', ply: i, a, b },
       'Two of their pieces can be caught on one line.',
-      `The ${NAME[front.type]} and the ${NAME[back.type]} can be caught on one line.`,
+      `The line brings the ${NAME[front.type]} to ${a} and the ${NAME[back.type]} to ${b}, on one ${lineBetween(s.after, a, b)}.`,
       [ring(oa), ring(ob)]);
   }
   return null;
@@ -407,7 +417,7 @@ const trapped: Finder = (l) => {
         'One of their pieces has nowhere safe to go.',
         i === 0
           ? `${cap(name(piece))} has no safe square to run to once it is attacked.`
-          : `The ${NAME[piece.type]} runs out of safe squares.`,
+          : `The ${NAME[piece.type]} ends up on ${sq} with no safe square.`,
         [ring(s.origin(sq))]);
     }
   }
@@ -490,7 +500,7 @@ const inCheck: Finder = (l) => {
   const mine = men(l.c, l.me).find((m) => m.type === 'k')!.square;
   return clue({ t: 'inCheck' },
     'You are in check. Choose your way out with care, because it matters what it does next.',
-    `You start in check, and the way you get out of it decides the position.`,
+    `You start in check and have ${l.c.moves().length === 1 ? 'only one legal move' : `${l.c.moves().length} legal moves`}.`,
     l.c.attackers(mine, l.them).map((a) => arrow(a, mine, 'red')));
 };
 
@@ -499,10 +509,11 @@ const threatens: Finder = (l) => {
   for (let i = 0; i < l.steps.length; i++) {
     const found = l.steps[i]!.facts.find((x) => x.kind === 'threat');
     if (!found) continue;
+    const at = found.at[0]!;
     return clue({ t: 'threatens', ply: i },
       'Their king can be put under a mate threat. Look for a move that makes one.',
-      `${SIDE[l.them]}'s king on ${l.king.square} can be put under a threat of mate.`,
-      [ring(l.king.square)]);
+      `${SIDE[l.them]}'s king on ${l.king.square} can be threatened with mate on ${at}.`,
+      [ring(l.king.square), ring(at, 'yellow')]);
   }
   return null;
 };
@@ -519,7 +530,7 @@ const oneReply: Finder = (l) => {
 /** Most telling first. */
 const ORDER: Finder[] = [
   backRank, (l) => (l.mates ? weakSquare(l) ?? boxed(l) : null), loose, fork, trapped, aligned, overloaded, defender, pinned, blocks,
-  promotes, dropped, (l) => (l.mates ? exposed(l) ?? hunted(l) : null), wins, mateThreat, weakSquare, boxed, threatens, attacked,
+  promotes, dropped, (l) => (l.mates ? exposed(l) ?? outnumbered(l) : null), wins, mateThreat, weakSquare, boxed, threatens, attacked,
   exposed, oneReply, inCheck,
 ];
 

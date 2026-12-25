@@ -8,11 +8,14 @@ import { play } from '../core/sound';
 import { Board } from './Board';
 import { Throwaway, type Shown } from './Throwaway';
 import { BoardScreen, Button, Feedback } from './common';
+import { SpeakButton, Spoken } from './Speak';
+import { Terms } from './Terms';
 
 interface Props {
   step: Extract<Step, { k: 'play' }>; title: string; sub: string; onBack: () => void; onNext: () => void;
   /** Your own move budget: a win must come within it, a draw is safe once you survive it. */
   maxMoves?: number;
+  before?: string[];
   /** A hint shown on request. */
   tip?: string;
   /** Once per attempt. abandoned = restarted before it ended. */
@@ -25,7 +28,7 @@ interface Props {
 const HOLD_MOVES = 30;
 
 /** Play a position out against the full strength engine. */
-export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished, explain }: Props) {
+export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished, explain, before }: Props) {
   const hold = maxMoves ?? HOLD_MOVES;
   const [tipOpen, setTipOpen] = useState(false);
   const me = step.fen.split(' ')[1] as 'w' | 'b';
@@ -115,19 +118,20 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
   };
 
   return (
-    <BoardScreen title={title} sub={sub} onBack={onBack}
+    <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />}
       board={<Board fen={shown?.fen ?? view.fen} lastMove={shown ? null : view.last} arrows={shown?.arrows ?? []} orientation={color}
         movable={result || thinking || error ? false : color} onMove={onMove} />}
-      panel={
-        result ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.ok ? 'Goal reached' : 'Try again'}>
+      panel={<>
+        <Spoken text={result ? result.text : (tipOpen ? tip : undefined) ?? step.text} />
+        {result ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.ok ? 'Goal reached' : 'Try again'}>
           {result.text}{result.ok && maxMoves ? ` ${count.current} ${count.current === 1 ? 'move' : 'moves'}.` : ''}
           {explain && !result.ok && <Throwaway start={step.fen} moves={played.current} goal={step.goal} show={setShown} />}
         </Feedback> :
         error ? <Feedback tone="warn" title="Engine problem">{error}</Feedback> :
         <Feedback title={thinking ? 'Thinking' : step.goal === 'win' ? 'Win this' : 'Hold the draw'}>
-          {tipOpen ? tip : step.text} {(maxMoves || step.goal === 'draw') && `Moves: ${count.current} of ${hold}.`}
-        </Feedback>
-      }
+          <Terms key={String(tipOpen)} text={(tipOpen ? tip : undefined) ?? step.text} before={before} /> {(maxMoves || step.goal === 'draw') && `Moves: ${count.current} of ${hold}.`}
+        </Feedback>}
+      </>}
       actions={
         result && finished ? finished(result.ok, retry)
           : result?.ok ? <Button variant="primary" onClick={onNext}>Continue</Button> : <>

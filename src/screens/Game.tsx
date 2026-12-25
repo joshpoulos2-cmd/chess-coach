@@ -20,6 +20,7 @@ import { terminalEval, winDrop } from '../core/review';
 import { play } from '../core/sound';
 import type { Aids, Color, CurrentGame, Evaluation, Game as GameRecord, MoveClass, Result } from '../core/types';
 import { AidsSheet, anyAid } from '../ui/AidsSheet';
+import { Blindfold, BlindfoldSwitch } from '../ui/Blindfold';
 import { ClassIcon } from '../ui/badges';
 import { Board, type Arrow } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Sheet } from '../ui/common';
@@ -463,6 +464,7 @@ function Table({ game }: { game: CurrentGame }) {
           arrows={hint && at === ply ? [hint] : []} movable={canMove ? game.userColor : false} premove={!!clock && at === ply}
           onMove={(u) => void onMove(u)}>
           <Overlay orientation={orientation} {...overlay} badge={badge} />
+          {game.blind && !ending && <Blindfold />}
         </Board>}
         below={row(top === 'white' ? 'black' : 'white')}
         panel={<>{sans.length > 0 && <MoveStrip startFen={game.startFen} sans={sans} at={at} onPick={look} />}{status}</>}
@@ -474,6 +476,7 @@ function Table({ game }: { game: CurrentGame }) {
       {sheet === 'menu' && (
         <Sheet title="Game" onClose={() => setSheet(null)}>
           <Button onClick={() => { setFlipped(!flipped); setSheet(null); }}>Flip board</Button>
+          <BlindfoldSwitch on={!!game.blind} onChange={() => { void save(game.blind ? { blind: false } : { blind: true, rated: false }); setSheet(null); }} />
           <Button disabled={!myTurn || ply - offered.current < 10} onClick={() => void offerDraw()}>Offer draw</Button>
           <Button variant="danger" onClick={() => { setSheet(null); setConfirm(true); }}>{abortable ? 'Abort' : 'Resign'}</Button>
         </Sheet>

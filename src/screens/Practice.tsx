@@ -7,6 +7,7 @@ import { play } from '../core/sound';
 import { dayKey } from '../core/stats';
 import type { Color, Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common';
+import { MissList, MissView } from '../ui/Misses';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
 const saveBest = (key: string, score: number) =>
@@ -20,6 +21,8 @@ export function Streak() {
   const [skipped, setSkipped] = useState(false);
   const [error, setError] = useState('');
   const tally = useRef({ score: 0, missed: false });
+  const misses = useRef<Puzzle[]>([]);
+  const [going, setGoing] = useState<Puzzle | null>(null);
 
   const load = () => {
     if (tally.current.missed) return setPhase('over');
@@ -29,18 +32,20 @@ export function Streak() {
   };
   const start = () => {
     tally.current = { score: 0, missed: false };
+    misses.current = [];
     setScore(0); setSkipped(false); setError('');
     setPhase('run');
     load();
   };
 
+  if (going) return <MissView puzzle={going} onDone={() => setGoing(null)} />;
   if (phase === 'run' && puzzle) {
     return (
       <PuzzleSolver
         key={puzzle.id} puzzle={puzzle} strict revealTheme={false} title={`Streak ${score}`} sub={`Best ${Math.max(best, score)}`}
         onBack={() => back('/puzzles')} onSkip={skipped ? undefined : () => { setSkipped(true); load(); }}
         onResult={(r) => {
-          if (r.wrong) tally.current.missed = true;
+          if (r.wrong) { tally.current.missed = true; misses.current.push(puzzle); }
           else { setScore(++tally.current.score); void saveBest('streak', tally.current.score); }
           void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'streak' });
         }}
@@ -54,7 +59,10 @@ export function Streak() {
       panel={
         phase === 'run' ? <Loading /> :
         error ? <Feedback tone="warn" title="Could not start">{error}</Feedback> :
-        phase === 'over' ? <Feedback tone="good" title={`Streak of ${score}`}>Best: {best}. The one you missed is now in your reviews.</Feedback> :
+        phase === 'over' ? <>
+          <Feedback tone="good" title={`Streak of ${score}`}>Best: {best}. The one you missed is now in your reviews.</Feedback>
+          <MissList missed={misses.current} onOpen={setGoing} />
+        </> :
         <Feedback title="One miss ends it">No clock. Starts easy, gets harder, and you may skip one. Unrated. Your best is {best}.</Feedback>
       }
       actions={phase === 'run' ? null : <Button variant="primary" onClick={start}>{phase === 'over' ? 'Play again' : 'Start'}</Button>}

@@ -1,98 +1,18 @@
-import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import endgames from '#endgames';
 import games from '#games';
-import lessons from '#lessons';
 import openings, { type Opening } from '#openings';
 import { go, useStore } from '../app';
-import { levelFor, mastery, nextLesson } from '../core/daily';
+import { levelFor, mastery } from '../core/daily';
 import { crownOf, pathOpenings, unitsOf } from '../core/path';
 import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
 import { roadmap } from '../core/roadmap';
-import { goalText } from './Endgame';
-import { List, Page, Progress, Ring, Row, Segmented } from '../ui/common';
+import { LessonsHome } from './Courses';
+import { Endgames } from './Endgames';
+import { Button, List, Page, Progress, Ring, Row, Segmented } from '../ui/common';
 import { Icon } from '../ui/icons';
+import { LEVEL_NAME, levelBadge, LEVELS } from '../ui/level';
 
-const LEVEL_NAME = ['', 'Foundations', 'Tactics', 'Planning', 'Calculation', 'Mastery'];
-export const levelBadge = (level: number) => ['', 'Under 900', '900+', '1200+', '1500+', '1800+'][level]!;
-
-/** Levels the user opened or closed, kept while the app runs. */
-const toggled: Record<string, boolean> = {};
-
-interface LevelProps { kind: string; level: number; current: number; summary: string; children: ComponentChildren }
-function Level({ kind, level, current, summary, children }: LevelProps) {
-  const key = `${kind}${level}`;
-  const [open, setOpen] = useState(() => toggled[key] ?? level === current);
-  return (
-    <section class="section">
-      <button type="button" class="level-head" aria-expanded={open} onClick={() => setOpen((toggled[key] = !open))}>
-        <span><b>{level}. {LEVEL_NAME[level]}</b><small>{summary}</small></span>
-        <Icon name="next" size={18} />
-      </button>
-      {open && <List>{children}</List>}
-    </section>
-  );
-}
-
-const LEVELS = [1, 2, 3, 4, 5];
-
-function Lessons() {
-  const { data } = useStore();
-  const p = data.profile;
-  const current = roadmap(data).current.n;
-  const next = nextLesson(p, current);
-  return (
-    <>
-      {LEVELS.map((level) => {
-        const list = lessons.filter((l) => l.level === level);
-        if (!list.length) return null;
-        return (
-          <Level key={level} kind="lesson" level={level} current={current}
-            summary={`${list.filter((l) => p.lessons[l.id]?.done).length} of ${list.length} done`}>
-            {list.map((l) => {
-              const st = p.lessons[l.id];
-              return (
-                <Row key={l.id} title={l.title}
-                  sub={st?.done ? 'Completed' : st?.step ? `In progress, step ${st.step + 1} of ${l.steps.length}` : `${l.mins} min`}
-                  lead={<Icon name={st?.done ? 'check' : 'learn'} />}
-                  trail={next?.id === l.id ? <span class="chip good">Next for you</span> : null}
-                  onClick={() => go(`/lesson/${l.id}`)} />
-              );
-            })}
-          </Level>
-        );
-      })}
-    </>
-  );
-}
-
-function Endgames() {
-  const { data } = useStore();
-  const p = data.profile;
-  const current = roadmap(data).current.n;
-  return (
-    <>
-      {LEVELS.map((level) => {
-        const list = endgames.filter((e) => e.level === level);
-        if (!list.length) return null;
-        return (
-          <Level key={level} kind="endgame" level={level} current={current}
-            summary={`${list.filter((e) => p.endgames[e.id]?.passed).length} of ${list.length} passed`}>
-            {list.map((e) => {
-              const st = p.endgames[e.id];
-              return (
-                <Row key={e.id} title={e.title}
-                  sub={st?.passed ? `Passed, best ${st.best} ${st.best === 1 ? 'move' : 'moves'}` : goalText(e)}
-                  lead={<Icon name={st?.passed ? 'check' : 'target'} />}
-                  onClick={() => go(`/endgame/${e.id}`)} />
-              );
-            })}
-          </Level>
-        );
-      })}
-    </>
-  );
-}
+export { levelBadge };
 
 function Games() {
   const p = useStore().data.profile;
@@ -200,13 +120,13 @@ function Openings() {
   );
 }
 
-const TABS = { lessons: Lessons, openings: Openings, endgames: Endgames, games: Games };
+const TABS = { lessons: LessonsHome, openings: Openings, endgames: Endgames, games: Games };
 
 export function Learn({ tab }: { tab: string }) {
   const current = tab in TABS ? (tab as keyof typeof TABS) : 'lessons';
   const Body = TABS[current];
   return (
-    <Page title="Learn">
+    <Page title="Learn" right={<Button variant="ghost" icon="search" label="Search everything" onClick={() => go('/search')} />}>
       <Segmented label="Section" options={[['lessons', 'Lessons'], ['openings', 'Openings'], ['endgames', 'Endgames'], ['games', 'Games']]}
         value={current} onChange={(v) => go(`/learn/${v}`, true)} />
       <List><Row title="My studies" sub="Your own lines, notes and PGN files" lead={<Icon name="learn" />} onClick={() => go('/studies')} /></List>

@@ -14,6 +14,7 @@
     "chess.js": "^1.4.0",
     "chessground": "^9.2.1",
     "idb": "^8.0.4",
+    "peerjs": "^1.5.5",
     "preact": "^11.3.0",
     "ts-fsrs": "^5.4.2"
   },
@@ -30,8 +31,10 @@
     "#openings": "./src/content/openings.ts",
     "#bites": "./src/content/bites.ts",
     "#bots": "./content/bots.mjs",
-    "#lessons": "./content/lessons.mjs",
-    "#endgames": "./content/endgames.mjs",
-    "#games": "./content/games.mjs"
+    "#lessons": "./content/all/lessons.mjs",
+    "#endgames": "./content/all/endgames.mjs",
+    "#games": "./content/all/games.mjs",
+    "#patterns": "./content/patterns.mjs",
+    "#glossary": "./content/glossary.mjs"
   }
 }

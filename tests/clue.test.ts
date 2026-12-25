@@ -57,10 +57,9 @@ function holds(claim: Claim, fen: string, solution: string[], previous: { fen: s
   const king = pieces(c, them).find((p) => p.type === 'k')!;
   const end = new Chess(fen);
   const captured: Square[] = [];
-  let checks = 0;
   solution.forEach((u, i) => {
     const m = tryMove(end, u)!;
-    if (i % 2 === 0) { if (m.captured) captured.push(m.to); if (end.inCheck()) checks++; }
+    if (i % 2 === 0 && m.captured) captured.push(m.to);
   });
   switch (claim.t) {
     case 'boxed': {
@@ -71,7 +70,8 @@ function holds(claim: Claim, fen: string, solution: string[], previous: { fen: s
       return flip(c).moves({ square: king.square, verbose: true }).every((m) => m.to[1] === king.square[1]) && end.isCheckmate()
         && claim.pawns.every((s) => c.get(s)?.type === 'p' && c.get(s)!.color === them && adjacent(s, king.square));
     case 'exposed': return !pieces(c, them).some((p) => p.type === 'p' && adjacent(p.square, king.square));
-    case 'hunted': return end.isCheckmate() && checks === Math.ceil(solution.length / 2);
+    case 'outnumbered': return end.isCheckmate() && claim.mine.length > claim.theirs.length
+      && claim.mine.every((s) => c.get(s)?.color === me) && claim.theirs.every((s) => c.get(s)?.color === them);
     case 'weakSquare': return adjacent(claim.sq, king.square) && c.attackers(claim.sq, me).length > 1 && c.attackers(claim.sq, them).join() === king.square;
     case 'loose': return c.get(claim.sq)?.color === them && !c.attackers(claim.sq, them).length;
     case 'fork': {
@@ -159,6 +159,13 @@ describe('clues over real puzzles', () => {
     if (FULL) console.log(rows.length, Object.fromEntries(Object.entries(kinds).sort((a, b) => b[1] - a[1])));
     expect(bad).toEqual([]);
     expect(1 - (kinds.none ?? 0) / rows.length).toBeGreaterThan(0.85);
+  }, 60_000);
+
+  it('never says only that there is a mate', () => {
+    for (const p of rows) {
+      const text = findClue(p.fen, p.solution, p.previous, p.themes)?.text ?? '';
+      expect(text).not.toMatch(/can be mated|by checks alone/);
+    }
   }, 60_000);
 
   it('move sentences hold on the board', () => {

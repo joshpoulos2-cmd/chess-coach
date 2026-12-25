@@ -39,6 +39,8 @@ interface Props {
   revealTheme?: boolean;
   /** Explain this theme first when the puzzle has several. */
   focusTheme?: string;
+  /** Something to offer at the top of the bubble once you have moved, such as a lesson. */
+  offer?: { text: string; onClick: () => void };
   /** Guided practice: the clue is told before the first move. */
   clueNamed?: boolean;
   /** Opens straight on the solution, for going back over a miss. */
@@ -306,7 +308,9 @@ export function PuzzleSolver(p: Props) {
   const told = useMemo(() => {
     if (!p.clueNamed) return null;
     const rest = p.puzzle.moves.slice(1);
-    return findClue(opening, rest, { fen: p.puzzle.fen, move: p.puzzle.moves[0]! }, p.puzzle.themes)?.text ?? null;
+    return findClue(opening, rest, { fen: p.puzzle.fen, move: p.puzzle.moves[0]! }, p.puzzle.themes)?.text
+      // Name what to look at, not the square to go to.
+      .replace(/ from [a-h][1-8]\.$/, ' by one move.').replace(/one move to [a-h][1-8] hits/, 'one move hits') ?? null;
   }, []);
 
   const theme = p.focusTheme && p.puzzle.themes.includes(p.focusTheme) ? p.focusTheme : mainTheme(p.puzzle.themes);
@@ -316,6 +320,7 @@ export function PuzzleSolver(p: Props) {
   const step = walk?.steps.find((s) => s.ply === cursor);
   const playedSan = run.current.last?.san;
 
+  const offer = p.offer && <p class="offer"><button type="button" onClick={p.offer.onClick}>{p.offer.text}</button></p>;
   const explanation = walk && (
     <div class="walk" ref={list}>
       {walk.steps.filter((s) => s.text).map((s) => (
@@ -330,7 +335,7 @@ export function PuzzleSolver(p: Props) {
       </p>
       {p.revealTheme !== false && (
         <div class="chips">
-          {p.puzzle.themes.map((t) => <span key={t} class="chip">{themeLabel(t)}</span>)}
+          {p.puzzle.themes.map((t) => <button type="button" key={t} class="chip" onClick={() => go(`/puzzles/theme/${t}/back`)}>{themeLabel(t)}</button>)}
         </div>
       )}
       <div>
@@ -342,11 +347,12 @@ export function PuzzleSolver(p: Props) {
 
   const say =
     status === 'showing' ? (
-      <><Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />{explanation}</>
+      <><Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />{offer}{explanation}</>
     ) : solved ? (
       <>
         <Verdict tone="good" color={side} san={playedSan}
           title={!missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
+        {offer}
         {explanation}
       </>
     ) : hint.step ? (
@@ -359,6 +365,7 @@ export function PuzzleSolver(p: Props) {
       <>
         <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
         <p>{miss.text}</p>
+        {offer}
       </>
     ) : status === 'good' ? (
       <><Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move" /><p>Keep going. Find the follow up.</p></>

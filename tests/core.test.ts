@@ -76,7 +76,7 @@ describe('annotated PGN', () => {
       for (const s of l.steps)
         if (s.k === 'move')
           for (const u of s.best)
-            expect(() => new Chess(s.fen).move({ from: u.slice(0, 2), to: u.slice(2, 4) })).not.toThrow();
+            expect(() => new Chess(s.fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })).not.toThrow();
   });
 });
 

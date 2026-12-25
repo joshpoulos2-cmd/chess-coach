@@ -34,7 +34,7 @@
 .score .lvl { flex: none; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 5px; display: grid; place-items: center; background: var(--puzzle); color: #fff; font-size: 11px; font-weight: 800; }
 
 .ps-bar { flex: none; min-height: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 0 8px env(safe-area-inset-bottom); }
-.ps-bar > .btn { flex: 1; min-width: 0; height: 48px; white-space: nowrap; padding: 0 8px; }
+.ps-bar > .btn { flex: 1; min-width: 0; height: 48px; white-space: nowrap; padding: 0 4px; gap: 4px; font-size: 15px; }
 .act { flex: none; width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.15; text-align: center; }
 .act:active:not(:disabled) { color: var(--text); transform: translateY(2px); }
 .act:disabled { opacity: 0.4; }
@@ -56,6 +56,20 @@
 .walk > * > b { display: block; font-size: 13px; }
 .walk .note { padding: 4px 6px; }
 .ps-bubble .chips { gap: 5px; margin-top: 6px; }
-.ps-bubble .chip { background: #e9eae1; color: #50544a; }
+.ps-bubble .chip { background: #e9eae1; color: #50544a; border: 0; min-height: 32px; }
+.offer button { width: 100%; min-height: 40px; margin: 4px 0; padding: 4px 10px; border: 0; border-radius: 8px; background: #fbe3cf; color: #8a3f0a; font-weight: 700; font-size: 13px; text-align: left; }
 
 @media (prefers-reduced-motion: reduce) { .ps, .score .bar i { animation: none; transition: none; } }
+
+.mark { display: grid; place-items: center; }
+.mark.ok { color: var(--accent); }
+.mark.no { color: var(--bad); }
+
+.misses { flex: none; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 3px; }
+.misses span { flex: none; color: var(--muted); font-size: 14px; }
+.misses button { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--raised-2); font-weight: 650; font-size: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.field select { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--raised-2); color: inherit; font: inherit; font-size: 16px; }
+.saved-set { display: flex; align-items: center; gap: 4px; }
+.saved-set .list { flex: 1; min-width: 0; }

@@ -19,6 +19,7 @@ function isCardData(d: unknown) {
   if (!isObj(d)) return false;
   if (d.kind === 'puzzle') return isPuzzle(d.puzzle);
   if (d.kind === 'endgame') return str(d.endgameId);
+  if (d.kind === 'pattern') return str(d.patternId);
   return (d.kind === 'mistake' || d.kind === 'opening') && str(d.fen) && strs(d.accept);
 }
 
@@ -41,6 +42,12 @@ function validate(d: unknown): string | null {
   if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
   if (p.best !== undefined && !(isObj(p.best) && Object.values(p.best).every(num))) return 'best scores';
   if (p.units !== undefined && !every(p.units, (x) => num(x.c) && num(x.t))) return 'opening path';
+  if (p.trainers !== undefined && !every(p.trainers, (x) => num(x.level) && Array.isArray(x.recent))) return 'practice results';
+  if (p.seenThemes !== undefined && !strs(p.seenThemes)) return 'puzzle lessons';
+  if (p.friendName !== undefined && !str(p.friendName)) return 'your name';
+  if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every((x) => isObj(x) && str(x.id) && str(x.theme)
+    && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle) && Array.isArray(x.passes)
+    && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';

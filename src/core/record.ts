@@ -6,6 +6,7 @@ import { posKey } from './chess';
 import { lineKey } from './repertoire';
 import { bumpPlan } from './daily';
 import { clockCategory, type Category } from './clock';
+import { EXAMPLE_IDS } from './examples';
 import { pointsFor } from './puzzlePath';
 import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
 import { applyResult } from './rating';
@@ -21,7 +22,8 @@ export function today(p: Profile): DayStat {
   return (p.days[dayKey()] ??= { sec: 0, puzzles: 0, reviews: 0, lessons: 0, lines: 0, games: 0 });
 }
 
-export const seenPuzzles = (log: LogEntry[]) => new Set(log.flatMap((e) => (e.k === 'puzzle' ? [e.pid] : [])));
+/** Puzzles never to serve as new: those already tried, and the ones shown worked in lessons. */
+export const seenPuzzles = (log: LogEntry[]) => new Set([...EXAMPLE_IDS, ...log.flatMap((e) => (e.k === 'puzzle' ? [e.pid] : []))]);
 
 function logPuzzle(tx: Tx, puzzle: Puzzle, ok: boolean, ms: number, mode: PuzzleMode) {
   tx.log({
@@ -71,6 +73,18 @@ export function recordSolved(store: Store, puzzleId: string, clean: boolean) {
     p.pathPoints = (p.pathPoints ?? 0) + pointsFor({ clean, solved: true, run: p.pathRun });
     p.pathAwarded = [...(p.pathAwarded ?? []), puzzleId].slice(-300);
   });
+}
+
+export function seeTheme(store: Store, theme: string) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    if (!p.seenThemes?.includes(theme)) p.seenThemes = [...(p.seenThemes ?? []), theme];
+  });
+}
+
+/** A go at a puzzle you have tried before, from your history. Never rated. */
+export function recordRetry(store: Store, puzzle: Puzzle, ok: boolean, ms: number) {
+  return store.commit((tx) => logPuzzle(tx, puzzle, ok, ms, 'review'));
 }
 
 /** Grades a due card. Repeats never touch Elo. */
@@ -157,7 +171,8 @@ function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
   }
   tx.game(game);
   noteDeviation(tx, game);
-  tx.current(null);
+  // A game with a friend is stored elsewhere while it runs, so a bot game may be waiting here.
+  if (game.source !== 'friend') tx.current(null);
   today(p).games++;
   bumpPlan(p, 'game');
 }

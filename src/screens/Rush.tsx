@@ -4,6 +4,7 @@ import { fetchPuzzle } from '../core/puzzleData';
 import { recordPuzzle, seenPuzzles } from '../core/record';
 import type { Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common';
+import { MissList, MissView } from '../ui/Misses';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
 type Minutes = 3 | 5;
@@ -23,6 +24,8 @@ export function Rush() {
   const [left, setLeft] = useState(SECONDS);
   const [error, setError] = useState('');
   const tally = useRef({ score: 0, strikes: 0, end: 0 });
+  const missed = useRef<Puzzle[]>([]);
+  const [going, setGoing] = useState<Puzzle | null>(null);
 
   const finish = () => {
     setPhase('over');
@@ -41,6 +44,7 @@ export function Rush() {
 
   const start = () => {
     tally.current = { score: 0, strikes: 0, end: Date.now() + SECONDS * 1000 };
+    missed.current = [];
     setScore(0); setStrikes(0); setLeft(SECONDS); setPuzzle(null); setError('');
     setPhase('run');
     load();
@@ -57,13 +61,14 @@ export function Rush() {
   }, [phase]);
 
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  if (going) return <MissView puzzle={going} onDone={() => setGoing(null)} />;
   if (phase === 'run' && puzzle) {
     return (
       <PuzzleSolver
         key={puzzle.id} puzzle={puzzle} strict revealTheme={false} title={`Score ${score}`}
         sub={`${3 - strikes} ${strikes === 2 ? 'life' : 'lives'} left`} right={clock} onBack={() => back('/puzzles')}
         onResult={(r) => {
-          if (r.wrong) setStrikes(++tally.current.strikes);
+          if (r.wrong) { missed.current.push(puzzle); setStrikes(++tally.current.strikes); }
           else setScore(++tally.current.score);
           void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'rush' });
         }}
@@ -79,6 +84,7 @@ export function Rush() {
           {error ? <Feedback tone="warn" title="Could not start">{error}</Feedback> :
             phase === 'over' ? <Feedback tone="good" title={`You solved ${score}`}>Best: {best}. Missed puzzles are now in your reviews.</Feedback> :
             <Feedback title={`${minutes} minutes, three strikes`}>Puzzles get harder as you go. Unrated. Your best is {best}.</Feedback>}
+          {phase === 'over' && <MissList missed={missed.current} onOpen={setGoing} />}
           <Segmented label="Time" value={minutes} options={[[3, '3 minutes'], [5, '5 minutes']]}
             onChange={(v) => { chosen = v; setMinutes(v); setPhase('ready'); }} />
         </>

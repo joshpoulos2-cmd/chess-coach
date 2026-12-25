@@ -9,6 +9,8 @@ import { Button, Feedback, BoardScreen } from '../ui/common';
 import { usePlanStep } from '../ui/PlanNext';
 import { PositionDrill } from '../ui/PositionDrill';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+import { findPattern } from '../core/patterns';
+import { PatternSolve } from '../ui/PatternSolve';
 import { EndgamePlay, goalText } from './Endgame';
 
 export function Review() {
@@ -40,6 +42,20 @@ export function Review() {
     return (
       <PuzzleSolver key={card.id + i} puzzle={d.puzzle} title="Review" sub={sub} onBack={leave} gradeAtEnd nextLabel="Next"
         onResult={(r) => void recordReview(store, card, r)} onNext={next} />
+    );
+  }
+  if (d.kind === 'pattern') {
+    const pattern = findPattern(d.patternId);
+    if (!pattern) {
+      return (
+        <BoardScreen title="Review" sub={sub} onBack={leave} board={<div class="board" />}
+          panel={<Feedback title="No longer available">This pattern was removed from the app.</Feedback>}
+          actions={<Button variant="primary" onClick={next}>Next</Button>} />
+      );
+    }
+    return (
+      <PatternSolve key={card.id + i} pattern={pattern} title="Review" sub={sub} onBack={leave}
+        onResult={(a) => void recordReview(store, card, a)} onNext={next} />
     );
   }
   if (d.kind === 'endgame') {

@@ -15,7 +15,14 @@ declare module '#lessons' {
     | { k: 'move'; text: string; fen: string; best: string[]; hint: string; why: string }
     | { k: 'drill'; themes: string[]; n: number }
     | { k: 'play'; text: string; fen: string; goal: 'win' | 'draw' };
-  export interface Lesson { level: number; id: string; title: string; mins: number; steps: Step[] }
+  export interface Lesson {
+    level: number; id: string; title: string; mins: number; steps: Step[];
+    course?: string;
+    /** Extra practice: not needed to finish a roadmap stage. */
+    extra?: boolean;
+  }
+  export interface Course { id: string; name: string; blurb: string }
+  export const courses: Course[];
   const lessons: Lesson[];
   export default lessons;
 }
@@ -23,6 +30,7 @@ declare module '#endgames' {
   export interface Endgame {
     id: string; level: number; title: string; idea: string; tip: string; fen: string;
     goal: 'win' | 'draw'; maxMoves: number;
+    group?: string; extra?: boolean;
   }
   const endgames: Endgame[];
   export default endgames;
@@ -31,6 +39,7 @@ declare module '#games' {
   export interface ModelGame {
     id: string; level: number; title: string; white: string; black: string; year: number; result: string;
     side: 'white' | 'black'; idea: string; lessons: string[]; pgn: string;
+    extra?: boolean;
   }
   const games: ModelGame[];
   export default games;
@@ -62,4 +71,21 @@ declare module '#bites' {
   }
   const bites: Record<string, OpeningBites>;
   export default bites;
+}
+declare module '#patterns' {
+  export interface Pattern {
+    id: string; name: string; level: number; idea: string; fen: string;
+    /** First moves that solve it. */
+    best: string[];
+    /** The whole forced line, replies included. */
+    line: string[];
+    why: string; themes?: string[];
+  }
+  const patterns: Pattern[];
+  export default patterns;
+}
+declare module '#glossary' {
+  export interface Term { term: string; meaning: string; see?: string[]; link?: string }
+  const terms: Term[];
+  export default terms;
 }

@@ -1,0 +1,10 @@
+.friend .page-head h1 { min-width: 0; }
+.friend input[type='text'] { width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; font-size: 17px; }
+.friend .panel input[type='text'] { background: var(--raised-2); }
+.friend input.code-input { text-align: center; font-size: 26px; font-weight: 750; letter-spacing: 0.22em; text-transform: uppercase; }
+.friend input.code-input::placeholder { letter-spacing: normal; font-size: 16px; font-weight: 500; text-transform: none; }
+.friend .tiles button { font-size: 15px; }
+.friend .friend-code { text-align: center; color: var(--text); line-height: 1.2; font-size: 44px; font-weight: 800; letter-spacing: 0.16em; padding-left: 0.16em; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+.friend .hero .btn, .friend .panel .btn { width: 100%; }
+.friend-status { text-align: center; }
+.phrases { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

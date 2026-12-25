@@ -10,10 +10,13 @@ import { BoardLab } from '../screens/BoardLab';
 import { Bots } from '../screens/Bots';
 import { Analysis } from '../screens/Analysis';
 import { Endgame } from '../screens/Endgame';
+import { Friend } from '../screens/Friend';
+import { FriendGame } from '../screens/FriendGame';
 import { Game } from '../screens/Game';
 import { Import } from '../screens/Import';
 import { Insights } from '../screens/Insights';
 import { Learn } from '../screens/Learn';
+import { libraryScreen } from '../screens/libraryRoutes';
 import { Library } from '../screens/Library';
 import { Coords, Daily, Streak } from '../screens/Practice';
 import { Lesson } from '../screens/Lesson';
@@ -23,6 +26,9 @@ import { Opening } from '../screens/Opening';
 import { OpeningTrain } from '../screens/OpeningTrain';
 import { PathScreen, UnitScreen } from '../screens/Path';
 import { Play } from '../screens/Play';
+import { PracticeRoute } from '../screens/PracticeHub';
+import { PuzzleHistory } from '../screens/PuzzleHistory';
+import { PuzzleStats } from '../screens/PuzzleStats';
 import { Puzzles } from '../screens/Puzzles';
 import { Review } from '../screens/Review';
 import { RoadmapScreen } from '../screens/Roadmap';
@@ -31,6 +37,8 @@ import { Backup, Settings } from '../screens/Settings';
 import { Odds } from '../screens/Odds';
 import { StudyRoute } from '../screens/StudyRoute';
 import '../styles/studies.css';
+import { Sets } from '../screens/Sets';
+import { Theme } from '../screens/Theme';
 import { Today } from '../screens/Today';
 import { Train } from '../screens/Train';
 import { You } from '../screens/You';
@@ -103,8 +111,13 @@ function screen(route: string[]) {
       if (b === 'streak') return <Streak />;
       if (b === 'daily') return <Daily />;
       if (b === 'coords') return <Coords />;
+      if (b === 'sets') return <Sets />;
+      if (b === 'history') return <PuzzleHistory />;
+      if (b === 'stats') return <PuzzleStats />;
+      if (b === 'theme') return <Theme key={route.join('/')} theme={c ?? ''} how={d} />;
       return <Puzzles />;
     case 'review': return <Review />;
+    case 'practice': return <PracticeRoute key={b} id={b ?? ''} />;
     case 'learn': return <Learn tab={b ?? 'lessons'} />;
     case 'lesson': return <Lesson id={b ?? ''} />;
     case 'endgame': return <Endgame key={b} id={b ?? ''} />;
@@ -119,6 +132,7 @@ function screen(route: string[]) {
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;
+    case 'friend': return b === 'play' ? <FriendGame /> : <Friend key={b} code={b} />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
     case 'import': return <Import />;
     case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
@@ -128,7 +142,7 @@ function screen(route: string[]) {
     case 'settings': return <Settings />;
     case 'backup': return <Backup />;
     case 'about': return <About />;
-    default: return <Today />;
+    default: return libraryScreen(route) ?? <Today />;
   }
 }
 
@@ -138,7 +152,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
-  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'game', 'analysis', 'studies'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {

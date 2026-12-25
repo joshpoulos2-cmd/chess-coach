@@ -23,6 +23,8 @@ export interface Settings {
   /** Board help in bot games (off keeps them rated) and in review and analysis. */
   aids: Aids;
   studyAids: Aids;
+  /** Speak lesson and review text with the phone's voice. */
+  readAloud?: boolean;
 }
 
 /** A rating with its uncertainty: rd is Glicko's deviation, t the last rated game. */
@@ -41,6 +43,9 @@ export interface ModelStat { done: boolean; found: number; asked: number }
 export interface PlanStep { kind: StepKind; target: number; done: number; ref?: string; title: string; reason: string }
 export interface Plan { date: string; minutes: number; steps: PlanStep[] }
 
+export interface RoundResult { t: number; score: number; total: number; level: number }
+export interface TrainerStat { level: number; best?: RoundResult; /** Newest first. */ recent: RoundResult[] }
+
 export interface Profile {
   onboarded: boolean;
   created: number;
@@ -58,6 +63,8 @@ export interface Profile {
   endgames: Record<string, EndgameStat>;
   models: Record<string, ModelStat>;
   rushBest: number;
+  /** The name a friend sees. */
+  friendName?: string;
   /** Best scores of the other practice modes, keyed "rush5", "streak", "coords-white". */
   best?: Record<string, number>;
   /** Opening path units: crowns 1 to 3 and when last played. */
@@ -71,12 +78,18 @@ export interface Profile {
   /** Clean solves in a row on the puzzle path, and puzzles already paid for. */
   pathRun?: number;
   pathAwarded?: string[];
+  /** Themes whose lesson has been shown. */
+  seenThemes?: string[];
+  /** Saved custom puzzle sets. */
+  sets?: PuzzleSet[];
   /** Puzzle difficulty (rating offset) and which side to play. */
   puzzlePrefs?: { difficulty: -300 | 0 | 200; side: 'any' | 'white' | 'black' };
   lastBackup: number;
   installDismissed: boolean;
   /** Roadmap stage placement put the user in (1-5). Set once. */
   roadmapStart?: number;
+  /** Practice trainers, keyed by trainer id. */
+  trainers?: Record<string, TrainerStat>;
   /** Deviation and last rated game of elo.play. */
   rd?: number;
   ratedAt?: number;
@@ -89,7 +102,11 @@ export interface Profile {
   external?: Partial<Record<`${ImportSource}:${'bullet' | 'blitz' | 'rapid'}`, { elo: number; t: number }>>;
 }
 
-export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily';
+export interface SetPass { t: number; ms: number; ok: number }
+/** A custom set, with its puzzles kept so that it repeats exactly. `theme` is '' for mixed. */
+export interface PuzzleSet { id: string; theme: string; puzzles: Puzzle[]; passes: SetPass[] }
+
+export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily' | 'set';
 
 export type LogEntry =
   | { id: string; t: number; k: 'puzzle'; pid: string; rating: number; themes: string[]; ok: boolean; ms: number; mode: PuzzleMode; elo: number }
@@ -104,6 +121,7 @@ export type CardData =
   | { kind: 'puzzle'; puzzle: Puzzle }
   | { kind: 'mistake'; fen: string; accept: string[]; best: string; note: string; gameId: string; /** 'model' when gameId names a model game. */ source?: 'model' }
   | { kind: 'endgame'; endgameId: string }
+  | { kind: 'pattern'; patternId: string }
   | { kind: 'opening'; openingId: string; fen: string; accept: string[]; comment: string; main: string };
 
 export interface Card { id: string; created: number; fsrs: FsrsState; data: CardData }
@@ -131,7 +149,7 @@ export type Result = '1-0' | '0-1' | '1/2-1/2' | '*';
 export interface Game {
   id: string;
   t: number;
-  source: 'bot' | 'chesscom' | 'lichess' | 'pgn';
+  source: 'bot' | 'friend' | 'chesscom' | 'lichess' | 'pgn';
   white: string;
   black: string;
   result: Result;
@@ -173,6 +191,8 @@ export interface CurrentGame {
   clock?: Clock;
   /** The mover's clock in seconds after each move. */
   times?: number[];
+  /** Pieces are hidden; you hold to peek. */
+  blind?: boolean;
   /** Moves already on the board when the game began, from a repertoire line. */
   from?: number;
 }

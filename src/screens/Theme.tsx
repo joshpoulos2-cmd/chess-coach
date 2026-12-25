@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { back, go, store, useStore } from '../app';
+import { findClue } from '../core/clue';
+import { EXAMPLES } from '../core/examples';
+import { fetchPuzzle, loadIndex } from '../core/puzzleData';
+import { themeProgress } from '../core/puzzleStats';
+import { recordPuzzle, seenPuzzles, seeTheme } from '../core/record';
+import { targetRating } from '../core/select';
+import { replay } from '../core/chess';
+import { themeLabel } from '../core/stats';
+import { THEMES } from '../core/themes';
+import type { Puzzle } from '../core/types';
+import { buildWalk } from '../core/walk';
+import { Board } from '../ui/Board';
+import { Button, Progress } from '../ui/common';
+import { Act, PuzzleShell, ScoreCard, Verdict } from '../ui/PuzzleShell';
+import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+const GUIDED = 3;
+const BEAT = 2600;
+
+/** The next guided puzzle, preferring one whose clue can be told. */
+async function guided(theme: string, used: Set<string>): Promise<Puzzle> {
+  let puzzle: Puzzle;
+  let tries = 0;
+  do {
+    const { profile, log } = store.data;
+    const seen = new Set([...seenPuzzles(log), ...used]);
+    puzzle = await fetchPuzzle({ target: targetRating(profile.elo.puzzle) - 100, themes: [theme], seen });
+    used.add(puzzle.id);
+    const line = replay(puzzle.fen, puzzle.moves.slice(0, 1));
+    if (findClue(line.fens[1]!, puzzle.moves.slice(1), { fen: puzzle.fen, move: puzzle.moves[0]! }, puzzle.themes)) break;
+  } while (++tries < 5);
+  return puzzle;
+}
+
+/** The worked example, playing itself until you take over. */
+function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolean; onDone: () => void; onSkip: () => void }) {
+  const { profile, log } = useStore().data;
+  const info = THEMES[theme]!;
+  const example = EXAMPLES[theme]!;
+  const walk = useMemo(() => buildWalk(example, example.moves), [theme]);
+  // Step 0 introduces the idea; step n shows the position after n half-moves.
+  const [step, setStep] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const last = walk.line.length;
+  useEffect(() => {
+    if (!auto || step >= last) return;
+    const t = setTimeout(() => setStep(step + 1), step === 0 ? BEAT + 1400 : BEAT);
+    return () => clearTimeout(t);
+  }, [step, auto]);
+
+  const to = (n: number) => { setAuto(false); setStep(Math.max(0, Math.min(last, n))); };
+  const at = Math.max(1, step);
+  const u = walk.line[at - 1]!;
+  const now = walk.steps.find((s) => s.ply === step);
+  const color = example.fen.split(' ')[1] === 'w' ? 'black' : 'white';
+
+  return (
+    <PuzzleShell
+      title={themeLabel(theme)} sub="Lesson" onBack={() => back('/puzzles')}
+      say={step === 0 ? (
+        short
+          ? <><p><strong>Remember:</strong> {info.remember}</p><p>{info.spot}</p></>
+          : <><p><strong>{info.what}</strong></p><p>How to spot it: {info.spot}</p></>
+      ) : (
+        <>
+          {now?.kind === 'you' && <Verdict tone="good" san={now.san} color={color} title="Example" />}
+          {now?.kind === 'clue' && <p><strong>The clue</strong></p>}
+          <p>{now?.text || `${color === 'white' ? 'White' : 'Black'} to move in this example.`}</p>
+          {step === last && walk.result && <p>{walk.result}</p>}
+          {step === last && <p><strong>Remember:</strong> {info.remember}</p>}
+        </>
+      )}
+      board={<Board fen={walk.fens[at]!} orientation={color} lastMove={[u.slice(0, 2), u.slice(2, 4)]} arrows={step ? now?.marks : []} />}
+      card={
+        <div class="score">
+          <div class="score-row"><span>Your level: <strong>{themeProgress(profile, log, theme)}</strong></span></div>
+          <Progress value={step / last} />
+        </div>
+      }
+      actions={<>
+        <Act icon="back" label="Previous" disabled={step === 0} onClick={() => to(step - 1)} />
+        {step < last
+          ? <Button variant="primary" icon="next" onClick={() => to(step + 1)}>{step === 0 ? 'Show me' : 'Next move'}</Button>
+          : <Button variant="primary" onClick={onDone}>{short ? 'Back to puzzles' : 'Try three'}</Button>}
+        <Act icon="arrow" label="Skip" onClick={onSkip} />
+      </>}
+    />
+  );
+}
+
+/**
+ * One theme: the idea, a worked example, then three guided puzzles.
+ * `how` is "back" or "short" when another screen sent you here and expects you back.
+ */
+export function Theme({ theme, how }: { theme: string; how?: string }) {
+  const [phase, setPhase] = useState<'lesson' | 'guided' | 'done'>('lesson');
+  const [n, setN] = useState(0);
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [error, setError] = useState('');
+  const [used] = useState(() => new Set<string>());
+  const known = !!THEMES[theme] && !!EXAMPLES[theme];
+
+  useEffect(() => {
+    if (!known) return go('/puzzles', true);
+    void seeTheme(store, theme);
+    loadIndex().catch(() => {});
+  }, [theme]);
+
+  const practise = () => go(`/puzzles/train/${theme}`, true);
+  const leave = () => (how ? back('/puzzles') : practise());
+  const load = (i: number) => {
+    setError('');
+    setPuzzle(null);
+    setN(i);
+    setPhase('guided');
+    guided(theme, used).then(setPuzzle, (e: Error) => setError(e.message));
+  };
+
+  if (!known) return null;
+  if (phase === 'lesson') {
+    return <Lesson theme={theme} short={how === 'short'} onSkip={leave} onDone={how === 'short' ? leave : () => load(0)} />;
+  }
+  const title = themeLabel(theme);
+  if (phase === 'guided' && puzzle) {
+    return (
+      <PuzzleSolver
+        key={puzzle.id} puzzle={puzzle} focusTheme={theme} clueNamed title={title} sub={`Guided ${n + 1} of ${GUIDED}`}
+        onBack={() => back('/puzzles')}
+        onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' })}
+        onNext={() => (n + 1 < GUIDED ? load(n + 1) : setPhase('done'))}
+      />
+    );
+  }
+  return (
+    <PuzzleShell
+      title={title} onBack={() => back('/puzzles')} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
+      say={
+        phase === 'done' ? <><p><strong>Lesson done.</strong> Now find them without being told.</p><p>Remember: {THEMES[theme]!.remember}</p></>
+          : <p>{error || 'Finding a puzzle.'}</p>
+      }
+      card={<ScoreCard />}
+      actions={
+        phase === 'done' ? <><Button onClick={() => back('/puzzles')}>Done</Button><Button variant="primary" onClick={practise}>Practise</Button></>
+          : error ? <><Button onClick={practise}>Skip</Button><Button variant="primary" onClick={() => load(n)}>Try again</Button></> : null
+      }
+    />
+  );
+}

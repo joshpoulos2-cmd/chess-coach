@@ -22,6 +22,7 @@ import { marks, useLive } from '../ui/useLive';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Progress } from '../ui/common';
 import { EvalGraph } from '../ui/EvalGraph';
+import { Spoken } from '../ui/Speak';
 
 export async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal) {
   const engine = getEngine();
@@ -135,6 +136,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
           go(analyseLink(after.fen()));
         }} /> : <>
         {at === 0 && <Story game={game} review={review} fens={fens} onPick={pick} />}
+        <Spoken text={move ? `${sans[at - 1]}. ${move.note}` : ''} />
         <EvalGraph evals={review.evals} at={at} onPick={pick} />
         {sans.length > 0 && <div class="movestrip" ref={list}>
           {sans.map((san, i) => (

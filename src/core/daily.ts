@@ -39,19 +39,19 @@ const LEARN_SLOT: ((c: Ctx) => NewStep | null)[] = [
   ({ data, content, map }) => {
     const l = nextLesson(data.profile, map.current.n, content.lessons);
     if (!l) return null;
-    const why = l.level === map.current.n ? serves(map, 'lessons', 'lessons') : '';
+    const why = l.level === map.current.n && !l.extra ? serves(map, 'lessons', 'lessons') : '';
     return { kind: 'lesson', target: 1, title: l.title, ref: l.id, reason: `Next lesson for you, about ${l.mins} minutes.${why}` };
   },
   ({ data, content, map }) => {
     const e = nextAt(content.endgames.filter((x) => !data.profile.endgames[x.id]?.passed), map.current.n);
     if (!e) return null;
-    const why = e.level === map.current.n ? serves(map, 'practice', 'practice') : '';
+    const why = e.level === map.current.n && !e.extra ? serves(map, 'practice', 'practice') : '';
     return { kind: 'endgame', target: 1, title: e.title, ref: e.id, reason: `An endgame to play out in ${e.maxMoves} moves.${why}` };
   },
   ({ data, content, map }) => {
     const g = nextAt(content.games.filter((x) => !data.profile.models[x.id]?.done), map.current.n);
     if (!g) return null;
-    const why = g.level === map.current.n ? serves(map, 'practice', 'practice') : '';
+    const why = g.level === map.current.n && !g.extra ? serves(map, 'practice', 'practice') : '';
     return { kind: 'model', target: 1, title: g.title, ref: g.id, reason: `Find the key moves of ${g.white} against ${g.black}.${why}` };
   },
 ];
