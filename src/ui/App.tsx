@@ -5,10 +5,12 @@ import { today } from '../core/record';
 import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
 import { Analysis } from '../screens/Analysis';
+import { Endgame } from '../screens/Endgame';
 import { Game } from '../screens/Game';
 import { Import } from '../screens/Import';
 import { Learn } from '../screens/Learn';
 import { Lesson } from '../screens/Lesson';
+import { Model } from '../screens/Model';
 import { InstallHint, Onboarding } from '../screens/Onboarding';
 import { Opening } from '../screens/Opening';
 import { OpeningTrain } from '../screens/OpeningTrain';
@@ -88,6 +90,8 @@ function screen(route: string[]) {
     case 'review': return <Review />;
     case 'learn': return <Learn tab={b ?? 'lessons'} />;
     case 'lesson': return <Lesson id={b ?? ''} />;
+    case 'endgame': return <Endgame key={b} id={b ?? ''} />;
+    case 'model': return <Model key={b} id={b ?? ''} />;
     case 'opening':
       if (c === 'learn') return <OpeningTrain key="learn" id={b!} line={Number(d ?? 0)} />;
       if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} focus={d === undefined ? undefined : Number(d)} />;
@@ -111,7 +115,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
-  useTrainingTime(['puzzles', 'review', 'lesson', 'opening', 'game', 'analysis'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'game', 'analysis'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   useEffect(() => {
     addEventListener('pointerdown', unlockAudio);

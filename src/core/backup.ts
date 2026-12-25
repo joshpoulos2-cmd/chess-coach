@@ -17,6 +17,7 @@ const isPuzzle = (p: unknown) => isObj(p) && str(p.id) && str(p.fen) && strs(p.m
 function isCardData(d: unknown) {
   if (!isObj(d)) return false;
   if (d.kind === 'puzzle') return isPuzzle(d.puzzle);
+  if (d.kind === 'endgame') return str(d.endgameId);
   return (d.kind === 'mistake' || d.kind === 'opening') && str(d.fen) && strs(d.accept);
 }
 
@@ -31,6 +32,9 @@ function validate(d: unknown): string | null {
   if (!every(p.lessons, (x) => num(x.step))) return 'lessons';
   if (!every(p.lines, (x) => num(x.streak))) return 'openings';
   if (!strs(p.repertoire)) return 'repertoire';
+  // Absent in backups made before these existed.
+  if (p.endgames !== undefined && !every(p.endgames, (x) => typeof x.passed === 'boolean' && num(x.best) && num(x.tries))) return 'endgames';
+  if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';
   const logOk = Array.isArray(d.log) && d.log.every((e) => isObj(e) && str(e.id) && num(e.t) && num(e.elo)
     && (e.k === 'play' || (e.k === 'puzzle' && str(e.pid) && strs(e.themes))));

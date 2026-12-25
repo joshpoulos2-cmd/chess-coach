@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Step } from '#lessons';
 import { tryMove } from '../core/chess';
@@ -7,11 +8,23 @@ import { play } from '../core/sound';
 import { Board } from './Board';
 import { BoardScreen, Button, Feedback } from './common';
 
-interface Props { step: Extract<Step, { k: 'play' }>; title: string; sub: string; onBack: () => void; onNext: () => void }
+interface Props {
+  step: Extract<Step, { k: 'play' }>; title: string; sub: string; onBack: () => void; onNext: () => void;
+  /** Your own move budget: a win must come within it, a draw is safe once you survive it. */
+  maxMoves?: number;
+  /** A hint shown on request. */
+  tip?: string;
+  /** Once per attempt. abandoned = restarted before it ended. */
+  onResult?: (ok: boolean, moves: number, abandoned: boolean) => void;
+  /** Replaces the lesson's buttons once an attempt ends. */
+  finished?: (ok: boolean, retry: () => void) => ComponentChildren;
+}
 const HOLD_MOVES = 30;
 
 /** Play a position out against the full strength engine. */
-export function PlayStep({ step, title, sub, onBack, onNext }: Props) {
+export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished }: Props) {
+  const hold = maxMoves ?? HOLD_MOVES;
+  const [tipOpen, setTipOpen] = useState(false);
   const me = step.fen.split(' ')[1] as 'w' | 'b';
   const color = me === 'w' ? 'white' : 'black';
   const chess = useRef(new Chess(step.fen));
@@ -35,11 +48,17 @@ export function PlayStep({ step, title, sub, onBack, onNext }: Props) {
     return null;
   };
 
+  const finish = (r: { ok: boolean; text: string }) => {
+    setResult(r);
+    play(r.ok ? 'success' : 'fail');
+    onResult?.(r.ok, count.current, false);
+  };
+
   const after = (from: string, to: string, captured: boolean) => {
     play(captured ? 'capture' : 'move');
     setView({ fen: chess.current.fen(), last: [from, to] });
     const r = judge();
-    if (r) { setResult(r); play(r.ok ? 'success' : 'fail'); }
+    if (r) finish(r);
     return r;
   };
 
@@ -52,11 +71,11 @@ export function PlayStep({ step, title, sub, onBack, onNext }: Props) {
       const a = await engine.analyse(chess.current.fen(), { movetime: 500, signal });
       const m = tryMove(chess.current, a.best);
       if (!m || after(m.from, m.to, !!m.captured)) return;
-      if (step.goal === 'draw' && count.current >= HOLD_MOVES) {
+      if (step.goal === 'draw' && count.current >= hold) {
         const e = await engine.analyse(chess.current.fen(), { movetime: 800, signal });
         const mine = me === 'w' ? e.cp : -e.cp;
-        const holds = mine >= -150;
-        setResult({ ok: holds, text: holds ? `${HOLD_MOVES} moves and still holding. That is a draw.` : 'The position can no longer be held.' });
+        const holds = mine >= -250;
+        finish({ ok: holds, text: holds ? `${hold} moves and still holding. That is a draw.` : 'The position can no longer be held.' });
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -69,10 +88,14 @@ export function PlayStep({ step, title, sub, onBack, onNext }: Props) {
     const m = tryMove(chess.current, uci);
     if (!m) return;
     count.current++;
-    if (!after(m.from, m.to, !!m.captured)) void reply();
+    if (after(m.from, m.to, !!m.captured)) return;
+    if (step.goal === 'win' && maxMoves && count.current >= maxMoves)
+      finish({ ok: false, text: `That took more than ${maxMoves} moves. Try again and head straight for the plan.` });
+    else void reply();
   };
 
   const retry = () => {
+    if (!result && count.current) onResult?.(false, count.current, true);
     abort.current.abort();
     abort.current = new AbortController();
     chess.current = new Chess(step.fen);
@@ -87,18 +110,22 @@ export function PlayStep({ step, title, sub, onBack, onNext }: Props) {
       board={<Board fen={view.fen} lastMove={view.last} orientation={color}
         movable={result || thinking || error ? false : color} onMove={onMove} />}
       panel={
-        result ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.ok ? 'Goal reached' : 'Try again'}>{result.text}</Feedback> :
+        result ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.ok ? 'Goal reached' : 'Try again'}>
+          {result.text}{result.ok && maxMoves ? ` ${count.current} ${count.current === 1 ? 'move' : 'moves'}.` : ''}
+        </Feedback> :
         error ? <Feedback tone="warn" title="Engine problem">{error}</Feedback> :
         <Feedback title={thinking ? 'Thinking' : step.goal === 'win' ? 'Win this' : 'Hold the draw'}>
-          {step.text} {step.goal === 'draw' && `Move ${count.current} of ${HOLD_MOVES}.`}
+          {tipOpen ? tip : step.text} {(maxMoves || step.goal === 'draw') && `Moves: ${count.current} of ${hold}.`}
         </Feedback>
       }
       actions={
-        result?.ok ? <Button variant="primary" onClick={onNext}>Continue</Button> : <>
-          <Button icon="refresh" onClick={retry}>Restart</Button>
-          {error && <Button onClick={() => void reply()}>Retry engine</Button>}
-          <Button variant="ghost" onClick={onNext}>Skip</Button>
-        </>
+        result && finished ? finished(result.ok, retry)
+          : result?.ok ? <Button variant="primary" onClick={onNext}>Continue</Button> : <>
+            <Button icon="refresh" onClick={retry}>Restart</Button>
+            {error && <Button onClick={() => void reply()}>Retry engine</Button>}
+            {tip && !result && <Button icon="hint" onClick={() => setTipOpen(!tipOpen)}>{tipOpen ? 'Goal' : 'Tip'}</Button>}
+            {!finished && <Button variant="ghost" onClick={onNext}>Skip</Button>}
+          </>
       } />
   );
 }

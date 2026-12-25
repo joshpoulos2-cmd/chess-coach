@@ -125,3 +125,16 @@
 .goal + .goal { border-top: 1px solid var(--line); }
 .goal .row-sub { display: flex; flex-direction: column; gap: 6px; }
 .goal .row-trail { color: var(--accent); }
+
+.level-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 4px; border: 0; background: none; text-align: left; }
+.level-head span { flex: 1; display: flex; flex-direction: column; }
+.level-head b { font-size: 16px; }
+.level-head small { color: var(--muted); font-size: 13px; }
+.level-head svg { color: var(--muted); transition: transform 0.15s; }
+.level-head[aria-expanded='true'] svg { transform: rotate(90deg); }
+
+.strip { display: flex; gap: 2px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip button { flex: none; min-height: 44px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 15px; white-space: nowrap; }
+.strip button.on { background: var(--raised-2); color: var(--text); font-weight: 700; }
+.takeaways { padding-left: 20px; margin-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.4; }

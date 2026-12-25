@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
+import endgames from '#endgames';
+import games from '#games';
 import openings from '#openings';
 import { recordReview } from '../core/record';
 import { dueCards } from '../core/srs';
@@ -7,6 +9,7 @@ import { Button, Feedback, BoardScreen } from '../ui/common';
 import { usePlanStep } from '../ui/PlanNext';
 import { PositionDrill } from '../ui/PositionDrill';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+import { EndgamePlay, goalText } from './Endgame';
 
 export function Review() {
   const s = useStore();
@@ -39,11 +42,27 @@ export function Review() {
         onResult={(r) => void recordReview(store, card, r)} onNext={next} />
     );
   }
+  if (d.kind === 'endgame') {
+    const endgame = endgames.find((e) => e.id === d.endgameId);
+    if (!endgame) {
+      return (
+        <BoardScreen title="Review" sub={sub} onBack={leave} board={<div class="board" />}
+          panel={<Feedback title="No longer available">This endgame was removed from the app.</Feedback>}
+          actions={<Button variant="primary" onClick={next}>Next</Button>} />
+      );
+    }
+    return (
+      <EndgamePlay key={card.id + i} endgame={endgame} card={card} sub={`${sub}. ${goalText(endgame)}`} onBack={leave}
+        onNext={next} nextLabel="Next" />
+    );
+  }
+  const model = d.kind === 'mistake' && d.source === 'model' ? games.find((g) => g.id === d.gameId) : null;
+  const fromModel = d.kind === 'mistake' && d.source === 'model';
   const opening = d.kind === 'opening' ? openings.find((o) => o.id === d.openingId) : null;
   return (
-    <PositionDrill key={card.id + i} title={d.kind === 'mistake' ? 'Your game' : opening?.name ?? 'Opening'} sub={sub} onBack={leave}
+    <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : opening?.name ?? 'Opening'} sub={sub} onBack={leave}
       fen={d.fen} accept={d.accept} best={d.kind === 'mistake' ? d.best : d.main}
-      prompt={d.kind === 'mistake' ? 'Find the better move than the one you played.' : 'What is your repertoire move?'}
+      prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : 'What is your repertoire move?'}
       explain={d.kind === 'mistake' ? d.note : d.comment || 'This is the line you learned.'}
       onResult={(r) => void recordReview(store, card, r)} onNext={next} />
   );

@@ -1,7 +1,7 @@
 import lessons from '#lessons';
 import { levelFor } from './elo';
 import { openingTask } from './repertoire';
-import { CONTENT, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
+import { CONTENT, nextAt, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
 import { dueCards } from './srs';
 import { dayKey, themeLabel, weakestThisWeek } from './stats';
 import type { AppData, Plan, PlanStep, Profile, StepKind } from './types';
@@ -15,14 +15,14 @@ export function nextLesson(p: Profile, level = levelFor(p.elo.puzzle), list = le
 }
 
 type NewStep = Omit<PlanStep, 'done'>;
-interface Ctx { data: AppData; content: Content; map: Roadmap }
+interface Ctx { data: AppData; content: Content; map: Roadmap; now: number }
 
 /** " For your Stage 2 lessons goal.", only while that goal is open. */
 const serves = (map: Roadmap, kind: GoalKind, words: string) =>
   map.current.goals.some((g) => g.kind === kind && !g.done) ? ` For your Stage ${map.current.n} ${words} goal.` : '';
 
-function openingStep({ data, content, map }: Ctx): NewStep | null {
-  const task = openingTask(data.profile, content.openings, map.current.n, levelFor(data.profile.elo.puzzle));
+function openingStep({ data, content, map, now }: Ctx): NewStep | null {
+  const task = openingTask(data.profile, content.openings, map.current.n, levelFor(data.profile.elo.puzzle), now);
   if (!task) return null;
   const line = task.opening.lines[task.index]!.name;
   const learning = task.mode === 'learn';
@@ -43,6 +43,18 @@ const LEARN_SLOT: ((c: Ctx) => NewStep | null)[] = [
     const why = l.level === map.current.n ? serves(map, 'lessons', 'lessons') : '';
     return { kind: 'lesson', target: 1, title: l.title, ref: l.id, reason: `Next lesson for you, about ${l.mins} minutes.${why}` };
   },
+  ({ data, content, map }) => {
+    const e = nextAt(content.endgames.filter((x) => !data.profile.endgames[x.id]?.passed), map.current.n);
+    if (!e) return null;
+    const why = e.level === map.current.n ? serves(map, 'practice', 'practice') : '';
+    return { kind: 'endgame', target: 1, title: e.title, ref: e.id, reason: `An endgame to play out in ${e.maxMoves} moves.${why}` };
+  },
+  ({ data, content, map }) => {
+    const g = nextAt(content.games.filter((x) => !data.profile.models[x.id]?.done), map.current.n);
+    if (!g) return null;
+    const why = g.level === map.current.n ? serves(map, 'practice', 'practice') : '';
+    return { kind: 'model', target: 1, title: g.title, ref: g.id, reason: `Find the key moves of ${g.white} against ${g.black}.${why}` };
+  },
 ];
 
 const dayNumber = (t: number) => {
@@ -54,7 +66,7 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
   const p = data.profile;
   const minutes = p.settings.minutes;
   const size = minutes === 10 ? 0 : minutes === 20 ? 1 : 2;
-  const ctx: Ctx = { data, content, map: roadmap(data, content) };
+  const ctx: Ctx = { data, content, map: roadmap(data, content), now };
   const steps: PlanStep[] = [];
   const add = (s: NewStep | null) => { if (s) steps.push({ ...s, done: 0 }); };
 
@@ -75,10 +87,13 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
 
   const day = dayNumber(now);
   const offers = size ? LEARN_SLOT.flatMap((f) => f(ctx) ?? []) : [];
-  const learn = offers[(size === 1 ? Math.floor(day / 2) : day) % (offers.length || 1)] ?? null;
+  // A brand new player's first plan starts with a lesson.
+  const first = !p.plan && !Object.values(p.lessons).some((l) => l.done)
+    ? offers.find((o) => o.kind === 'lesson') : undefined;
+  const learn = first ?? offers[(size === 1 ? Math.floor(day / 2) : day) % (offers.length || 1)] ?? null;
   const game: NewStep = { kind: 'game', target: 1, title: 'Play a game',
     reason: `Use what you practised, then review it.${serves(ctx.map, 'games', 'games')}` };
-  if (size === 1) add(day % 2 === 0 && learn ? learn : game);
+  if (size === 1) add((first || day % 2 === 0) && learn ? learn : game);
   if (size === 2) { add(learn); add(game); }
   return { date: dayKey(now), minutes, steps };
 }
@@ -88,7 +103,7 @@ export function topUpPlan(data: AppData, now = Date.now(), content: Content = CO
   const plan = data.profile.plan;
   if (!plan || plan.date !== dayKey(now) || plan.steps.some((s) => s.kind === 'opening')) return null;
   if (plan.steps.every((s) => s.done >= s.target)) return null;
-  const step = openingStep({ data, content, map: roadmap(data, content) });
+  const step = openingStep({ data, content, map: roadmap(data, content), now });
   if (!step) return null;
   const after = plan.steps.reduce((at, s, i) => (s.kind === 'review' || s.kind === 'puzzles' ? i + 1 : at), 0);
   return { ...plan, steps: [...plan.steps.slice(0, after), { ...step, done: 0 }, ...plan.steps.slice(after)] };
@@ -108,6 +123,8 @@ export function stepRoute(s: PlanStep): string {
     case 'review': return '/review';
     case 'puzzles': return '/puzzles/train';
     case 'lesson': return `/lesson/${s.ref}`;
+    case 'endgame': return `/endgame/${s.ref}`;
+    case 'model': return `/model/${s.ref}`;
     case 'opening': { const [o, i, mode = 'learn'] = s.ref!.split('/'); return `/opening/${o}/${mode}/${i}`; }
     case 'game': return '/play';
   }

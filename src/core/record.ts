@@ -83,6 +83,42 @@ export function recordLine(store: Store, key: string, how: 'learned' | 'clean' |
   });
 }
 
+/** One attempt at an endgame. An abandoned one (restarted midway) counts as a try only. */
+export function recordEndgame(store: Store, id: string, ok: boolean, moves: number, abandoned = false) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    const e = (p.endgames[id] ??= { passed: false, best: 0, tries: 0 });
+    e.tries++;
+    if (ok) {
+      e.passed = true;
+      e.best = e.best ? Math.min(e.best, moves) : moves;
+      const cardId = `e:${id}`;
+      // First recall check about a week out.
+      if (!tx.data.cards[cardId]) tx.card(review(newCard(cardId, { kind: 'endgame', endgameId: id }), Rating.Easy));
+    }
+    if (abandoned) return;
+    today(p).lessons++;
+    bumpPlan(p, 'endgame');
+  });
+}
+
+/** A question from a model game that was missed. Saving again only widens what is accepted. */
+export function recordQuestion(store: Store, id: string, data: Extract<CardData, { kind: 'mistake' }>) {
+  return store.commit((tx) => {
+    const old = tx.data.cards[id];
+    tx.card(old ? { ...old, data } : review(newCard(id, data), Rating.Again));
+  });
+}
+
+export function recordModel(store: Store, id: string, found: number, asked: number) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    p.models[id] = { done: true, found, asked };
+    today(p).lessons++;
+    bumpPlan(p, 'model');
+  });
+}
+
 /** score is from the user's side; null for unrated games. */
 export function recordGame(store: Store, game: Game, score: number | null) {
   return store.commit((tx) => {

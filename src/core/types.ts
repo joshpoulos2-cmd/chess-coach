@@ -17,7 +17,10 @@ export interface Settings {
 
 export interface DayStat { sec: number; puzzles: number; reviews: number; lessons: number; lines: number; games: number }
 
-export type StepKind = 'review' | 'puzzles' | 'lesson' | 'opening' | 'game';
+export type StepKind = 'review' | 'puzzles' | 'lesson' | 'endgame' | 'model' | 'opening' | 'game';
+
+export interface EndgameStat { passed: boolean; /** Fewest moves in a pass, 0 before one. */ best: number; tries: number }
+export interface ModelStat { done: boolean; found: number; asked: number }
 export interface PlanStep { kind: StepKind; target: number; done: number; ref?: string; title: string; reason: string }
 export interface Plan { date: string; minutes: number; steps: PlanStep[] }
 
@@ -33,6 +36,8 @@ export interface Profile {
   lessons: Record<string, { step: number; done: boolean; sub?: number }>;
   lines: Record<string, { learned: boolean; streak: number; last?: number }>;
   repertoire: string[];
+  endgames: Record<string, EndgameStat>;
+  models: Record<string, ModelStat>;
   rushBest: number;
   plan: Plan | null;
   pending: Puzzle | null;
@@ -55,7 +60,8 @@ export interface FsrsState {
 
 export type CardData =
   | { kind: 'puzzle'; puzzle: Puzzle }
-  | { kind: 'mistake'; fen: string; accept: string[]; best: string; note: string; gameId: string }
+  | { kind: 'mistake'; fen: string; accept: string[]; best: string; note: string; gameId: string; /** 'model' when gameId names a model game. */ source?: 'model' }
+  | { kind: 'endgame'; endgameId: string }
   | { kind: 'opening'; openingId: string; fen: string; accept: string[]; comment: string; main: string };
 
 export interface Card { id: string; created: number; fsrs: FsrsState; data: CardData }

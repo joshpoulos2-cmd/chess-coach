@@ -19,3 +19,19 @@ declare module '#lessons' {
   const lessons: Lesson[];
   export default lessons;
 }
+declare module '#endgames' {
+  export interface Endgame {
+    id: string; level: number; title: string; idea: string; tip: string; fen: string;
+    goal: 'win' | 'draw'; maxMoves: number;
+  }
+  const endgames: Endgame[];
+  export default endgames;
+}
+declare module '#games' {
+  export interface ModelGame {
+    id: string; level: number; title: string; white: string; black: string; year: number; result: string;
+    side: 'white' | 'black'; idea: string; lessons: string[]; pgn: string;
+  }
+  const games: ModelGame[];
+  export default games;
+}

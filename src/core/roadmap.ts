@@ -1,3 +1,5 @@
+import endgames, { type Endgame } from '#endgames';
+import games, { type ModelGame } from '#games';
 import lessons, { type Lesson } from '#lessons';
 import openings, { type Opening } from '#openings';
 import { levelFor } from './elo';
@@ -5,8 +7,12 @@ import { fits, learnedAny, lineKey, mastery, openingTask, SLOT_WORDS, unmetSlots
 import { themeLabel } from './stats';
 import type { AppData, Profile } from './types';
 
-export interface Content { lessons: Lesson[]; openings: Opening[] }
-export const CONTENT: Content = { lessons, openings };
+export interface Content { lessons: Lesson[]; openings: Opening[]; endgames: Endgame[]; games: ModelGame[] }
+export const CONTENT: Content = { lessons, openings, endgames, games };
+
+/** The next endgame or model game: this level first, then harder, then whatever is left. */
+export const nextAt = <T extends { level: number }>(open: T[], level: number): T | null =>
+  open.find((x) => x.level === level) ?? open.find((x) => x.level > level) ?? open[0] ?? null;
 
 export interface StageDef { n: number; name: string; floor: number; top: number; blurb: string; themes: string[]; games: number }
 
@@ -23,7 +29,7 @@ export const STAGES: StageDef[] = [
     blurb: 'You find quiet moves and turn small edges into wins.' },
 ];
 
-export type GoalKind = 'lessons' | 'elo' | 'themes' | 'openings' | 'games';
+export type GoalKind = 'lessons' | 'elo' | 'themes' | 'openings' | 'games' | 'practice';
 export interface Goal {
   kind: GoalKind;
   title: string;
@@ -168,7 +174,32 @@ const gameGoal: Provider = ({ data, stage }) => {
   });
 };
 
-const PROVIDERS: Provider[] = [lessonGoal, eloGoal, themeGoal, openingGoal, gameGoal];
+/** Endgames and model games of the level share one goal. */
+const practiceGoal: Provider = ({ data, content, stage }) => {
+  const ends = content.endgames.filter((e) => e.level === stage.n);
+  const models = content.games.filter((g) => g.level === stage.n);
+  const total = ends.length + models.length;
+  if (!total) return null;
+  const openEnds = ends.filter((e) => !data.profile.endgames[e.id]?.passed);
+  const openModels = models.filter((g) => !data.profile.models[g.id]?.done);
+  const end = openEnds[0];
+  const model = openModels[0];
+  const parts = [
+    ends.length ? `${ends.length - openEnds.length} of ${ends.length} endgames` : '',
+    models.length ? `${models.length - openModels.length} of ${models.length} games` : '',
+  ].filter(Boolean);
+  return goal({
+    kind: 'practice',
+    title: !models.length ? 'Pass the endgames' : !ends.length ? 'Study the model games' : 'Pass the endgames and study the model games',
+    detail: parts.join(', '),
+    progress: (total - openEnds.length - openModels.length) / total,
+    route: end ? `/endgame/${end.id}` : model ? `/model/${model.id}` : '/learn/endgames',
+    next: end ? `Play out "${end.title}"` : model ? `Study "${model.title}"` : 'Practice done',
+    reason: end ? 'Endings turn a better position into a result.' : 'Guessing a master\'s moves teaches planning.',
+  });
+};
+
+const PROVIDERS: Provider[] = [lessonGoal, eloGoal, themeGoal, openingGoal, practiceGoal, gameGoal];
 
 export type StageStatus = 'skipped' | 'done' | 'current' | 'ahead';
 export interface Stage extends StageDef { goals: Goal[]; progress: number; status: StageStatus }

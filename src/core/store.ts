@@ -16,6 +16,8 @@ export const defaultProfile = (): Profile => ({
   lessons: {},
   lines: {},
   repertoire: [],
+  endgames: {},
+  models: {},
   rushBest: 0,
   plan: null,
   pending: null,

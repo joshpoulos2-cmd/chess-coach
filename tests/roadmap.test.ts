@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Endgame } from '#endgames';
+import type { ModelGame } from '#games';
 import type { Lesson } from '#lessons';
 import type { Opening } from '#openings';
 import { readBackup } from '../src/core/backup';
@@ -14,7 +16,12 @@ const op = (id: string, side: 'white' | 'black', level: number, first: string, l
   lines: Array.from({ length: lines }, (_, i) => ({ name: `${id} ${i}`, pgn: `1. ${first} {x} e5` })),
 });
 const lesson = (id: string, level: number): Lesson => ({ id, level, title: id, mins: 5, steps: [] });
+const endgame = (id: string, level: number): Endgame => ({ id, level, title: id, idea: '', tip: '', fen: '', goal: 'win', maxMoves: 20 });
+const model = (id: string, level: number): ModelGame =>
+  ({ id, level, title: id, white: 'A', black: 'B', year: 1900, result: '1-0', side: 'white', idea: '', lessons: [], pgn: '1. e4' });
 const content: Content = {
+  endgames: [endgame('end1', 1), endgame('end2', 2)],
+  games: [model('g1', 1), model('g2', 2)],
   lessons: [lesson('a', 1), lesson('b', 1), lesson('c', 2)],
   openings: [op('w1', 'white', 1, 'e4'), op('w3', 'white', 3, 'd4'), op('vsE4', 'black', 1, 'e4'), op('vsD4', 'black', 2, 'd4')],
 };
@@ -46,6 +53,8 @@ describe('roadmap', () => {
     for (const t of STAGES[0]!.themes) d.profile.themes[t] = { elo: 750, n: 10, ok: 8 };
     learn(d, 'w1/0');
     learn(d, 'vsE4/0');
+    d.profile.endgames.end1 = { passed: true, best: 9, tries: 1 };
+    d.profile.models.g1 = { done: true, found: 1, asked: 2 };
     for (let i = 0; i < 3; i++)
       d.games[i] = { id: `${i}`, t: i, source: 'bot', white: '', black: '', result: '1-0', userColor: 'white', startFen: '', moves: [], review: { evals: [], moves: [], accuracy: { white: 0, black: 0 } } };
     const map = roadmap(d, content);
@@ -88,15 +97,38 @@ describe('opening choice', () => {
   it('fills a repertoire gap, then deepens, then practises the weakest', () => {
     const d = at(1000, 2);
     d.profile.repertoire = ['w1', 'vsE4'];
-    learn(d, 'w1/0');
-    learn(d, 'vsE4/0');
+    learn(d, 'w1/0', 1);
+    learn(d, 'vsE4/0', 1);
     expect(openingTask(d.profile, content.openings, 2, 2)!).toMatchObject({ need: 'd4', opening: { id: 'vsD4' } });
     d.profile.repertoire.push('vsD4');
-    learn(d, 'vsD4/0');
+    learn(d, 'vsD4/0', 1);
     expect(openingTask(d.profile, content.openings, 2, 2)!).toMatchObject({ mode: 'learn', opening: { id: 'w1' }, index: 1 });
     for (const k of ['w1/0', 'w1/1', 'vsE4/0', 'vsE4/1', 'vsD4/0', 'vsD4/1']) learn(d, k, 2, 100);
     learn(d, 'vsE4/1', 2, 5);
     expect(openingTask(d.profile, content.openings, 2, 2)!).toMatchObject({ mode: 'practise', opening: { id: 'vsE4' }, index: 1 });
+  });
+});
+
+describe('recall before new lines', () => {
+  it('practises a line learned earlier and not yet recalled', () => {
+    const d = at(700, 1);
+    d.profile.repertoire = ['w1'];
+    const now = Date.UTC(2026, 0, 10, 12);
+    learn(d, 'w1/0', 0, now);
+    d.profile.repertoire.push('vsE4');
+    learn(d, 'vsE4/0', 1, now);
+    expect(openingTask(d.profile, content.openings, 1, 1, now)!.mode).toBe('learn');
+    expect(openingTask(d.profile, content.openings, 1, 1, now + 86_400_000)!)
+      .toMatchObject({ mode: 'practise', opening: { id: 'w1' }, index: 0 });
+  });
+  it('suggests an answer to other first moves from Stage 3 without requiring it', () => {
+    const list = [...content.openings, { ...op('vsC4', 'black', 3, 'c4'), vs: 'other' as const }];
+    const d = at(1300, 3);
+    d.profile.repertoire = ['w1', 'vsE4', 'vsD4'];
+    for (const k of ['w1/0', 'vsE4/0', 'vsD4/0']) learn(d, k, 3);
+    expect(openingTask(d.profile, list, 3, 3)!).toMatchObject({ need: 'other', opening: { id: 'vsC4' } });
+    expect(openingTask(d.profile, list, 2, 2)!.need).toBeUndefined();
+    expect(roadmap(d, { ...content, openings: list }).stages[2]!.goals.find((g) => g.kind === 'openings')!.done).toBe(true);
   });
 });
 
@@ -110,10 +142,22 @@ describe('daily plan', () => {
       expect(kinds.length).toBe(minutes === 10 ? 2 : minutes === 20 ? 3 : 4);
     }
   });
-  it('alternates lesson and game at 20 minutes', () => {
+  it('starts a new player with the lesson, not the game', () => {
     const d = at(800, 1);
+    for (const day of [1, 2]) expect(buildPlan(d, Date.UTC(2026, 0, day, 12), content).steps.at(-1)!.kind).toBe('lesson');
+  });
+  it('rotates the learning slot through lessons, endgames and model games', () => {
+    const d = at(800, 1);
+    d.profile.settings.minutes = 30;
+    d.profile.lessons.a = { step: 0, done: true };
+    const kinds = [0, 1, 2].map((i) => buildPlan(d, Date.UTC(2026, 0, 1 + i, 12), content).steps.at(-2)!.kind);
+    expect([...kinds].sort()).toEqual(['endgame', 'lesson', 'model']);
+  });
+  it('alternates learning and a game at 20 minutes', () => {
+    const d = at(800, 1);
+    d.profile.plan = { date: '2000-01-01', minutes: 20, steps: [] };
     const kinds = [0, 1].map((i) => buildPlan(d, Date.UTC(2026, 0, 1 + i, 12), content).steps.at(-1)!.kind);
-    expect([...kinds].sort()).toEqual(['game', 'lesson']);
+    expect(kinds.filter((k) => k === 'game')).toHaveLength(1);
   });
   it('adds only the missing opening step to an unfinished plan of today', () => {
     const d = at(800, 1);
@@ -149,7 +193,7 @@ describe('version 1 data', () => {
 
   it('loads a backup and places it on the roadmap once', async () => {
     const { data } = readBackup(file);
-    expect(data.profile).toEqual({ ...profile, roadmapStart: 3 });
+    expect(data.profile).toEqual({ ...profile, endgames: {}, models: {}, roadmapStart: 3 });
     const store = new Store(memoryBackend());
     await store.init();
     await store.replace(data);

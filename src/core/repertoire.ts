@@ -1,4 +1,5 @@
 import type { Opening } from '#openings';
+import { dayKey } from './stats';
 import type { Profile } from './types';
 
 export const lineKey = (openingId: string, index: number) => `${openingId}/${index}`;
@@ -14,9 +15,9 @@ export function openingVs(o: Opening): Reply {
 }
 
 /** A gap a repertoire can fill. 'black' means any Black opening. */
-export type Slot = 'white' | 'black' | 'e4' | 'd4';
+export type Slot = 'white' | 'black' | 'e4' | 'd4' | 'other';
 export const SLOT_WORDS: Record<Slot, string> = {
-  white: 'a White opening', black: 'a Black opening', e4: 'a reply to e4', d4: 'a reply to d4',
+  white: 'a White opening', black: 'a Black opening', e4: 'a reply to e4', d4: 'a reply to d4', other: 'a reply to other first moves',
 };
 export const fits = (o: Opening, slot: Slot) =>
   slot === 'white' ? o.side === 'white' : o.side === 'black' && (slot === 'black' || openingVs(o) === slot);
@@ -29,6 +30,12 @@ const unlearned = (p: Profile, o: Opening) => o.lines.findIndex((_, i) => !p.lin
 export const unmetSlots = (p: Profile, openings: Opening[], stage: number) =>
   stageSlots(stage).filter((s) =>
     !openings.some((o) => fits(o, s) && (stage === 1 || p.repertoire.includes(o.id)) && learnedAny(p, o)));
+
+/** Gaps worth suggesting: the goal's slots, and from Stage 3 an answer to other first moves. */
+export const gapSlots = (p: Profile, openings: Opening[], stage: number): Slot[] => {
+  const covered = openings.some((o) => fits(o, 'other') && p.repertoire.includes(o.id) && learnedAny(p, o));
+  return [...unmetSlots(p, openings, stage), ...(stage >= 3 && !covered ? ['other' as const] : [])];
+};
 
 /** Closest to the player's level, preferring ones that are not above it. */
 export function recommend(openings: Opening[], level: number, ok: (o: Opening) => boolean): Opening | null {
@@ -46,13 +53,24 @@ export interface OpeningTask {
 }
 
 /** Today's opening work: fill a gap, else learn the next repertoire line, else practise the weakest. */
-export function openingTask(p: Profile, openings: Opening[], stage: number, level: number): OpeningTask | null {
+export function openingTask(
+  p: Profile, openings: Opening[], stage: number, level: number, now = Date.now(),
+): OpeningTask | null {
   const mine = p.repertoire.flatMap((id) => openings.find((o) => o.id === id) ?? []);
-  const unmet = unmetSlots(p, openings, stage);
+  const unmet = gapSlots(p, openings, stage);
   const learn = (o: Opening | null | undefined, need?: Slot): OpeningTask | null =>
     o && unlearned(p, o) >= 0 ? { opening: o, index: unlearned(p, o), mode: 'learn', need } : null;
   const suggest = (slot: Slot) =>
     learn(recommend(openings, level, (o) => fits(o, slot) && !p.repertoire.includes(o.id) && unlearned(p, o) >= 0), slot);
+
+  // Learning and recall alternate: a line learned on an earlier day and not yet recalled comes first.
+  const today = dayKey(now);
+  const fresh = mine.flatMap((o) => o.lines.flatMap((_, i) => {
+    const line = p.lines[lineKey(o.id, i)];
+    return line?.learned && line.streak === 0 && dayKey(line.last ?? 0) < today
+      ? [{ opening: o, index: i, last: line.last ?? 0 }] : [];
+  })).sort((a, b) => a.last - b.last)[0];
+  if (fresh) return { opening: fresh.opening, index: fresh.index, mode: 'practise' };
 
   if (mine.length) {
     for (const s of unmet) {
