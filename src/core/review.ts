@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { posKey, replay, sanOf, uciOf } from './chess';
 import { isError, judge, praise, winDrop, winPercent } from './classify';
 import { mateCp, type Analysis, type Engine } from './engine';
-import { does } from './coach';
+import { heard, why as reasons, type Generic } from './coach';
 import { explain } from './explain';
 import type { Color, Evaluation, GameReview, ReviewedMove } from './types';
 
@@ -43,6 +43,7 @@ export function buildReview(
   for (let i = 1; i < Math.min(fens.length, 31); i++) if (isBook(posKey(fens[i]!))) bookUntil = i;
 
   const out: ReviewedMove[] = [];
+  const told = { w: new Set<Generic>(), b: new Set<Generic>() };
   for (const [i, san] of sans.entries()) {
     const fen = fens[i]!;
     const before = positions[i]!;
@@ -60,7 +61,8 @@ export function buildReview(
     const note = cls === 'good' && before.best ? `${san} is fine. ${sanOf(fen, before.best)} was slightly better.`
       : cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
         ? why!.text
-        : praise(cls, san, fen, before.best) || does(fen, uci);
+        : praise(cls, san, fen, before.best) || reasons(cls, before, fen, uci, told[fen.split(' ')[1] as 'w']);
+    heard(note, told[fen.split(' ')[1] as 'w']);
     out.push({ san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note, ...(why ? { kind: why.kind } : {}) });
   }
 

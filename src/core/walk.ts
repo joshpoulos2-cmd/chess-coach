@@ -6,7 +6,7 @@ import { whyLine, type Mark } from './why';
 /** One step of the explanation: the position after `ply` half-moves of the line. */
 export interface WalkStep { ply: number; kind: 'clue' | 'you' | 'them'; text: string; san: string; marks: Mark[] }
 
-export interface Walk { fens: string[]; line: string[]; steps: WalkStep[]; result: string | null }
+export interface Walk { fens: string[]; line: string[]; steps: WalkStep[]; result: string | null; reason: string }
 
 /** `line` starts with the opponent's move that sets the puzzle up. */
 export function buildWalk(puzzle: Puzzle, line: string[]): Walk {
@@ -23,5 +23,5 @@ export function buildWalk(puzzle: Puzzle, line: string[]): Walk {
       ? { ply, kind: 'you', san, text: why.moves[i]!, marks: why.marks[i]! }
       : { ply, kind: 'them', san, text: `${them} replies ${san}.`, marks: [] });
   }
-  return { fens, line: played, steps, result: why.result };
+  return { fens, line: played, steps, result: why.result, reason: why.reason };
 }

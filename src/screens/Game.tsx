@@ -10,7 +10,7 @@ import { CLASS_NAME, isError, judge, praise } from '../core/classify';
 import { isUnhinged, linesOf } from '../core/banter';
 import { chatEvent, chatLine } from '../core/botChat';
 import {
-  afterResult, coachElo, demoLine, hints, takeaway, why, TALK, type Draw, type Lesson, type Talk,
+  afterResult, coachElo, demoLine, hints, takeaway, toldBefore, why, TALK, type Draw, type Lesson, type Talk,
 } from '../core/coach';
 import {
   botThink, clockCategory, flagResult, formatClock, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
@@ -355,7 +355,7 @@ function Table({ game }: { game: CurrentGame }) {
       ply: job.ply, square: job.uci.slice(2, 4), cls, best: before.best,
       text: cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
         ? explain({ fen: job.fen, played: job.uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [] }).text
-        : praise(cls, next.sans[0]!, job.fen, before.best) || why(cls, before, job.fen, job.uci),
+        : praise(cls, next.sans[0]!, job.fen, before.best) || why(cls, before, job.fen, job.uci, toldBefore(game.startFen, game.moves, job.ply)),
     });
   };
 

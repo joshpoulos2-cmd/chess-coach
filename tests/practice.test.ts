@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import openings from '#openings';
-import { chooseWeak } from '../src/core/bot';
+import { chooseWeak, weakParams } from '../src/core/bot';
 import { BOTS, bookMove, eloText, groupAt, grouped, recommended, restyle, restyleStrong, STYLE_MARGIN, STYLES } from '../src/core/bots';
 import { filterGames, NO_FILTERS, openingStats } from '../src/core/library';
 import { dayFraction, goodEnough, nextSquare, streakTarget } from '../src/core/practice';
@@ -129,5 +129,11 @@ describe('new saved fields', () => {
     expect(readBackup(makeBackup(data)).data.profile).toMatchObject({ best: { streak: 7 }, daily: { date: '2026-12-24' } });
     (data.profile.best as unknown as Record<string, string>).streak = 'x';
     expect(() => readBackup(makeBackup(data))).toThrow(/best scores/);
+  });
+});
+
+describe('the weak levels', () => {
+  it('gives 1150 the depth of 1000, not of 1300, which made it play far above its number', () => {
+    expect([1000, 1150, 1300].map((elo) => weakParams(elo).depth)).toEqual([3, 3, 4]);
   });
 });

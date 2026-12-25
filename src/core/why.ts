@@ -216,7 +216,9 @@ export function passed(c: Chess, sq: Square, me: Color): boolean {
 /** The mate the other side would give if it were their turn, stopped by this move. */
 export function stopsMate(before: Chess, m: Move): string {
   if (before.inCheck()) return '';
-  const mate = toMove(before, OTHER[m.color]).moves().find((s) => s.endsWith('#'));
+  // Name the queen if several pieces would mate, not an underpromotion.
+  const mates = toMove(before, OTHER[m.color]).moves().filter((s) => s.endsWith('#'));
+  const mate = mates.find((s) => !/=[RBN]/.test(s)) ?? mates[0];
   if (!mate || new Chess(m.after).moves().some((s) => s.endsWith('#'))) return '';
   return `stops ${mate.replace('#', '')} mate`;
 }
@@ -232,18 +234,19 @@ export function points(before: Chess, m: Move): string[] {
   // Safe to stand there: nothing can take the piece and come out ahead.
   const safe = !after.moves({ verbose: true }).some((r) => r.to === m.to && captureGain(after, r) > 0);
   if (!safe || m.captured) return out;
-  if (m.piece === 'k' && after.board().flat().every((p) => !p || p.type === 'k' || p.type === 'p')) {
-    const them = men(after, enemy).find((p) => p.type === 'k')!.square;
-    const df = Math.abs(them.charCodeAt(0) - m.to.charCodeAt(0));
-    const dr = Math.abs(Number(them[1]) - Number(m.to[1]));
-    if (df + dr === 2 && (!df || !dr)) out.push('takes the opposition, so the other king cannot come closer');
-  }
   if (!after.inCheck()) {
     const pawn = toMove(after, me).moves({ square: m.to, verbose: true })
       .find((x) => x.captured === 'p' && !after.attackers(x.to, enemy).length && !before.attackers(x.to, me).includes(m.from));
     if (pawn) out.push(`attacks the undefended pawn on ${pawn.to}`);
   }
   if (m.piece === 'p' && !m.promotion && home(m.to, me) >= 4 && passed(after, m.to, me)) out.push('pushes the passed pawn');
+  // Last, so that nothing runs on after its own "so".
+  if (m.piece === 'k' && after.board().flat().every((p) => !p || p.type === 'k' || p.type === 'p')) {
+    const them = men(after, enemy).find((p) => p.type === 'k')!.square;
+    const df = Math.abs(them.charCodeAt(0) - m.to.charCodeAt(0));
+    const dr = Math.abs(Number(them[1]) - Number(m.to[1]));
+    if (df + dr === 2 && (!df || !dr)) out.push('takes the opposition, so the other king cannot come closer');
+  }
   return out;
 }
 
@@ -364,21 +367,39 @@ function playAll(fen: string, ucis: string[]): { before: Chess; move: Move }[] {
   return out;
 }
 
+/** Only what has changed hands over a line that does not end in mate: quick enough to ask of every puzzle. */
+export function lineResult(fen: string, ucis: string[]): { mated: boolean; result: string | null } {
+  const all = playAll(fen, ucis);
+  const mated = !!all.length && new Chess(all.at(-1)!.move.after).isCheckmate();
+  return { mated, result: mated || all.length < 2 ? null : result(all.map((x) => x.move), all[1]!.move.color) };
+}
+
 /**
  * A solved line, as played from the puzzle's position (the first move is the opponent's).
  * One sentence per move of yours, then what you come out with.
  */
-export function whyLine(fen: string, ucis: string[]): { moves: string[]; marks: Mark[][]; result: string | null } {
+export function whyLine(fen: string, ucis: string[]): { moves: string[]; marks: Mark[][]; result: string | null; reason: string } {
   const all = playAll(fen, ucis);
   const mine = all.filter((_, i) => i % 2 === 1);
-  if (!mine.length) return { moves: [], marks: [], result: null };
+  if (!mine.length) return { moves: [], marks: [], result: null, reason: '' };
   const mated = new Chess(all.at(-1)!.move.after).isCheckmate();
   const said = mine.map((x) => moveSentence(x.before, x.move));
+  // The opposition is explained once; after that it is only kept.
+  const taken = said.findIndex((x) => x.text.includes('takes the opposition'));
   return {
-    moves: said.map((x) => x.text),
+    moves: said.map((x, i) => (taken >= 0 && i > taken ? x.text.replace('takes the opposition, so the other king cannot come closer', 'keeps the opposition') : x.text)),
     marks: said.map((x) => x.marks),
     result: mated ? null : result(all.map((x) => x.move), mine[0]!.move.color),
+    reason: mated || all.length % 2 ? '' : hanging(mine.at(-1)!, said.at(-1)!.text),
   };
+}
+
+/** What is still to come from the last move, when the board proves it and the move's sentence has not said it. */
+function hanging({ before, move }: { before: Chess; move: Move }, told: string): string {
+  const mate = facts(before, move).find((f) => f.kind === 'threat' && f.text.endsWith(' mate'));
+  if (mate) return told.includes(mate.text) ? '' : `You are threatening ${mate.text.slice('threatens '.length)}.`;
+  const sure = forced(move);
+  return sure && !told.includes(sure) ? sure : '';
 }
 
 export interface Refutation { text: string; arrow?: { from: string; to: string } }

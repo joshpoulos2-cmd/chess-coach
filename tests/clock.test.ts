@@ -81,4 +81,12 @@ describe('clock', () => {
     }
     expect(botThink(newClock({ base: 60, inc: 0 }, 0), 60_000, 20, () => 0.5)).toBeLessThan(3000);
   });
+  it('does not keep you waiting at long controls, and still varies', () => {
+    for (const [base, inc] of [[900, 10], [1800, 0], [1800, 20]] as const) {
+      const c = newClock({ base, inc }, 0);
+      const at = (r: number) => botThink(c, c.white, 20, () => r);
+      expect(at(0.999)).toBeLessThanOrEqual(16_000);
+      expect(at(0)).toBeLessThan(at(0.999) / 2);
+    }
+  });
 });

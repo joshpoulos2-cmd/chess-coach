@@ -66,14 +66,17 @@ export function flagResult(fen: string, loser: Color): '1-0' | '0-1' | '1/2-1/2'
 /** The bot never lets its own clock fall below this. */
 export const botFloor = (c: Clock) => Math.max(1500, Math.min(8000, c.base * 0.025));
 
+/** A long control is no reason to keep someone waiting: the usual think stops growing here. */
+const LONG_THINK = 10_000;
+
 /** How long the bot appears to think, in ms. Never changes which move it picks. */
 export function botThink(c: Clock, left: number, move: number, rng: () => number = Math.random): number {
   // About a thirtieth of what is left, quicker in the opening, with some variety.
-  const share = left / 30 + c.inc * 0.7;
+  const share = Math.min(left / 30 + c.inc * 0.7, LONG_THINK);
   const want = share * (move < 8 ? 0.5 : 1) * (0.4 + rng() * 1.2);
   const spare = left - botFloor(c);
   if (spare <= 0) return Math.min(c.inc * 0.6 + 200, Math.max(0, left - 500));
-  return Math.round(Math.min(Math.max(250, Math.min(want, 30_000)), Math.max(150, spare)));
+  return Math.round(Math.min(Math.max(250, want), Math.max(150, spare)));
 }
 
 export function formatClock(ms: number): string {

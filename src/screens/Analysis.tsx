@@ -7,7 +7,7 @@ import { Chess } from 'chess.js';
 import { replay, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
 import { acceptedMoves, decided, overallAccuracy } from '../core/review';
-import { does, swapSides } from '../core/coach';
+import { does, swapSides, toldBefore } from '../core/coach';
 import { CLASS_NAME, CLASS_ORDER, isError, isSlip, phaseOf, PHASES } from '../core/classify';
 import { moveSound, play } from '../core/sound';
 import { gameStory } from '../core/story';
@@ -183,7 +183,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
     if (!move) return '';
     if (!(isError(move.cls) || move.cls === 'inaccuracy')) {
       // Reviews saved before praise needed a reason.
-      const said = / is (the best move|nearly as good as anything)\.$/.test(move.note) ? does(fens[at - 1]!, move.uci) : move.note;
+      const said = / is (the best move|nearly as good as anything)\.$/.test(move.note) ? does(fens[at - 1]!, move.uci, false, toldBefore(game.startFen, game.moves, at - 1)) : move.note;
       return own && !mineAt(at) ? swapSides(said) : said;
     }
     if (!own || mineAt(at)) return move.note;

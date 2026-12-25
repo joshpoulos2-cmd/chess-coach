@@ -1,3 +1,4 @@
 node_modules
 dist
 .delegate_logs
+scripts/.outcomes-*

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { store } from '../app';
 import { posKey, replay } from '../core/chess';
 import { judge, isSlip, winDrop } from '../core/classify';
-import { beforeMove, mistake, saidKey, scolds, stops, why, praiseFor, type Lesson, type Note, type Talk, type Draw } from '../core/coach';
+import { beforeMove, mistake, saidKey, scolds, stops, why, praiseFor, toldBefore, type Lesson, type Note, type Talk, type Draw } from '../core/coach';
 import { bookIdeas } from '../core/coachBook';
 import { isBook, loadEco } from '../core/eco';
 import { getEngine, type Analysis } from '../core/engine';
@@ -94,13 +94,14 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const stop = !end && uci !== before.best && stops(cls, before, after, me);
     const slip = stop || (isSlip(cls) && winDrop(before, after, me) > 5);
     const line = before.lines[0]?.pv ?? [before.best];
-    const m = slip ? mistake({ fen: from, uci, before, after, named: !stop }) : null;
+    const told = toldBefore(game.startFen, game.moves, ply);
+    const m = slip ? mistake({ fen: from, uci, before, after, named: !stop, told }) : null;
     if (m && (end || scolds(ply, winDrop(before, after, me), m.cause))) {
       return { cls: isSlip(cls) ? cls : 'mistake', text: m.text || (stop ? 'There was a stronger move here.' : ''), notable: true, stop, ...(stop ? { cause: m.cause } : {}), reply: m.reply, line, after };
     }
     const shown: MoveClass = slip ? 'good' : cls;
     const praised = !!praiseFor(shown, before, from, uci) && shown !== 'book';
-    return { cls: shown, text: why(shown, before, from, uci), notable: praised, stop: false, line, after };
+    return { cls: shown, text: why(shown, before, from, uci, told), notable: praised, stop: false, line, after };
   };
 
   const current = seen.fen === fen ? seen : null;

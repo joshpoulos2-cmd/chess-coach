@@ -8,11 +8,13 @@ export const nearestLevel = (elo: number) => Math.min(2400, Math.max(400, Math.r
 
 interface WeakParams { depth: number; maxLoss: number; temperature: number; missTactic: number; takeMate: number }
 
-/** Tuned by self-play, see scripts/calibrate-bots.test.ts. Interpolated between rows. */
+/** Tuned by self-play, see scripts/measure-bots.test.ts. Interpolated between rows. */
 export const WEAK_TABLE: [number, WeakParams][] = [
   [400, { depth: 1, maxLoss: 650, temperature: 260, missTactic: 0.45, takeMate: 0.45 }],
   [700, { depth: 2, maxLoss: 540, temperature: 180, missTactic: 0.35, takeMate: 0.65 }],
-  [1000, { depth: 3, maxLoss: 410, temperature: 135, missTactic: 0.2, takeMate: 0.85 }],
+  [1000, { depth: 3, maxLoss: 445, temperature: 155, missTactic: 0.24, takeMate: 0.81 }],
+  // Without its own row, 1150 rounded up to the depth of 1300 and played only about 50 points below it.
+  [1150, { depth: 3, maxLoss: 410, temperature: 135, missTactic: 0.2, takeMate: 0.87 }],
   [1300, { depth: 4, maxLoss: 350, temperature: 120, missTactic: 0.15, takeMate: 0.97 }],
 ];
 

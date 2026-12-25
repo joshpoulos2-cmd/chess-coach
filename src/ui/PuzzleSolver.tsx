@@ -12,6 +12,7 @@ import { play } from '../core/sound';
 import { themeLabel } from '../core/stats';
 import { mainTheme, THEMES } from '../core/themes';
 import type { Color, Puzzle } from '../core/types';
+import { loadOutcomes, outcomeText, type Outcomes } from '../core/outcome';
 import { buildWalk } from '../core/walk';
 import type { Mark } from '../core/why';
 import { Overlay } from './Overlay';
@@ -287,6 +288,13 @@ export function PuzzleSolver(p: Props) {
   );
   const last = walk ? walk.line.length : 1;
 
+  // How the engine judged where the line ends, for the lines the board alone says nothing good about.
+  const [outcomes, setOutcomes] = useState<Outcomes | null>(null);
+  useEffect(() => { if (walk && !outcomes) void loadOutcomes().then(setOutcomes); }, [walk]);
+  // The judgement belongs to the puzzle's own line, not to another mate you found.
+  const own = walk && walk.line.join(' ') === p.puzzle.moves.join(' ');
+  const result = walk && outcomeText(walk.result, walk.reason, own ? outcomes?.get(p.puzzle.id) : undefined);
+
   function goTo(ply: number) {
     const w = walk ?? buildWalk(p.puzzle, p.puzzle.moves);
     const to = Math.max(1, Math.min(w.line.length, ply));
@@ -332,7 +340,7 @@ export function PuzzleSolver(p: Props) {
           {s.kind === 'clue' && <b>The clue</b>}{s.text}
         </button>
       ))}
-      {walk.result && <p class="note">{walk.result}</p>}
+      {result && <p class="note">{result}</p>}
       {theme && p.revealTheme !== false && !(quiet && (theme === 'zugzwang' || theme === 'quietMove')) && <p class="note"><b>What to remember</b>{THEMES[theme]!.remember}</p>}
       <p class="note quiet">
         Puzzle {p.puzzle.rating}{solved && solvedMs !== null && !p.study ? `, solved in ${Math.max(1, Math.round(solvedMs / 1000))} s` : ''}
@@ -377,7 +385,7 @@ export function PuzzleSolver(p: Props) {
     <>
       <Act icon="back" label="Previous" disabled={cursor === 1} onClick={() => goTo((cursor ?? 2) - 1)} />
       {cursor === last
-        ? <Button variant="primary" icon="refresh" onClick={playIt}>Now you play it</Button>
+        ? <Button variant="primary" icon="refresh" onClick={playIt}>Play it</Button>
         : <Button variant="primary" icon="next" onClick={() => goTo((cursor ?? 0) + 1)}>Next move</Button>}
       <Act icon="arrow" label={p.nextLabel ?? 'Next puzzle'} onClick={p.onNext} />
     </>

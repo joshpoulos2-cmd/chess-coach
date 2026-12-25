@@ -17,7 +17,7 @@ const entry = (pid: string, ok: boolean, t: number, mode: 'train' | 'review' = '
 describe('theme lessons', () => {
   it('has a lesson and a real, legal example for every theme', () => {
     const rows = new Map(Object.entries(bands).flatMap(([path, v]) =>
-      path.endsWith('index.json') ? [] : (v as [string, string, string][]).map((r) => [r[0], r] as const)));
+      /(index|outcomes)\.json$/.test(path) ? [] : (v as [string, string, string][]).map((r) => [r[0], r] as const)));
     for (const theme of index.themes) {
       expect(THEMES[theme], theme).toBeTruthy();
       const e = EXAMPLES[theme]!;

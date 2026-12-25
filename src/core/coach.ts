@@ -358,10 +358,10 @@ function slip(x: Moved & { named?: boolean }): Mistake {
 }
 
 /** Why a slip is a slip. A slip that is only an inaccuracy also says what was better, since nobody takes it back. */
-export function mistake(x: Moved & { named?: boolean }): Mistake {
+export function mistake(x: Moved & { named?: boolean; told?: ReadonlySet<Generic> }): Mistake {
   const r = slip(x);
   const best = x.named && x.before.best ? tryMove(new Chess(x.fen), x.before.best) : null;
-  const d = best && uciOf(best) !== x.uci ? does(x.fen, x.before.best) : '';
+  const d = best && uciOf(best) !== x.uci ? does(x.fen, x.before.best, false, x.told) : '';
   return best && d.startsWith(`${best.san} `)
     ? { ...r, text: `${r.text} A better move was ${best.san}, which ${d.slice(best.san.length + 1).replace(/\.$/, '')}.`.trim() } : r;
 }
@@ -397,11 +397,32 @@ function weakens(fen: string, m: Move): string {
   return '';
 }
 
+/** Reasons that fit any game: each is worth saying once. */
+export type Generic = 'develop' | 'centre' | 'castle';
+const GENERIC: [Generic, RegExp][] = [['develop', /brings your \w+ into the game/], ['centre', /puts a pawn in the centre/], ['castle', /takes your king out of the centre/]];
+
+/** Marks the general reasons a sentence gives. */
+export function heard(text: string, told: Set<Generic>) {
+  for (const [key, said] of GENERIC) if (said.test(text)) told.add(key);
+}
+
+/** The general reasons the mover's earlier moves already had, read off the game so that nothing is stored. */
+export function toldBefore(startFen: string, moves: string[], ply: number): Set<Generic> {
+  const told = new Set<Generic>();
+  const c = new Chess(startFen);
+  for (const [i, uci] of moves.slice(0, ply).entries()) {
+    // Only a move off the back rank, to the middle, or by two files can have had one.
+    if ((ply - i) % 2 === 0 && (/^[a-h][18]/.test(uci) || /^..[de][45]/.test(uci))) heard(does(c.fen(), uci), told);
+    if (!tryMove(c, uci)) break;
+  }
+  return told;
+}
+
 /**
  * What a sound move does, in facts. Empty when there is nothing certain to add. `concrete` leaves out
  * everything that could not be why the other side's move was bad: developing, castling, defending.
  */
-export function does(fen: string, uci: string, concrete = false): string {
+export function does(fen: string, uci: string, concrete = false, told?: ReadonlySet<Generic>): string {
   const before = new Chess(fen);
   const me = before.turn();
   const m = tryMove(new Chess(fen), uci);
@@ -417,7 +438,7 @@ export function does(fen: string, uci: string, concrete = false): string {
     const what = m.flags.includes('e') ? 'a pawn in passing' : `their ${NAME[m.captured]} on ${m.to}`;
     out.push(net >= 1 ? `wins material by taking ${what}` : `takes ${what}`);
   }
-  if (!concrete && (m.flags.includes('k') || m.flags.includes('q'))) out.push('takes your king out of the centre');
+  if (!concrete && !told?.has('castle') && (m.flags.includes('k') || m.flags.includes('q'))) out.push('takes your king out of the centre');
   const found = facts(before, m).filter((f: Fact) => f.kind !== 'takes' && f.kind !== 'near');
   /** Whose piece is whose: an opened line runs from yours to theirs. */
   const said = (f: Fact) => {
@@ -433,7 +454,10 @@ export function does(fen: string, uci: string, concrete = false): string {
     if (concrete && f.kind === 'check') continue;
     if (safe || f.kind === 'check' || f.kind === 'open' || f.kind === 'uncover') out.push(said(f));
   }
-  if (!m.captured) out.push(...points(before, m).filter((p) => p !== stop));
+  if (!m.captured) {
+    // A square already spoken about is not named twice.
+    out.push(...points(before, m).filter((p) => p !== stop && !out.some((said) => p.includes('pawn on') && said.includes(p.slice(-5)))));
+  }
   if (!concrete && !m.captured && !m.promotion && out.length < 2 && !before.inCheck() && m.piece !== 'k' && exchange(toMove(before, other(me)), m.from) >= 1 && safe)
     out.push(`gets your ${NAME[m.piece]} out of danger`);
   if (!concrete && !m.captured && out.length < 2) {
@@ -447,11 +471,14 @@ export function does(fen: string, uci: string, concrete = false): string {
     }
   }
   if (!concrete && safe && out.length < 2) {
-    if ((m.piece === 'n' || m.piece === 'b') && atHome(m.piece, m.from, me)) out.push(`brings your ${NAME[m.piece]} into the game`);
-    else if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('puts a pawn in the centre');
+    if ((m.piece === 'n' || m.piece === 'b') && atHome(m.piece, m.from, me)) {
+      if (!told?.has('develop')) out.push(`brings your ${NAME[m.piece]} into the game`);
+    } else if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to) && !told?.has('centre')) out.push('puts a pawn in the centre');
   }
   const proven = !m.captured && safe ? forced(m) : null;
   if (!out.length) return proven && !concrete ? `${m.san}. ${proven}` : '';
+  // "attacks the rook and the pawn", not "attacks the rook and attacks the pawn".
+  if (out[0]!.startsWith('attacks ') && out[1]?.startsWith('attacks ')) out[1] = out[1].slice('attacks '.length);
   // A second fact only when the two still make a short sentence.
   const two = list(out.slice(0, 2));
   const first = `${m.san} ${two.length > 80 ? out[0] : two}.`;
@@ -473,12 +500,30 @@ export function praiseFor(cls: MoveClass, before: Analysis, fen: string, uci: st
 }
 
 /** After a sound move: what it does, with praise when earned. */
-export function why(cls: MoveClass, before: Analysis, fen: string, uci: string): string {
+export function why(cls: MoveClass, before: Analysis, fen: string, uci: string, told?: ReadonlySet<Generic>): string {
   const praised = praiseFor(cls, before, fen, uci);
-  let what = does(fen, uci) || (cls === 'best' || cls === 'excellent' || cls === 'great' ? keeps(before, fen, uci) : '');
-  // A check on its own is no reason for anything.
-  if (!praised && /^\S+ gives check\.$/.test(what)) what = '';
+  let what = does(fen, uci, false, told) || (cls === 'best' || cls === 'excellent' || cls === 'great' ? keeps(before, fen, uci) : '');
+  // A check on its own is no reason for anything: say where it leads, or nothing.
+  if (/^\S+ gives check\.$/.test(what)) what = praised ? leads(before, fen, uci) : '';
   return [what, praised].filter(Boolean).join(' ');
+}
+
+/** Where a check leads, when the engine's line goes on to mate or to a capture that wins material. */
+function leads(before: Analysis, fen: string, uci: string): string {
+  const line = before.lines.find((l) => l.pv[0] === uci);
+  const c = new Chess(fen);
+  const sign = c.turn() === 'w' ? 1 : -1;
+  const check = tryMove(c, uci);
+  if (!line || !check) return '';
+  if (line.mate !== null && line.mate * sign > 0) return `${check.san} gives check and starts a forced mate.`;
+  const only = c.moves().length === 1;
+  const reply = line.pv[1] ? tryMove(c, line.pv[1]) : null;
+  if (!reply || !line.pv[2]) return '';
+  const next = new Chess(c.fen());
+  const take = tryMove(c, line.pv[2]);
+  // Taking back what the reply took wins nothing.
+  if (!take?.captured || captureGain(next, take) - (reply.captured ? VALUE[reply.captured] : 0) < 1 || pvGain(fen, line.pv) < 1) return '';
+  return `${check.san} gives check, and ${only ? 'after' : 'if'} ${reply.san}, ${take.san} takes their ${NAME[take.captured]}.`;
 }
 
 /** "Kh1 keeps you a rook ahead", when the next best move would have given material away. */
