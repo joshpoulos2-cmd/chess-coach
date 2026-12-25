@@ -6,6 +6,7 @@ import { buildPlan, nextStep, planStale, stepRoute, topUpPlan } from '../core/da
 import { roadmap } from '../core/roadmap';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
+import { loadTracks } from '../core/tracks';
 import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { WeeklyReport } from '../ui/WeeklyReport';
@@ -17,8 +18,11 @@ export function Today() {
   const s = useStore();
   const { profile: p, cards, current, log } = s.data;
   useEffect(() => {
-    const plan = planStale(store.data.profile) ? buildPlan(store.data) : topUpPlan(store.data);
-    if (plan) void store.commit((tx) => { tx.profile.plan = plan; });
+    // The plan can name a track unit, so the tracks are fetched first.
+    void loadTracks().finally(() => {
+      const plan = planStale(store.data.profile) ? buildPlan(store.data) : topUpPlan(store.data);
+      if (plan) void store.commit((tx) => { tx.profile.plan = plan; });
+    });
   }, [p.settings.minutes, !p.plan, new Date().toDateString()]);
 
   const steps = p.plan?.steps ?? [];

@@ -6,8 +6,9 @@ import { buildIndex, KINDS, search, type Item, type Kind } from '../core/search'
 import { List, Page, Row } from '../ui/common';
 import { Icon, type IconName } from '../ui/icons';
 import { TermSheet } from '../ui/Terms';
+import { useTracks } from '../ui/useTracks';
 
-const LEAD: Record<Kind, IconName> = { lesson: 'learn', opening: 'flag', endgame: 'target', pattern: 'puzzle', game: 'eye', bot: 'play', term: 'info' };
+const LEAD: Record<Kind, IconName> = { lesson: 'learn', unit: 'target', opening: 'flag', endgame: 'target', pattern: 'puzzle', game: 'eye', bot: 'play', term: 'info' };
 const FEW = 4;
 /** Kept so coming back from a result shows the same list. */
 let kept = '';
@@ -16,7 +17,8 @@ export function Search() {
   const [query, setQuery] = useState(kept);
   const [full, setFull] = useState<Kind | null>(null);
   const [term, setTerm] = useState<Term | null>(null);
-  const index = useMemo(buildIndex, []);
+  const tracks = useTracks();
+  const index = useMemo(() => buildIndex(tracks ?? []), [tracks]);
   const hits = search(index, query);
 
   const open = (item: Item) => {
@@ -25,12 +27,12 @@ export function Search() {
       void store.commit((tx) => { tx.profile.settings.bot = item.id; });
       return go('/play');
     }
-    go(`/${item.kind === 'game' ? 'model' : item.kind}/${item.id}`);
+    go(`/${item.kind === 'game' ? 'model' : item.kind === 'unit' ? 'track' : item.kind}/${item.id}`);
   };
 
   const kinds = (Object.keys(KINDS) as Kind[]).filter((k) => hits.some((h) => h.kind === k));
   return (
-    <Page title="Search" back={() => back('/learn/lessons')}>
+    <Page title="Search" back={() => back('/learn')}>
       <input type="search" aria-label="Search everything" placeholder="Try fork, London or Philidor" value={query}
         onInput={(e) => { setQuery((kept = e.currentTarget.value)); setFull(null); }} />
       {!query.trim() && <p class="muted">Finds lessons, openings, endgames, checkmate patterns, model games, opponents and chess words.</p>}

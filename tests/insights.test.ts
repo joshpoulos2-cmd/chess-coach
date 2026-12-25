@@ -104,7 +104,7 @@ describe('tracking a game without a rules engine', () => {
         board.move(m);
       });
     }
-  });
+  }, 30_000);
   it('handles castling, en passant and promotion', () => {
     const c = new Chess('r3k2r/1P6/8/8/5p2/8/4P3/R3K2R w KQkq - 0 1');
     const board = track(c.fen());

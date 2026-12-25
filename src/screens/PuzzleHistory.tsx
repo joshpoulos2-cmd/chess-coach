@@ -38,7 +38,7 @@ function Retry({ queue, onDone }: { queue: Entry[]; onDone: () => void }) {
   if (!puzzle || puzzle.id !== entry.pid) {
     return (
       <PuzzleShell title="History" sub={sub} onBack={onDone} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
-        say={<p>{error || 'Finding the puzzle.'}</p>} card={<ScoreCard />} actions={error ? <Button variant="primary" onClick={next}>Next</Button> : null} />
+        head={<strong>{error ? 'No puzzle yet' : 'Finding the puzzle'}</strong>} say={error && <p>{error}</p>} card={<ScoreCard />} actions={error ? <Button variant="primary" onClick={next}>Next</Button> : null} />
     );
   }
   return (

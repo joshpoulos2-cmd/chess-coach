@@ -2,6 +2,7 @@ import { nextAt, type Content } from './roadmap';
 import { levelFor } from './elo';
 import { nextUnit } from './path';
 import { fits } from './repertoire';
+import { currentIn, loadedTracks } from './tracks';
 import { MIN_GAMES } from './insights';
 import type { Cause, Facts } from './facts';
 import { compare, mean, paired, wilson } from './stat';
@@ -56,7 +57,17 @@ function toolkit(data: AppData, content: Content) {
       step: { kind: 'opening', ref: `${o.id}/${unit.n}/unit`, title: `${o.name}: ${unit.title}` },
     };
   };
-  return { lesson, endgame, opening };
+  /** The next unit of a track, once the tracks have loaded. */
+  const unit = (id: string, then: () => Action): Action => {
+    const track = loadedTracks().find((t) => t.id === id);
+    const at = track && currentIn(p, track);
+    if (!track || !at) return then();
+    return {
+      button: { label: `Learn: ${at.unit.title}`, route: `/drill/${at.unit.id}` },
+      step: { kind: 'unit', ref: at.unit.id, title: `${track.name}: ${at.unit.title}` },
+    };
+  };
+  return { lesson, endgame, opening, unit };
 }
 
 /** Our opening pages, by the words the opening book uses. Narrower names first. */
@@ -114,7 +125,7 @@ export function findingsFor(data: AppData, facts: Facts[], content: Content): Fi
   if (endings.length >= 8 && slipped.length >= 5 && wilson(slipped.length, endings.length)[0] >= 0.4) {
     out.push({ id: 'technique', title: 'Your endings often include a mistake that is not a simple tactic.',
       numbers: `${slipped.length} of ${endings.length} games that reached an ending.`,
-      games: ids(slipped), score: wilson(slipped.length, endings.length)[0] * 30, ...tools.endgame() });
+      games: ids(slipped), score: wilson(slipped.length, endings.length)[0] * 30, ...tools.unit('endgames', tools.endgame) });
   }
 
   // Winning positions that did not become wins.
@@ -139,8 +150,8 @@ export function findingsFor(data: AppData, facts: Facts[], content: Content): Fi
     if (pairs.length < 10) continue;
     const gap = paired(pairs.map((p) => p.here - p.rest), 8);
     if (!gap.below || gap.diff > -6) continue;
-    const action = phase === 'endgame' ? tools.endgame()
-      : phase === 'middlegame' ? puzzles('middlegame', 'middlegame puzzles')
+    const action = phase === 'endgame' ? tools.unit('endgames', tools.endgame)
+      : phase === 'middlegame' ? tools.unit('middlegame', () => puzzles('middlegame', 'middlegame puzzles'))
         : tools.lesson('opening101', 'Take the opening principles lesson', () => tools.opening('white'));
     out.push({ id: `phase-${phase}`, title: `Your ${phase} moves are less accurate than the rest of your game.`,
       numbers: `${Math.round(mean(pairs.map((p) => p.here)))}% against ${Math.round(mean(pairs.map((p) => p.rest)))}% elsewhere, over ${pairs.length} games.`,

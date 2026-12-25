@@ -22,13 +22,23 @@ export function Figurine({ san, color }: { san: string; color: Color }) {
   );
 }
 
-/** The line at the top of the bubble: a round badge, the move and a word about it. */
+/** The line above the board: a round badge, the move and a word about it. */
 export function Verdict({ tone, san, color, title }: { tone: 'good' | 'bad' | 'info'; san?: string; color: Color; title: string }) {
   return (
     <div class={`verdict ${tone}`}>
       <i><Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'close' : 'hint'} size={16} /></i>
       {san && <Figurine san={san} color={color} />}
       <strong>{title}</strong>
+    </div>
+  );
+}
+
+/** The line above the board while it is your turn: a square in your colour and whose move it is. */
+export function ToMove({ color, text }: { color: Color; text?: string }) {
+  return (
+    <div class="to-move">
+      <i class={color} aria-hidden="true" />
+      <strong>{color === 'white' ? 'White' : 'Black'} to move</strong>{text && <span>{text}</span>}
     </div>
   );
 }
@@ -87,12 +97,16 @@ interface Props {
   title: string; sub?: ComponentChildren; right?: ComponentChildren; onBack: () => void;
   /** Offers difficulty, sound and board settings. */
   gear?: boolean;
-  say: ComponentChildren; board: ComponentChildren; card: ComponentChildren; actions: ComponentChildren;
-  /** A tap on the board or the bubble, used to skip a reply. */
+  /** One line above the board. */
+  head: ComponentChildren;
+  tone?: 'good' | 'bad';
+  /** Hints and explanations, under the board. */
+  say?: ComponentChildren; board: ComponentChildren; card: ComponentChildren; actions: ComponentChildren;
+  /** A tap on the board or the line above it, used to skip a reply. */
   onTap?: () => void;
 }
 
-/** Header, speech bubble, board, score card and buttons, all of fixed size. */
+/** Header, one line, board, score and buttons are of fixed size; the text under the score takes what is left. */
 export function PuzzleShell(p: Props) {
   const level = pathLevel(useStore().data.profile).level;
   const [open, setOpen] = useState(false);
@@ -106,12 +120,10 @@ export function PuzzleShell(p: Props) {
         </div>
         <div class="ps-right">{p.right ?? (p.gear && <Button variant="ghost" icon="settings" label="Puzzle settings" onClick={() => setOpen(true)} />)}</div>
       </header>
-      <div class="ps-say" onPointerDown={p.onTap}>
-        <span class="ps-coach" aria-hidden="true"><img src={pieceUrl('wN')} alt="" /></span>
-        <section class="ps-bubble" aria-live="polite">{p.say}</section>
-      </div>
+      <div class={`ps-line ${p.tone ?? ''}`} aria-live="polite" onPointerDown={p.onTap}>{p.head}</div>
       <div class="ps-board" onPointerDown={p.onTap}>{p.board}</div>
       <div class="ps-card">{p.card}</div>
+      <section class="ps-text" aria-live="polite">{p.say}</section>
       <footer class="ps-bar">{p.actions}</footer>
       {open && <PuzzleSettings onClose={() => setOpen(false)} />}
     </main>

@@ -8,6 +8,7 @@ import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
 import { BoardLab } from '../screens/BoardLab';
 import { Bots } from '../screens/Bots';
+import { Coach } from '../screens/Coach';
 import { Analysis } from '../screens/Analysis';
 import { Endgame } from '../screens/Endgame';
 import { Friend } from '../screens/Friend';
@@ -36,6 +37,7 @@ import { Rush } from '../screens/Rush';
 import { Backup, Settings } from '../screens/Settings';
 import { Odds } from '../screens/Odds';
 import { StudyRoute } from '../screens/StudyRoute';
+import { DrillScreen, TrackScreen } from '../screens/Track';
 import '../styles/studies.css';
 import { Sets } from '../screens/Sets';
 import { Theme } from '../screens/Theme';
@@ -118,7 +120,9 @@ function screen(route: string[]) {
       return <Puzzles />;
     case 'review': return <Review />;
     case 'practice': return <PracticeRoute key={b} id={b ?? ''} />;
-    case 'learn': return <Learn tab={b ?? 'lessons'} />;
+    case 'learn': return <Learn tab={b ?? ''} />;
+    case 'track': return <TrackScreen key={b} id={b ?? ''} show={c} />;
+    case 'drill': return <DrillScreen key={route.join('/')} id={b ?? ''} check={c === 'check'} />;
     case 'lesson': return <Lesson id={b ?? ''} />;
     case 'endgame': return <Endgame key={b} id={b ?? ''} />;
     case 'model': return <Model key={b} id={b ?? ''} />;
@@ -128,7 +132,7 @@ function screen(route: string[]) {
       return <Opening id={b ?? ''} />;
     case 'path': return <PathScreen key={b} id={b ?? ''} />;
     case 'unit': return <UnitScreen key={route.join('/')} id={b ?? ''} n={Number(c ?? 0)} check={d === 'check'} />;
-    case 'play': return b === 'bots' ? <Bots /> : b === 'odds' ? <Odds /> : <Play />;
+    case 'play': return b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;
@@ -152,7 +156,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
-  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {

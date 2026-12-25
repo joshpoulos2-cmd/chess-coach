@@ -47,14 +47,17 @@ window.unit = async (wrong = []) => {
     tops.add(Math.round(document.querySelector('.bs-board').getBoundingClientRect().top) + 'x' + Math.round(document.querySelector('.bs-board').getBoundingClientRect().height));
     const other = async () => { const { Chess } = await import('/node_modules/.vite/deps/chess__js.js'); return Chess; };
     const tapSq = (s) => document.querySelector(`.taps [data-square="${s}"]`).click();
-    if (bite.k === 'watch' || bite.k === 'move') await mv(bad && bite.k === 'move' ? wrongMove(bite.accept) : bite.uci);
+    if (bite.k === 'show') { const q = document.querySelector('.bs-panel'); if (q.scrollHeight > q.clientHeight + 2) seen.push(`overflow show ${q.scrollHeight - q.clientHeight}`); btn('Continue'); await W(200); continue; }
+    if (bite.k === 'play') return { seen, tops: [...tops], play: bite.fen };
+    if (bite.k === 'line') await mv(bite.moves[step].uci);
+    else if (bite.k === 'watch' || bite.k === 'move') await mv(bad && bite.k === 'move' ? wrongMove(bite.accept) : bite.uci);
     else if (bite.k === 'two') await mv((step ? bite.second : bite.first).uci);
     else if (bite.k === 'choice') document.querySelectorAll('.choices button')[bad ? (bite.answer + 1) % bite.options.length : bite.answer].click();
     else if (bite.k === 'tap') tapSq(bad ? (bite.squares.includes('a1') ? 'a2' : 'a1') : bite.squares[0]);
     else if (bite.k === 'setup') tapSq(bite.pieces[step].to);
     else if (bite.k === 'punish') await mv(bite.best[0]);
     else await mv(bite.items[step].uci);
-    await W(bite.k === 'speed' || bite.k === 'two' ? 900 : 250);
+    await W(bite.k === 'line' ? 1100 : bite.k === 'speed' || bite.k === 'two' ? 900 : 250);
     const next = has('Continue');
     if (next) {
       seen.push(`${index} ${bite.k}${bite.id.endsWith('~') ? ' again' : ''} ${document.querySelector('.bite-say')?.className.includes('right') ? 'ok' : 'no'}`);

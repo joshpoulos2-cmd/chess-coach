@@ -10,9 +10,15 @@ import type { LineMove } from './pgn';
 /** A move to be played from a position, with the move that led there so it can be shown. */
 export interface Ask { fen: string; prev: { fen: string; uci: string } | null; uci: string; san: string; why: string; accept: string[] }
 
+/** One of your moves in a line, and the reply the app then plays. */
+export interface LineStep { fen: string; uci: string; san: string; why: string; reply: { uci: string; san: string; say?: string } | null }
+
 export type Bite = { id: string } & (
   | ({ k: 'watch' } & Ask)
-  | ({ k: 'move' } & Ask)
+  | ({ k: 'move'; /** Set by the tracks: the question, a hint, and unlisted moves go to the engine. */ ask?: string; hint?: string; judge?: boolean } & Ask)
+  | { k: 'show'; fen: string; text: string; arrows: string[]; marks: string[] }
+  | { k: 'line'; fen: string; ask: string; moves: LineStep[] }
+  | { k: 'play'; fen: string; ask: string; goal: 'win' | 'draw'; maxMoves: number }
   | { k: 'two'; first: Ask; second: Ask }
   | { k: 'choice'; fen: string; ask: string; options: string[]; answer: number; why: string }
   | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string }
@@ -21,7 +27,7 @@ export type Bite = { id: string } & (
   | { k: 'speed'; items: Ask[]; seconds: number }
 );
 
-export const graded = (b: Bite) => b.k !== 'watch';
+export const graded = (b: Bite) => b.k !== 'watch' && b.k !== 'show';
 export const MAX_BITES = 12;
 export const MIN_BITES = 8;
 

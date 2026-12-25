@@ -131,7 +131,7 @@ export function Odds() {
           {!bot && <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
             onInput={(e) => setElo(Number(e.currentTarget.value))} />}
         </div>
-        <List><Row title="Choose another opponent" onClick={() => go('/play/bots')} /></List>
+        <List><Row title="Choose another opponent" onClick={() => go('/play/bots/pick')} /></List>
         <div class="setting">
           <h3>Coach mode</h3>
           <Segmented label="Coach mode" value={coach ? 'on' : 'off'} onChange={(v) => setCoach(v === 'on')} options={[['on', 'On'], ['off', 'Off']]} />

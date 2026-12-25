@@ -113,8 +113,8 @@ export function Sets() {
       <PuzzleShell
         title={nameOf(set.theme)} sub="Results" onBack={() => setResult(null)}
         board={<Board fen={set.puzzles.at(-1)!.fen} orientation="white" />}
+        head={<strong>{ok} of {set.puzzles.length} right first time{timed ? ` in ${clock(ms)}` : ''}</strong>}
         say={<>
-          <p><strong>{ok} of {set.puzzles.length} right first time</strong>{timed ? ` in ${clock(ms)}.` : '.'}</p>
           <p>{timed ? compare(set.passes) : full ? `You have ${SET_LIMIT} saved sets. Remove one to time this one.` : 'Time it to save this set and repeat the same puzzles.'}</p>
         </>}
         card={missed.length ? <MissList missed={missed} onOpen={setGoing} /> : <ScoreCard />}

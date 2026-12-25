@@ -1,71 +1,148 @@
 import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
-import { BOTS, eloText, groupAt, grouped, recommended, STYLES, type Bot, type Style } from '../core/bots';
-import { category, parseControl } from '../core/clock';
-import { describeRating, ratingOf } from '../core/rating';
+import { BOT_LEVELS } from '../core/bot';
+import { BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
+import { parseControl } from '../core/clock';
+import { byLevel, levelOf } from '../core/levels';
+import { describeRating } from '../core/rating';
 import { Avatar } from '../ui/Avatar';
-import { List, Page, Row } from '../ui/common';
+import { Button, Page, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
+import {
+  coachOn, ColourPick, HelpChips, matchText, openingStart, pickColour, pickTime, RepertoirePick, setStrength, TimeButton,
+  useStartGame, useStrength,
+} from '../ui/setup';
 
-// Kept while the app is open: the style filter and which sections were opened or closed.
+// Kept while the app is open: the style filter and which levels were opened or closed.
 let kept: Style | 'all' = 'all';
 const toggled: Record<string, boolean> = {};
 
-export function Bots() {
+type Mode = 'rated' | 'help' | 'custom';
+
+/** `pick`: only choose an opponent for another screen, without starting a game. */
+export function Bots({ pick = false }: { pick?: boolean }) {
   const p = useStore().data.profile;
   const [style, setStyle] = useState(kept);
-  const rating = ratingOf(p, category(parseControl(p.settings.time)));
+  const [, redraw] = useState(0);
+  const [coachChoice, setCoach] = useState<boolean | null>(null);
+  const [custom, setCustom] = useState(false);
+  const [opening, setOpening] = useState('');
+  const { start, asking } = useStartGame();
+  const { elo: freeElo, matched, rating, ratingName } = useStrength();
+  const bot = findBot(p.settings.bot);
+  const elo = bot?.elo ?? freeElo;
+  const aids = p.settings.aids;
+  const aided = Object.values(aids).some(Boolean);
+  // Coach mode stops the game, so it starts off whenever there is a clock.
+  const coach = coachChoice ?? (parseControl(p.settings.time) ? false : coachOn());
+  const mode: Mode = aided ? 'custom' : coach ? 'help' : 'rated';
   const used = [...new Set(BOTS.map((b) => b.style))].sort((a, b) => STYLES[a].label.localeCompare(STYLES[b].label));
   const shown = style === 'all' ? BOTS : BOTS.filter((b) => b.style === style);
-  // Opens on the section holding your rating.
-  const home = groupAt(BOTS, rating.elo);
-  const [, redraw] = useState(0);
-  const open = (group: string) => toggled[group] ?? (style !== 'all' || group === home);
+  const mine = levelOf(rating.elo);
+  const open = (level: string) => toggled[level] ?? (style !== 'all' || level === mine || (!!bot && level === levelOf(bot.elo)));
 
-  const choose = (id: string) => {
-    void store.commit((tx) => { tx.profile.settings.bot = id; });
-    back('/play');
+  const choose = (id: string) => void store.commit((tx) => { tx.profile.settings.bot = id; });
+  const setMode = (m: Mode) => {
+    if (m === 'custom') return setCustom(true);
+    setCoach(m === 'help');
+    void store.commit((tx) => { tx.profile.settings.aids = { bar: false, suggest: false, threats: false, feedback: false }; });
   };
+  const play = () => start({
+    kind: 'bot', elo, ...(bot ? { bot: bot.id } : {}), colour: p.settings.playColour ?? 'random', coach, coachChoice,
+    ...(opening ? { opening: openingStart(opening) } : {}),
+  });
 
-  const row = (b: Bot) => {
+  const tile = (b: Bot) => {
     const r = p.botRecord?.[b.id];
+    const chosen = p.settings.bot === b.id;
     return (
-      <button type="button" key={b.id} class={`bot-row${p.settings.bot === b.id ? ' chosen' : ''}`} onClick={() => choose(b.id)}>
-        <Avatar id={b.id} />
-        <span>
-          <span class="who"><b>{b.name}{r && r.w > 0 && <Icon name="check" size={16} />}</b><em>{eloText(b.elo)}</em></span>
-          <span class="chip-style">{STYLES[b.style].label}</span>
-          <small>{b.blurb}</small>
-          {r && <small>You: {r.w} won, {r.d} drawn, {r.l} lost</small>}
+      <button type="button" key={b.id} class={`bot-tile${chosen ? ' chosen' : ''}`} aria-pressed={chosen} onClick={() => choose(b.id)}>
+        <span class="face">
+          <Avatar id={b.id} />
+          {r && r.w > 0 && <i class="beaten" aria-label="Beaten"><Icon name="check" size={13} /></i>}
         </span>
+        <b>{b.name}</b>
+        <em>{b.elo}</em>
+        {r && <small aria-label={`${r.w} won, ${r.d} drawn, ${r.l} lost`}>{r.w}W {r.d}D {r.l}L</small>}
       </button>
     );
   };
+  const record = bot && p.botRecord?.[bot.id];
 
   return (
-    <Page title="Opponents" back={() => back('/play')}>
-      <List>
-        <Row title="Any strength" sub="The plain Coach, set with the slider" trail={p.settings.bot ? '' : 'Chosen'} onClick={() => choose('')} />
-      </List>
-      <section class="section">
-        <h3>Recommended for you</h3>
-        <p class="muted small">Near your rating of {describeRating(rating)}.</p>
-        <List>{recommended(BOTS, rating.elo).map(row)}</List>
+    <Page title="Bots" class="lobby bots" back={() => back(pick ? '/play/odds' : '/play')}>
+      <section class="chosen-bot">
+        <Avatar id={bot?.id ?? 'coach'} />
+        <div>
+          <h2>{bot?.name ?? 'Coach'} <span>{eloText(elo)}</span></h2>
+          {bot ? (
+            <>
+              <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {bot.blurb}</p>
+              <p class="bubble">{bot.lines.start}</p>
+              {record && <p class="bot-record">You: {record.w} won, {record.d} drawn, {record.l} lost</p>}
+            </>
+          ) : (
+            <>
+              <p class="bot-style">Any strength, with no particular habits. {matchText(elo, matched)}.</p>
+              <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
+                onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
+            </>
+          )}
+        </div>
       </section>
-      <select class="style-filter" aria-label="Style" value={style} onChange={(e) => setStyle((kept = e.currentTarget.value as Style | 'all'))}>
-        <option value="all">All {BOTS.length} opponents</option>
-        {used.map((s) => <option key={s} value={s}>{STYLES[s].label}</option>)}
-      </select>
-      {grouped(shown).map(([group, bots]) => (
-        <section class="section" key={group}>
-          <button type="button" class="group-head" aria-expanded={open(group)} onClick={() => { toggled[group] = !open(group); redraw((n) => n + 1); }}>
-            <b>{group}</b><span>{bots.filter((b) => (p.botRecord?.[b.id]?.w ?? 0) > 0).length} of {bots.length} beaten</span>
-            <Icon name="next" size={18} />
-          </button>
-          {open(group) && <List>{bots.map(row)}</List>}
+
+      <div class="lobby-scroll">
+        <section>
+          <h3>Near your {ratingName} rating of {describeRating(rating)}</h3>
+          <div class="bot-grid">
+            <button type="button" class={`bot-tile${bot ? '' : ' chosen'}`} aria-pressed={!bot} onClick={() => choose('')}>
+              <span class="face"><Avatar id="coach" /></span><b>Any level</b><em>{freeElo}</em>
+            </button>
+            {recommended(BOTS, rating.elo).map(tile)}
+          </div>
         </section>
-      ))}
-      <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. From 1400 a style shows in the openings only.</p>
+        {!pick && <RepertoirePick value={opening} onChange={setOpening} />}
+        <select class="style-filter" aria-label="Style" value={style} onChange={(e) => setStyle((kept = e.currentTarget.value as Style | 'all'))}>
+          <option value="all">All {BOTS.length} opponents</option>
+          {used.map((s) => <option key={s} value={s}>{STYLES[s].label}</option>)}
+        </select>
+        {byLevel(shown).map(([level, bots]) => (
+          <section key={level}>
+            <button type="button" class="group-head" aria-expanded={open(level)} onClick={() => { toggled[level] = !open(level); redraw((n) => n + 1); }}>
+              <b>{level}</b><span>{bots.filter((b) => (p.botRecord?.[b.id]?.w ?? 0) > 0).length} of {bots.length} beaten</span>
+              <Icon name="next" size={18} />
+            </button>
+            {open(level) && <div class="bot-grid">{bots.map(tile)}</div>}
+          </section>
+        ))}
+        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. From 1400 a style shows in the openings only.</p>
+      </div>
+
+      <div class="lobby-dock">
+        {pick ? <Button variant="primary" block onClick={() => back('/play/odds')}>{`Choose ${bot?.name ?? 'Coach'}`}</Button> : (
+          <>
+            <div class="dock-row">
+              <ColourPick value={p.settings.playColour ?? 'random'} onChange={pickColour} />
+              <TimeButton value={p.settings.time} onPick={(k) => { pickTime(k); setCoach(null); }} />
+            </div>
+            <Segmented label="Mode" value={mode} onChange={setMode} options={[['rated', 'Rated'], ['help', 'With help'], ['custom', 'Custom']]} />
+            <Button variant="primary" block onClick={play}>{aided || opening ? 'Play, unrated' : 'Play'}</Button>
+            <p class="dock-note">
+              {aided ? 'Aids are on, so your rating stays as it is.'
+                : opening ? 'A repertoire start is unrated.'
+                  : coach ? 'Stops you after a big mistake. A takeback or hint makes it unrated.' : 'No help. Counts for your rating.'}
+            </p>
+          </>
+        )}
+      </div>
+      {custom && (
+        <Sheet title="Custom help" onClose={() => setCustom(false)}>
+          <p class="muted">Any board aid makes the game unrated. Stopping after mistakes does so only if you take a move back.</p>
+          <HelpChips coach={coach} onCoach={setCoach} aids={aids} />
+          <Button variant="primary" onClick={() => setCustom(false)}>Done</Button>
+        </Sheet>
+      )}
+      {asking}
     </Page>
   );
 }

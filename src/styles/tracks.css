@@ -1,0 +1,50 @@
+/* The tracks: the same orange tiles and solid green button as the Puzzles tab. */
+.trk, .trk-home {
+  --bar: #f7c531; --tile: #e8681f; --tile-2: #f5832f; --tile-edge: #9c3f0e; --glyph: #fff7f0;
+  --dim: #59463a; --dim-edge: #3b2e26; --dim-glyph: #a8917f;
+}
+:root[data-theme='light'] .trk, :root[data-theme='light'] .trk-home { --dim: #ead9cb; --dim-edge: #cdb5a2; --dim-glyph: #a88a74; }
+.trk-home .pzt-tile, .trk .pzt-tile { display: block; overflow: visible; flex: none; }
+.trk-home .pzt-tile .pzt-face, .trk .pzt-tile .pzt-face { fill: var(--tile); stroke: rgba(255, 255, 255, 0.16); stroke-width: 2.5; }
+.trk-home .pzt-tile .pzt-edge, .trk .pzt-tile .pzt-edge { fill: var(--tile-edge); }
+.trk-home .pzt-tile .pzt-glyph { color: var(--glyph); }
+.trk .pzt-tile.later .pzt-face { fill: var(--dim); stroke: rgba(255, 255, 255, 0.05); }
+.trk .pzt-tile.later .pzt-edge { fill: var(--dim-edge); }
+.trk .pzt-tile.later .pzt-glyph { color: var(--dim-glyph); filter: none; --tile-edge: var(--dim); }
+.trk .pzt-tile.now .pzt-face { fill: var(--tile-2); stroke: #ffe08a; stroke-width: 3.5; }
+
+.trk-continue { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 18px; border-radius: 14px; background: var(--raised); }
+.trk-continue > div { display: flex; align-items: center; gap: 14px; }
+.trk-continue span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.trk-continue small { color: var(--muted); font-size: 14px; }
+.trk-continue b { font-size: 19px; font-weight: 800; line-height: 1.25; }
+.trk-continue .pz-btn { flex: none; width: 100%; }
+
+.trk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trk-card { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 10px; border: 0; border-radius: 14px; background: var(--raised); text-align: center; }
+.trk-card:active { background: var(--raised-2); }
+.trk-card b { font-size: 15px; line-height: 1.25; }
+.trk-card span { color: var(--muted); font-size: 12px; }
+.trk-card .progress { align-self: stretch; margin-top: auto; }
+.trk-card .progress i { background: var(--bar); }
+/* A last card on its own takes the whole row. */
+.trk-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.trk .pz-head > .btn { position: absolute; left: 4px; bottom: 3px; }
+.trk-scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 12px 30px; }
+.trk-blurb { padding: 12px 4px 0; color: var(--muted); font-size: 14px; line-height: 1.4; text-align: center; }
+.trk-section { margin: 16px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--raised); }
+.trk-section h2 { font-size: 17px; font-weight: 800; }
+.trk-section span { color: var(--muted); font-size: 13px; }
+.trk ol { list-style: none; padding: 0; }
+.trk-stop { display: flex; justify-content: center; }
+.trk-stop button { position: relative; translate: calc(var(--sway) * 70px) 0; width: 180px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 0 4px; border: 0; background: none; }
+.trk-stop.now button { padding-top: 46px; }
+.trk-stop b { font-size: 14px; line-height: 1.25; }
+.trk-stop.later b { color: var(--muted); }
+.trk-stop .pzt-next { bottom: auto; top: 6px; }
+.trk-stop button:active .pzt-face, .trk-stop button:active .pzt-glyph { translate: 0 4px; }
+.trk-next p { margin-top: 2px; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.trk-next h2 { white-space: normal; }
+.trk .pz-actions { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.trk .sheet { background: var(--bg); }

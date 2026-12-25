@@ -13,7 +13,7 @@ import type { Puzzle } from '../core/types';
 import { buildWalk } from '../core/walk';
 import { Board } from '../ui/Board';
 import { Button, Progress } from '../ui/common';
-import { Act, PuzzleShell, ScoreCard, Verdict } from '../ui/PuzzleShell';
+import { Act, PuzzleShell, ScoreCard, Verdict, ToMove } from '../ui/PuzzleShell';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
 const GUIDED = 3;
@@ -59,14 +59,15 @@ function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolea
   return (
     <PuzzleShell
       title={themeLabel(theme)} sub="Lesson" onBack={() => back('/puzzles')}
+      head={step === 0 ? <strong>{short ? 'A quick reminder' : 'How it works'}</strong>
+        : now?.kind === 'you' ? <Verdict tone="good" san={now.san} color={color} title="Example" />
+          : now?.kind === 'clue' ? <strong>The clue</strong> : <ToMove color={color} text="Example" />}
       say={step === 0 ? (
         short
           ? <><p><strong>Remember:</strong> {info.remember}</p><p>{info.spot}</p></>
           : <><p><strong>{info.what}</strong></p><p>How to spot it: {info.spot}</p></>
       ) : (
         <>
-          {now?.kind === 'you' && <Verdict tone="good" san={now.san} color={color} title="Example" />}
-          {now?.kind === 'clue' && <p><strong>The clue</strong></p>}
           <p>{now?.text || `${color === 'white' ? 'White' : 'Black'} to move in this example.`}</p>
           {step === last && walk.result && <p>{walk.result}</p>}
           {step === last && <p><strong>Remember:</strong> {info.remember}</p>}
@@ -136,9 +137,10 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
   return (
     <PuzzleShell
       title={title} onBack={() => back('/puzzles')} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
+      head={<strong>{phase === 'done' ? 'Lesson done' : error ? 'No puzzle yet' : 'Finding a puzzle'}</strong>}
       say={
-        phase === 'done' ? <><p><strong>Lesson done.</strong> Now find them without being told.</p><p>Remember: {THEMES[theme]!.remember}</p></>
-          : <p>{error || 'Finding a puzzle.'}</p>
+        phase === 'done' ? <><p>Now find them without being told.</p><p>Remember: {THEMES[theme]!.remember}</p></>
+          : error && <p>{error}</p>
       }
       card={<ScoreCard />}
       actions={

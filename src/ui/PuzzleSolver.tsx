@@ -16,7 +16,7 @@ import { buildWalk } from '../core/walk';
 import type { Mark } from '../core/why';
 import { Board, type Arrow } from './Board';
 import { Button } from './common';
-import { Act, PuzzleShell, ScoreCard, Verdict } from './PuzzleShell';
+import { Act, PuzzleShell, ScoreCard, Verdict, ToMove } from './PuzzleShell';
 
 export interface PuzzleResult { wrong: boolean; hint: boolean; ms: number; moves: number }
 
@@ -295,7 +295,7 @@ export function PuzzleSolver(p: Props) {
   // Keep the sentence for the move on the board in sight.
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const box = list.current?.closest('.ps-bubble');
+    const box = list.current?.closest('.ps-text');
     const item = list.current?.querySelector('.on');
     if (box) box.scrollTop = item && cursor !== null && cursor > 1
       ? box.scrollTop + item.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 : 0;
@@ -315,7 +315,6 @@ export function PuzzleSolver(p: Props) {
 
   const theme = p.focusTheme && p.puzzle.themes.includes(p.focusTheme) ? p.focusTheme : mainTheme(p.puzzle.themes);
   const side: Color = color;
-  const sideName = side === 'white' ? 'White' : 'Black';
   const missed = stained.current || run.current.failed;
   const step = walk?.steps.find((s) => s.ply === cursor);
   const playedSan = run.current.last?.san;
@@ -345,36 +344,22 @@ export function PuzzleSolver(p: Props) {
     </div>
   );
 
-  const say =
-    status === 'showing' ? (
-      <><Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />{offer}{explanation}</>
-    ) : solved ? (
-      <>
+  const head =
+    status === 'showing' ? <Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />
+      : solved ? (
         <Verdict tone="good" color={side} san={playedSan}
           title={!missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
-        {offer}
-        {explanation}
-      </>
-    ) : hint.step ? (
-      <>
-        <Verdict tone="info" color={side} title={['', 'Look for this', 'The piece', 'The move'][hint.step]!} />
-        <p>{hint.text}</p>
-        {!p.gradeAtEnd && <p class="quiet">A hint counts as a miss for your rating. It is still the better way to learn.</p>}
-      </>
-    ) : status === 'wrong' && miss ? (
-      <>
-        <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
-        <p>{miss.text}</p>
-        {offer}
-      </>
-    ) : status === 'good' ? (
-      <><Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move" /><p>Keep going. Find the follow up.</p></>
-    ) : (
-      <>
-        <p><strong>{sideName} to move.</strong> {status === 'waiting' ? 'Watch their last move.' : 'Find the best move.'}</p>
-        {told && <p>The clue: {told}</p>}
-      </>
-    );
+      ) : hint.step ? <Verdict tone="info" color={side} title={['', 'Look for this', 'The piece', 'The move'][hint.step]!} />
+        : status === 'wrong' && miss ? <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
+          : status === 'good' ? <Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move, keep going" />
+            : <ToMove color={side} />;
+  const tone = solved || (status === 'good' && !hint.step) ? 'good' : status === 'wrong' && miss && !miss.also && !hint.step ? 'bad' : undefined;
+
+  const say =
+    status === 'showing' || solved ? <>{offer}{explanation}</>
+      : hint.step ? <><p>{hint.text}</p>{!p.gradeAtEnd && <p class="quiet">A hint counts as a miss for your rating. It is still the better way to learn.</p>}</>
+        : status === 'wrong' && miss ? <><p>{miss.text}</p>{offer}</>
+          : told ? <p>The clue: {told}</p> : null;
 
   const canAsk = status === 'your' || status === 'good' || (status === 'wrong' && !!miss?.judged);
   const hintAct = <Act icon="hint" label={['Hint', 'Which piece', 'The move', 'Hint'][hint.step]!} onClick={askHint} disabled={!canAsk || hint.step === 3} />;
@@ -416,7 +401,7 @@ export function PuzzleSolver(p: Props) {
   return (
     <PuzzleShell
       title={p.title} sub={p.sub} right={p.right} onBack={p.onBack} gear={!p.strict}
-      say={say}
+      head={head} tone={tone} say={say}
       board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove} />}
       card={<ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
       actions={actions}

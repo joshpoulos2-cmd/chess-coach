@@ -10,7 +10,7 @@ export const focus = (data: AppData, content: Content = CONTENT): Finding | null
 export function applyFocus(steps: PlanStep[], found: Finding | null): PlanStep[] {
   const want = found?.step;
   if (!want) return steps;
-  const learn = ['lesson', 'endgame', 'model'];
+  const learn = ['lesson', 'endgame', 'model', 'unit'];
   const at = steps.findIndex((s) => (learn.includes(want.kind) ? learn.includes(s.kind) : s.kind === want.kind));
   if (at < 0) return steps;
   const old = steps[at]!;

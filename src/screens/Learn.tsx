@@ -1,14 +1,15 @@
 import { useState } from 'preact/hooks';
 import games from '#games';
 import openings, { type Opening } from '#openings';
-import { go, useStore } from '../app';
+import { back, go, useStore } from '../app';
 import { levelFor, mastery } from '../core/daily';
 import { crownOf, pathOpenings, unitsOf } from '../core/path';
 import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
 import { roadmap } from '../core/roadmap';
 import { LessonsHome } from './Courses';
+import { LearnHome } from './LearnHome';
 import { Endgames } from './Endgames';
-import { Button, List, Page, Progress, Ring, Row, Segmented } from '../ui/common';
+import { List, Page, Progress, Ring, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { LEVEL_NAME, levelBadge, LEVELS } from '../ui/level';
 
@@ -120,16 +121,15 @@ function Openings() {
   );
 }
 
-const TABS = { lessons: LessonsHome, openings: Openings, endgames: Endgames, games: Games };
+const TABS = {
+  lessons: ['Lessons', LessonsHome], openings: ['Openings', Openings], endgames: ['Endgames', Endgames], games: ['Model games', Games],
+} as const;
 
 export function Learn({ tab }: { tab: string }) {
-  const current = tab in TABS ? (tab as keyof typeof TABS) : 'lessons';
-  const Body = TABS[current];
+  if (!(tab in TABS)) return <LearnHome />;
+  const [title, Body] = TABS[tab as keyof typeof TABS];
   return (
-    <Page title="Learn" right={<Button variant="ghost" icon="search" label="Search everything" onClick={() => go('/search')} />}>
-      <Segmented label="Section" options={[['lessons', 'Lessons'], ['openings', 'Openings'], ['endgames', 'Endgames'], ['games', 'Games']]}
-        value={current} onChange={(v) => go(`/learn/${v}`, true)} />
-      <List><Row title="My studies" sub="Your own lines, notes and PGN files" lead={<Icon name="learn" />} onClick={() => go('/studies')} /></List>
+    <Page title={title} back={() => back('/learn')}>
       <Body />
     </Page>
   );

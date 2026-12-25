@@ -5,6 +5,7 @@ import games from '#games';
 import openings from '#openings';
 import { recordReview } from '../core/record';
 import { dueCards } from '../core/srs';
+import { trackName } from '../core/tracks';
 import { Button, Feedback, BoardScreen } from '../ui/common';
 import { usePlanStep } from '../ui/PlanNext';
 import { PositionDrill } from '../ui/PositionDrill';
@@ -75,10 +76,11 @@ export function Review() {
   const model = d.kind === 'mistake' && d.source === 'model' ? games.find((g) => g.id === d.gameId) : null;
   const fromModel = d.kind === 'mistake' && d.source === 'model';
   const opening = d.kind === 'opening' ? openings.find((o) => o.id === d.openingId) : null;
+  const track = d.kind === 'opening' && d.openingId.startsWith('track:') ? trackName(d.openingId.slice(6)) : null;
   return (
-    <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : opening?.name ?? (d.kind === 'opening' && d.openingId.startsWith('study:') ? 'Your study' : 'Opening')} sub={sub} onBack={leave}
+    <PositionDrill key={card.id + i} title={fromModel ? model?.title ?? 'Model game' : d.kind === 'mistake' ? 'Your game' : track ?? opening?.name ?? (d.kind === 'opening' && d.openingId.startsWith('study:') ? 'Your study' : 'Opening')} sub={sub} onBack={leave}
       fen={d.fen} accept={d.accept} best={d.kind === 'mistake' ? d.best : d.main}
-      prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : 'What is your repertoire move?'}
+      prompt={fromModel ? 'Find the move from the model game.' : d.kind === 'mistake' ? 'Find the better move than the one you played.' : d.ask ?? 'What is your repertoire move?'}
       explain={d.kind === 'mistake' ? d.note : d.comment || 'This is the line you learned.'}
       onResult={(r) => void recordReview(store, card, r)} onNext={next} />
   );

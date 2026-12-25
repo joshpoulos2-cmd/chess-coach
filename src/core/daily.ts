@@ -5,6 +5,7 @@ import { nextUnit } from './path';
 import { CONTENT, nextAt, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
 import { dueCards } from './srs';
 import { dayKey, themeLabel, weakestThisWeek } from './stats';
+import { nextTrackUnit } from './trackPlan';
 import type { AppData, Plan, PlanStep, Profile, StepKind } from './types';
 
 export { levelFor };
@@ -32,6 +33,11 @@ function openingStep({ data, content, map }: Ctx): NewStep | null {
     reason: `${learn ? `Learn to ${unit.goal}.` : `Recall "${unit.title}" from memory.`}${serves(map, 'openings', 'openings')}`,
     ref: `${opening.id}/${unit.n}/unit`,
   };
+}
+
+function unitStep({ data, now }: Ctx): NewStep | null {
+  const at = nextTrackUnit(data, now);
+  return at && { kind: 'unit', target: 1, title: `${at.track.name}: ${at.unit.title}`, ref: at.unit.id, reason: at.why };
 }
 
 /** Things the learning slot can hold. It rotates by date among those with something to offer. */
@@ -82,10 +88,14 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
     reason: (weak ? `${themeLabel(weak.theme)} are your weakest theme: ${weak.pct}% this week.`
       : 'Tactics decide most games. Aimed just below your level.')
       + (serves(ctx.map, 'themes', 'theme') || serves(ctx.map, 'elo', 'puzzle Elo')) });
-  add(openingStep(ctx));
-
   const day = dayNumber(now);
-  const offers = size ? LEARN_SLOT.flatMap((f) => f(ctx) ?? []) : [];
+  const unit = unitStep(ctx);
+  // The shortest plan has room for one of the two, so they take turns.
+  add((!size && day % 2 && unit) || openingStep(ctx));
+
+  const others = size ? LEARN_SLOT.flatMap((f) => f(ctx) ?? []) : [];
+  // Every other turn of the learning slot is the next track unit.
+  const offers = size && unit ? (others.length ? others.flatMap((o) => [unit, o]) : [unit]) : others;
   // A brand new player's first plan starts with a lesson.
   const first = !p.plan && !Object.values(p.lessons).some((l) => l.done)
     ? offers.find((o) => o.kind === 'lesson') : undefined;
@@ -100,7 +110,7 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
 /** A plan made earlier today is kept. An unfinished one without an opening step gets one. */
 export function topUpPlan(data: AppData, now = Date.now(), content: Content = CONTENT): Plan | null {
   const plan = data.profile.plan;
-  if (!plan || plan.date !== dayKey(now) || plan.steps.some((s) => s.kind === 'opening')) return null;
+  if (!plan || plan.date !== dayKey(now) || plan.steps.some((s) => s.kind === 'opening' || s.kind === 'unit' && plan.minutes === 10)) return null;
   if (plan.steps.every((s) => s.done >= s.target)) return null;
   const step = openingStep({ data, content, map: roadmap(data, content), now });
   if (!step) return null;
@@ -124,6 +134,7 @@ export function stepRoute(s: PlanStep): string {
     case 'lesson': return `/lesson/${s.ref}`;
     case 'endgame': return `/endgame/${s.ref}`;
     case 'model': return `/model/${s.ref}`;
+    case 'unit': return `/drill/${s.ref}`;
     case 'opening': {
       const [o, i, mode = 'learn'] = s.ref!.split('/');
       return mode === 'unit' ? `/unit/${o}/${i}` : `/opening/${o}/${mode}/${i}`;

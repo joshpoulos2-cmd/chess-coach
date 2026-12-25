@@ -5,21 +5,26 @@ import glossary from '#glossary';
 import lessons, { courses } from '#lessons';
 import openings from '#openings';
 import patterns from '#patterns';
+import { unitsIn, type Track } from './tracks';
 
 export const KINDS = {
-  lesson: 'Lessons', opening: 'Openings', endgame: 'Endgames', pattern: 'Checkmate patterns',
+  lesson: 'Lessons', unit: 'Path units', opening: 'Openings', endgame: 'Endgames', pattern: 'Checkmate patterns',
   game: 'Model games', bot: 'Opponents', term: 'Glossary',
 };
 export type Kind = keyof typeof KINDS;
 export interface Item { kind: Kind; id: string; title: string; sub: string; /** Extra words to find it by. */ words: string }
 
-export function buildIndex(): Item[] {
+export function buildIndex(tracks: Track[] = []): Item[] {
   const course = new Map(courses.map((c) => [c.id, c.name]));
   return [
     ...lessons.map((l): Item => ({
       kind: 'lesson', id: l.id, title: l.title, sub: course.get(l.course ?? '') ?? 'Lesson',
       words: `${course.get(l.course ?? '') ?? ''} ${l.steps.flatMap((s) => (s.k === 'drill' ? s.themes : [])).join(' ')}`,
     })),
+    ...tracks.flatMap((t) => unitsIn(t).map(({ unit, section }): Item => ({
+      kind: 'unit', id: `${t.id}/${unit.id}`, title: unit.title, sub: `${t.name}: ${section.title}`,
+      words: `${t.name} ${section.title} ${unit.can}`,
+    }))),
     ...openings.map((o): Item => ({
       kind: 'opening', id: o.id, title: o.name, sub: o.side === 'white' ? 'As White' : 'As Black',
       words: `${o.tag} ${o.lines.map((l) => l.name).join(' ')}`,

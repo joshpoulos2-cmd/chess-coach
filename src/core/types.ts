@@ -20,6 +20,10 @@ export interface Settings {
   coach: boolean | null; // null = automatic (on under 1200)
   /** Last chosen time control, "180+2" or "none". */
   time: string;
+  /** What the big Play button starts, and the colour and free strength chosen. */
+  lastPlay?: 'bot' | 'coach' | 'friend';
+  playColour?: Color | 'random';
+  strength?: number;
   /** Board help in bot games (off keeps them rated) and in review and analysis. */
   aids: Aids;
   studyAids: Aids;
@@ -36,7 +40,7 @@ export interface Clock { base: number; inc: number; white: number; black: number
 
 export interface DayStat { sec: number; puzzles: number; reviews: number; lessons: number; lines: number; games: number }
 
-export type StepKind = 'review' | 'puzzles' | 'lesson' | 'endgame' | 'model' | 'opening' | 'game';
+export type StepKind = 'review' | 'puzzles' | 'lesson' | 'endgame' | 'model' | 'opening' | 'unit' | 'game';
 
 export interface EndgameStat { passed: boolean; /** Fewest moves in a pass, 0 before one. */ best: number; tries: number }
 export interface ModelStat { done: boolean; found: number; asked: number }
@@ -122,7 +126,7 @@ export type CardData =
   | { kind: 'mistake'; fen: string; accept: string[]; best: string; note: string; gameId: string; /** 'model' when gameId names a model game. */ source?: 'model' }
   | { kind: 'endgame'; endgameId: string }
   | { kind: 'pattern'; patternId: string }
-  | { kind: 'opening'; openingId: string; fen: string; accept: string[]; comment: string; main: string };
+  | { kind: 'opening'; openingId: string; fen: string; accept: string[]; comment: string; main: string; /** The question, for positions from a track. */ ask?: string };
 
 export interface Card { id: string; created: number; fsrs: FsrsState; data: CardData }
 

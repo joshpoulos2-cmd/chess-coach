@@ -67,7 +67,7 @@ export function Train({ theme }: { theme?: string }) {
   if (!shown) {
     return (
       <PuzzleShell title={title} onBack={() => back('/puzzles')} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
-        say={<p>{error || 'Finding your next puzzle.'}</p>} card={<ScoreCard />}
+        head={<strong>{error ? 'No puzzle yet' : 'Finding your next puzzle'}</strong>} say={error && <p>{error}</p>} card={<ScoreCard />}
         actions={error ? <Button variant="primary" onClick={() => load()}>Try again</Button> : null} />
     );
   }
