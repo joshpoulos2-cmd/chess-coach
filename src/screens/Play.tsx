@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
-import { eloText, findBot, opponentName } from '../core/bots';
-import { coachElo, coachLabel } from '../core/coach';
+import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
+import { coachElo } from '../core/coach';
 import { ratingOf } from '../core/rating';
 import { parseControl } from '../core/clock';
 import { replay, START_FEN } from '../core/chess';
@@ -57,7 +57,6 @@ export function Play() {
   // The coach's own strength follows your untimed rating and your recent results with it.
   const coachMatched = coachElo(ratingOf(p, 'none').elo, p.coachRun);
   const coaching = (p.settings.lastPlay ?? 'bot') === 'coach' && !p.settings.quietCoach;
-  const matched = coaching ? coachMatched : strength.matched;
   const freeElo = coaching ? p.settings.strength ?? coachMatched : strength.elo;
   const friend = readFriend();
   const friendGame = friend?.game && !friend.game.end ? friend : null;
@@ -67,9 +66,8 @@ export function Play() {
   const moveCount = (n: number) => { const m = Math.ceil(n / 2); return `${m} ${m === 1 ? 'move' : 'moves'}`; };
 
   const opponent = kind === 'coach' ? { name: 'Coach', elo: freeElo }
-    : { name: bot?.name ?? 'Coach', elo: bot?.elo ?? freeElo };
+    : { name: bot?.name ?? PLAIN_BOT, elo: bot?.elo ?? freeElo };
   const unrated = Object.values(p.settings.aids).some(Boolean);
-  const helped = unrated || (!parseControl(time) && coachOn());
   const quick = () => {
     if (kind === 'friend') return setFriends(true);
     const plain = kind === 'coach' || !bot;
@@ -99,7 +97,7 @@ export function Play() {
         <div class="entries">
           <Entry title="Play a bot" sub={bot ? `${bot.name}, ${eloText(bot.elo)}, and many others` : 'Pick who you want to face'}
             lead={bot ? <Avatar id={bot.id} /> : <Icon name="target" size={26} />} onClick={() => go('/play/bots')} />
-          <Entry title="Play the coach" sub={`${coaching ? coachLabel(freeElo, matched, p.coachRun) : freeElo === matched ? 'Matched to you' : 'Your setting'}, ${eloText(freeElo)}${helped ? ', with help' : ''}`}
+          <Entry title="Play the coach" sub={`Talks you through the game, ${eloText(freeElo)}`}
             lead={<Avatar id="coach" />} onClick={() => go('/play/coach')} />
           <Entry title="Play a friend" sub="On one phone or two" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
           <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Icon name="puzzle" size={26} />} onClick={() => go('/play/odds')} />

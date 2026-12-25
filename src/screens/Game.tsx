@@ -545,7 +545,7 @@ function Table({ game }: { game: CurrentGame }) {
   const keep = () => { setWarning(null); setView(null); setHint(null); setDemo(null); if (lesson) misses.current.delete(ply - 1); };
 
   const bot = findBot(game.bot);
-  const oppName = bot?.name ?? 'Coach';
+  const oppName = bot?.name ?? (lesson ? 'Coach' : 'Practice bot');
   const oppFace = game.bot ?? 'coach';
   const openingHere = useOpening(fens.slice(0, at + 1));
   const note = lesson && myTurn && !checking && !ending && at === ply ? coach.note : null;

@@ -31,7 +31,7 @@ export function Ratings() {
         <select aria-label="Rating to start from" value={to} onChange={(e) => { setTo(Number(e.currentTarget.value)); setDone(false); }}>
           {CHOICES.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
-        <Button variant="primary" onClick={() => setAsking(true)}>Set my ratings</Button>
+        <Button onClick={() => setAsking(true)}>Set my ratings</Button>
         {done && <p class="small" role="status">{`Your ratings now start at ${to}.`}</p>}
       </section>
 

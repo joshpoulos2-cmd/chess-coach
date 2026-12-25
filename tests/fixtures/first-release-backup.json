@@ -1,0 +1,716 @@
+{
+ "app": "chess-coach",
+ "schema": 1,
+ "exportedAt": 1798000000000,
+ "data": {
+  "profile": {
+   "onboarded": true,
+   "created": 1797398122137,
+   "experience": "casual",
+   "elo": {
+    "puzzle": 1120,
+    "play": 905
+   },
+   "count": {
+    "puzzle": 25,
+    "play": 3
+   },
+   "themes": {
+    "fork": {
+     "elo": 1000,
+     "n": 9,
+     "ok": 6
+    }
+   },
+   "settings": {
+    "minutes": 30,
+    "board": "slate",
+    "sound": false,
+    "haptics": false,
+    "coords": false,
+    "theme": "light",
+    "coach": false
+   },
+   "days": {
+    "2026-12-25": {
+     "sec": 600,
+     "puzzles": 5,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    },
+    "2026-12-24": {
+     "sec": 601,
+     "puzzles": 6,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    },
+    "2026-12-23": {
+     "sec": 602,
+     "puzzles": 7,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    },
+    "2026-12-22": {
+     "sec": 603,
+     "puzzles": 8,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    },
+    "2026-12-21": {
+     "sec": 604,
+     "puzzles": 9,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    },
+    "2026-12-20": {
+     "sec": 605,
+     "puzzles": 10,
+     "reviews": 2,
+     "lessons": 1,
+     "lines": 1,
+     "games": 1
+    }
+   },
+   "lessons": {
+    "l1": {
+     "step": 4,
+     "done": true
+    },
+    "l2": {
+     "step": 2,
+     "done": false
+    }
+   },
+   "lines": {
+    "italian-1": {
+     "learned": true,
+     "streak": 3
+    }
+   },
+   "repertoire": [
+    "italian",
+    "london"
+   ],
+   "rushBest": 12,
+   "plan": {
+    "date": "2026-12-24",
+    "minutes": 30,
+    "steps": [
+     {
+      "kind": "review",
+      "target": 4,
+      "done": 0,
+      "title": "Review 4 positions",
+      "reason": "You got these wrong or learned them before. Now is when they stick."
+     },
+     {
+      "kind": "puzzles",
+      "target": 15,
+      "done": 0,
+      "title": "Solve 15 puzzles",
+      "reason": "Forks are your weakest theme: 64% this week."
+     },
+     {
+      "kind": "lesson",
+      "target": 1,
+      "done": 0,
+      "title": "Forks",
+      "reason": "Next lesson for your level, about 6 minutes.",
+      "ref": "fork"
+     },
+     {
+      "kind": "opening",
+      "target": 1,
+      "done": 0,
+      "title": "Italian Game",
+      "reason": "Learn the line \"Quiet main line (Giuoco Pianissimo)\".",
+      "ref": "italian/0"
+     },
+     {
+      "kind": "game",
+      "target": 1,
+      "done": 0,
+      "title": "Play a game",
+      "reason": "Use what you practised. Review it afterwards."
+     }
+    ]
+   },
+   "pending": null,
+   "lastBackup": 1795583722137,
+   "installDismissed": false
+  },
+  "current": {
+   "id": "CUR",
+   "startedAt": 1798175722137,
+   "userColor": "white",
+   "botElo": 900,
+   "coach": false,
+   "rated": true,
+   "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+   "moves": [
+    "e2e4",
+    "e7e5",
+    "g1f3"
+   ]
+  },
+  "log": [
+   {
+    "id": "g0",
+    "t": 1798175722137,
+    "k": "play",
+    "elo": 720,
+    "opp": 800,
+    "score": 0
+   },
+   {
+    "id": "g1",
+    "t": 1798168522137,
+    "k": "play",
+    "elo": 725,
+    "opp": 800,
+    "score": 1
+   },
+   {
+    "id": "g2",
+    "t": 1798161322137,
+    "k": "play",
+    "elo": 730,
+    "opp": 800,
+    "score": 0
+   },
+   {
+    "id": "p0",
+    "t": 1798175722137,
+    "k": "puzzle",
+    "pid": "pz0",
+    "rating": 900,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 850
+   },
+   {
+    "id": "p1",
+    "t": 1798172122137,
+    "k": "puzzle",
+    "pid": "pz1",
+    "rating": 907,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 851
+   },
+   {
+    "id": "p10",
+    "t": 1798139722137,
+    "k": "puzzle",
+    "pid": "pz10",
+    "rating": 970,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 860
+   },
+   {
+    "id": "p11",
+    "t": 1798136122137,
+    "k": "puzzle",
+    "pid": "pz11",
+    "rating": 977,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 861
+   },
+   {
+    "id": "p12",
+    "t": 1798132522137,
+    "k": "puzzle",
+    "pid": "pz12",
+    "rating": 984,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 862
+   },
+   {
+    "id": "p13",
+    "t": 1798128922137,
+    "k": "puzzle",
+    "pid": "pz13",
+    "rating": 991,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 863
+   },
+   {
+    "id": "p14",
+    "t": 1798125322137,
+    "k": "puzzle",
+    "pid": "pz14",
+    "rating": 998,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 864
+   },
+   {
+    "id": "p15",
+    "t": 1798121722137,
+    "k": "puzzle",
+    "pid": "pz15",
+    "rating": 1005,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 865
+   },
+   {
+    "id": "p16",
+    "t": 1798118122137,
+    "k": "puzzle",
+    "pid": "pz16",
+    "rating": 1012,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 866
+   },
+   {
+    "id": "p17",
+    "t": 1798114522137,
+    "k": "puzzle",
+    "pid": "pz17",
+    "rating": 1019,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 867
+   },
+   {
+    "id": "p18",
+    "t": 1798110922137,
+    "k": "puzzle",
+    "pid": "pz18",
+    "rating": 1026,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 868
+   },
+   {
+    "id": "p19",
+    "t": 1798107322137,
+    "k": "puzzle",
+    "pid": "pz19",
+    "rating": 1033,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 869
+   },
+   {
+    "id": "p2",
+    "t": 1798168522137,
+    "k": "puzzle",
+    "pid": "pz2",
+    "rating": 914,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 852
+   },
+   {
+    "id": "p20",
+    "t": 1798103722137,
+    "k": "puzzle",
+    "pid": "pz20",
+    "rating": 1040,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 870
+   },
+   {
+    "id": "p21",
+    "t": 1798100122137,
+    "k": "puzzle",
+    "pid": "pz21",
+    "rating": 1047,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 871
+   },
+   {
+    "id": "p22",
+    "t": 1798096522137,
+    "k": "puzzle",
+    "pid": "pz22",
+    "rating": 1054,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 872
+   },
+   {
+    "id": "p23",
+    "t": 1798092922137,
+    "k": "puzzle",
+    "pid": "pz23",
+    "rating": 1061,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 873
+   },
+   {
+    "id": "p24",
+    "t": 1798089322137,
+    "k": "puzzle",
+    "pid": "pz24",
+    "rating": 1068,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 874
+   },
+   {
+    "id": "p3",
+    "t": 1798164922137,
+    "k": "puzzle",
+    "pid": "pz3",
+    "rating": 921,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 853
+   },
+   {
+    "id": "p4",
+    "t": 1798161322137,
+    "k": "puzzle",
+    "pid": "pz4",
+    "rating": 928,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 854
+   },
+   {
+    "id": "p5",
+    "t": 1798157722137,
+    "k": "puzzle",
+    "pid": "pz5",
+    "rating": 935,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 855
+   },
+   {
+    "id": "p6",
+    "t": 1798154122137,
+    "k": "puzzle",
+    "pid": "pz6",
+    "rating": 942,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 856
+   },
+   {
+    "id": "p7",
+    "t": 1798150522137,
+    "k": "puzzle",
+    "pid": "pz7",
+    "rating": 949,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 857
+   },
+   {
+    "id": "p8",
+    "t": 1798146922137,
+    "k": "puzzle",
+    "pid": "pz8",
+    "rating": 956,
+    "themes": [
+     "fork"
+    ],
+    "ok": true,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 858
+   },
+   {
+    "id": "p9",
+    "t": 1798143322137,
+    "k": "puzzle",
+    "pid": "pz9",
+    "rating": 963,
+    "themes": [
+     "fork"
+    ],
+    "ok": false,
+    "ms": 4000,
+    "mode": "train",
+    "elo": 859
+   }
+  ],
+  "cards": {
+   "C0": {
+    "id": "C0",
+    "created": 1798175722137,
+    "data": {
+     "kind": "mistake",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "accept": [
+      "e2e4"
+     ],
+     "best": "e2e4",
+     "note": "n0",
+     "gameId": "G0"
+    },
+    "fsrs": {
+     "due": 1798175722137,
+     "stability": 0,
+     "difficulty": 0,
+     "elapsed_days": 0,
+     "scheduled_days": 0,
+     "learning_steps": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    }
+   },
+   "C1": {
+    "id": "C1",
+    "created": 1798175722137,
+    "data": {
+     "kind": "mistake",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "accept": [
+      "e2e4"
+     ],
+     "best": "e2e4",
+     "note": "n1",
+     "gameId": "G0"
+    },
+    "fsrs": {
+     "due": 1798175722137,
+     "stability": 0,
+     "difficulty": 0,
+     "elapsed_days": 0,
+     "scheduled_days": 0,
+     "learning_steps": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    }
+   },
+   "C2": {
+    "id": "C2",
+    "created": 1798175722137,
+    "data": {
+     "kind": "mistake",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "accept": [
+      "e2e4"
+     ],
+     "best": "e2e4",
+     "note": "n2",
+     "gameId": "G0"
+    },
+    "fsrs": {
+     "due": 1798175722137,
+     "stability": 0,
+     "difficulty": 0,
+     "elapsed_days": 0,
+     "scheduled_days": 0,
+     "learning_steps": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    }
+   },
+   "C3": {
+    "id": "C3",
+    "created": 1798175722137,
+    "data": {
+     "kind": "mistake",
+     "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+     "accept": [
+      "e2e4"
+     ],
+     "best": "e2e4",
+     "note": "n3",
+     "gameId": "G0"
+    },
+    "fsrs": {
+     "due": 1798175722137,
+     "stability": 0,
+     "difficulty": 0,
+     "elapsed_days": 0,
+     "scheduled_days": 0,
+     "learning_steps": 0,
+     "reps": 0,
+     "lapses": 0,
+     "state": 0
+    }
+   }
+  },
+  "games": {
+   "G0": {
+    "id": "G0",
+    "t": 1798175722137,
+    "source": "bot",
+    "white": "You",
+    "black": "Bot 800",
+    "result": "1-0",
+    "userColor": "white",
+    "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+     "e2e4",
+     "e7e5",
+     "g1f3",
+     "b8c6",
+     "f1c4",
+     "g8f6",
+     "d2d3",
+     "f8c5"
+    ],
+    "botElo": 800,
+    "rated": true,
+    "opening": "Italian"
+   },
+   "G1": {
+    "id": "G1",
+    "t": 1798168522137,
+    "source": "bot",
+    "white": "You",
+    "black": "Bot 800",
+    "result": "0-1",
+    "userColor": "white",
+    "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+     "e2e4",
+     "e7e5",
+     "g1f3",
+     "b8c6",
+     "f1c4",
+     "g8f6",
+     "d2d3",
+     "f8c5"
+    ],
+    "botElo": 800,
+    "rated": true,
+    "opening": "Italian"
+   },
+   "G2": {
+    "id": "G2",
+    "t": 1798161322137,
+    "source": "bot",
+    "white": "You",
+    "black": "Bot 800",
+    "result": "1-0",
+    "userColor": "white",
+    "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "moves": [
+     "e2e4",
+     "e7e5",
+     "g1f3",
+     "b8c6",
+     "f1c4",
+     "g8f6",
+     "d2d3",
+     "f8c5"
+    ],
+    "botElo": 800,
+    "rated": true,
+    "opening": "Italian"
+   }
+  }
+ }
+}

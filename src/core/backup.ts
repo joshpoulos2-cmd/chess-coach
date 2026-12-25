@@ -1,5 +1,6 @@
 import { validMemory } from './banter';
 import { migrate, SCHEMA } from './store';
+import { dayKey } from './stats';
 import { validStudies } from './study';
 import type { AppData } from './types';
 
@@ -7,6 +8,10 @@ export interface Backup { app: 'chess-coach'; schema: number; exportedAt: number
 
 export const makeBackup = (data: AppData, now = Date.now()): string =>
   JSON.stringify({ app: 'chess-coach', schema: SCHEMA, exportedAt: now, data } satisfies Backup);
+
+/** The file you export is itself the backup, so restoring it must not say a backup is due. */
+export const exportJson = (data: AppData, now = Date.now()): string =>
+  makeBackup({ ...data, profile: { ...data.profile, lastBackup: now } }, now);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -110,7 +115,7 @@ export function summarise(data: AppData, at: number) {
 
 /** Share sheet on iPhone, plain download elsewhere. Returns false if cancelled. */
 export async function shareBackup(json: string): Promise<boolean> {
-  const name = `chess-coach-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `chess-coach-${dayKey()}.json`;
   const file = new File([json], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) {
     try {

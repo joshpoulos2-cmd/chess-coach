@@ -24,6 +24,9 @@ const SELECTS: [Exclude<keyof Filters, 'text'>, string, [string, string][]][] = 
   ['source', 'Source', [['all', 'Any source'], ['bot', 'Against the computer'], ['friend', 'Against a friend'], ['local', 'On one phone'], ['chesscom', 'chess.com'], ['lichess', 'Lichess'], ['pgn', 'PGN']]],
 ];
 
+/** Fewer games than this are quicker to scan than to filter. */
+const FILTERS_FROM = 8;
+
 // Kept while the app is open, so coming back from a game keeps your place.
 let kept = { view: 'games' as 'games' | 'openings', filters: NO_FILTERS, shown: PAGE };
 
@@ -42,11 +45,17 @@ export function Library() {
   return (
     <Page title="Games" back={() => back('/you')}>
       <Backfill />
-      <MyGamesLinks />
+      {!all.length ? (
+        <>
+          <p class="muted">No games yet. Play one, or bring in your games from chess.com or Lichess.</p>
+          <Button variant="primary" onClick={() => go('/play')}>Play a game</Button>
+          <Button onClick={() => go('/import')}>Import games</Button>
+        </>
+      ) : (<>
       <Segmented label="View" value={view} onChange={(v) => set({ view: v })} options={[['games', 'All games'], ['openings', 'Openings you play']]} />
       {view === 'games' ? (
         <>
-          <div class="filters">
+          {all.length >= FILTERS_FROM && <div class="filters">
             <input type="search" aria-label="Search by name" placeholder="Search by name or opening" value={filters.text}
               onInput={(e) => set({ filters: { ...filters, text: e.currentTarget.value }, shown: PAGE })} />
             {SELECTS.map(([key, label, options]) => (
@@ -55,7 +64,7 @@ export function Library() {
                 {options.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
               </select>
             ))}
-          </div>
+          </div>}
           <p class="muted small">
             {`${list.length} ${list.length === 1 ? 'game' : 'games'}: ${list.filter((g) => outcome(g) === 'won').length} won, ${list.filter((g) => outcome(g) === 'lost').length} lost, ${list.filter((g) => outcome(g) === 'drawn').length} drawn.${list.some((g) => !yours(g)) ? ' Games you did not say you played in are left out.' : ''}`}
           </p>
@@ -87,6 +96,8 @@ export function Library() {
           <p class="muted small">Score counts a win as 1 and a draw as a half.</p>
         </>
       )}
+      <List><MyGamesLinks /></List>
+      </>)}
     </Page>
   );
 }

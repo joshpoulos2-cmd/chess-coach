@@ -45,6 +45,13 @@ export async function takeSnapshot(store: SnapshotStore, data: AppData, now = Da
   await Promise.all(old.map((d) => store.remove(d)));
 }
 
+/** A copy of what is about to be replaced by a restore, kept beside that day's first-open copy. */
+export const BEFORE = '~';
+export async function keepBeforeRestore(store: SnapshotStore, data: AppData, now = Date.now()) {
+  if (!data.profile.onboarded) return;
+  await store.put(dayKey(now) + BEFORE, makeBackup(data, now));
+}
+
 export async function listSnapshots(store: SnapshotStore) {
   const out: { day: string; summary: string; data: AppData }[] = [];
   for (const day of (await store.days()).sort().reverse()) {

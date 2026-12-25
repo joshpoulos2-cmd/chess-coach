@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
-import { makeBackup, readBackup, shareBackup, summarise } from '../core/backup';
+import { exportJson, readBackup, shareBackup, summarise } from '../core/backup';
 import { play, unlockAudio } from '../core/sound';
 import { canSpeak } from '../core/speech';
 import { setReadAloud } from '../ui/Speak';
 import { SOURCE_NAME } from '../core/autoImport';
 import { puzzleText } from '../core/rating';
-import { listSnapshots, snapshots } from '../core/snapshots';
+import { BEFORE, keepBeforeRestore, listSnapshots, snapshots } from '../core/snapshots';
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { pieceUrl } from '../ui/piece';
@@ -102,7 +102,7 @@ export function Backup() {
   const exportFile = async () => {
     setMessage('');
     try {
-      if (!(await shareBackup(makeBackup(store.data)))) return;
+      if (!(await shareBackup(exportJson(store.data)))) return;
       await store.commit((tx) => { tx.profile.lastBackup = Date.now(); });
       setMessage('Backup saved. Keep the file in Files or iCloud Drive.');
     } catch (e) { setMessage((e as Error).message); }
@@ -119,7 +119,10 @@ export function Backup() {
     const next = pending!.data;
     setPending(null);
     try {
+      // If the wrong file was chosen, what was here can still be brought back from the list below.
+      await keepBeforeRestore(snapshots(), store.data).catch(() => {});
       await store.replace(next);
+      listSnapshots(snapshots()).then(setDays, () => {});
       setMessage('Progress restored.');
     } catch (e) { setMessage(`Restore failed. Your current progress is unchanged. ${(e as Error).message}`); }
   };
@@ -141,7 +144,7 @@ export function Backup() {
           <h3>Undo to an earlier day</h3>
           <List>
             {days.map((d) => (
-              <Row key={d.day} title={new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+              <Row key={d.day} title={new Date(`${d.day.replace(BEFORE, '')}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.day.endsWith(BEFORE) ? ', before you restored' : '')}
                 sub={`Puzzle Elo ${puzzleText(d.data.profile)}, ${d.data.log.length} results`}
                 onClick={() => setPending({ data: d.data, summary: d.summary })} />
             ))}

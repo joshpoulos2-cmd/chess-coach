@@ -1,3 +1,4 @@
+import { MiniBoard } from '../ui/MiniBoard';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { dailyBand, dailyFraction, validDate } from '../core/dailyPuzzle';
@@ -10,6 +11,9 @@ import type { Color, Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common';
 import { MissList, MissView } from '../ui/Misses';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+
+/** Something to look at before the first puzzle. */
+const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
 
 const saveBest = (key: string, score: number) =>
   store.commit((tx) => { if (score > (tx.profile.best?.[key] ?? 0)) tx.profile.best = { ...tx.profile.best, [key]: score }; });
@@ -56,7 +60,7 @@ export function Streak() {
   }
   return (
     <BoardScreen
-      title="Puzzle Streak" onBack={() => back('/puzzles')} board={<div class="board" />}
+      title="Puzzle Streak" onBack={() => back('/puzzles')} board={<div class="board still"><MiniBoard fen={FORK} /></div>}
       panel={
         phase === 'run' ? <Loading /> :
         error ? <Feedback tone="warn" title="Could not start">{error}</Feedback> :

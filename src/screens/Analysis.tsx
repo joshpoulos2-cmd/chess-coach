@@ -58,7 +58,9 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
           ))}
         </tbody>
       </table>
-      <p class="muted small">Phase figures are a rough Elo estimate from how accurate those moves were.</p>
+      {sides.some((s) => PHASES.some((ph) => movesOf(s, ph).length >= 5))
+        ? <p class="muted small">Phase figures are a rough Elo estimate from how accurate those moves were.</p>
+        : <p class="muted small">Short means too few moves in that part of the game to judge.</p>}
     </>
   );
 }
@@ -151,7 +153,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         <div class="sum-faces">
           {sides.map((c) => (
             <div key={c}>
-              <Portrait id={own && c === game.userColor ? 'you' : game.bot ?? sideName(c)} />
+              <Portrait id={own && c === game.userColor ? 'you' : game.bot ?? (game.source === 'bot' ? 'coach' : sideName(c))} />
               <span>{sideName(c)}</span>
               <b>{review.accuracy[c]}%</b>
               <small>accuracy</small>

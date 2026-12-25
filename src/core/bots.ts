@@ -104,7 +104,9 @@ export const STYLES: Record<Style, StyleRule> = {
 };
 
 export const findBot = (id: string | undefined) => BOTS.find((b) => b.id === id);
-export const opponentName = (g: { bot?: string; botElo?: number }) => `${findBot(g.bot)?.name ?? 'Coach'} ${g.botElo}`;
+/** The computer with no character of its own. "Coach" is kept for coach lessons. */
+export const PLAIN_BOT = 'Practice bot';
+export const opponentName = (g: { bot?: string; botElo?: number; lesson?: boolean }) => `${findBot(g.bot)?.name ?? (g.lesson ? 'Coach' : PLAIN_BOT)} ${g.botElo}`;
 
 /** How far apart in centipawns two moves may be for style to choose between them. */
 export const STYLE_MARGIN = 25;

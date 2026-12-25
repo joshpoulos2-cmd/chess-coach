@@ -61,7 +61,8 @@
 .more-ratings div { padding: 6px 0; border-radius: 10px; background: var(--raised); }
 .more-ratings dt { color: var(--muted); font-size: 12px; }
 .more-ratings dd { font-size: 17px; font-weight: 800; }
-.more-chart { flex: none; min-height: 178px; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; }
+.more-chart:has(svg.chart) { min-height: 178px; }
+.more-chart { flex: none; display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; }
 .more-chart:active { background: var(--raised-2); }
 .more-chart > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; }
 .more-chart > span small { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 13px; }
@@ -77,3 +78,13 @@
   .home-card { min-height: 70px; }
   .home-card .mini { width: 56px; }
 }
+
+/* The Play tab's picture only takes the room nothing else needs. */
+.play-home .preview { flex: 1 1 0; width: 100%; min-height: 0; max-height: 172px; container-type: size; }
+.play-home .preview .mini { width: 100cqh; margin: 0 auto; }
+@container (max-height: 72px) { .play-home .preview .mini { display: none; } }
+.board.still .mini { width: 100%; border-radius: 0; }
+.stat b { white-space: nowrap; font-size: 22px; }
+.bots .bot-tile { padding-inline: 0; }
+.bots .bot-tile b { letter-spacing: -0.02em; }
+.small-print summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 13px; text-decoration: underline; cursor: pointer; }

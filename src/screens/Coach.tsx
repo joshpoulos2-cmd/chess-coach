@@ -68,7 +68,7 @@ export function Coach() {
           {elo !== matched && <Button onClick={() => setStrength(matched, matched)}>Match me</Button>}
         </section>
         <section class="panel">
-          {toggle('Quiet coach, rated', quiet ? 'No help on the board. The result counts.' : 'Off: everything is on and nothing counts.',
+          {toggle('Rated game, quiet coach', quiet ? 'No help on the board. The result counts.' : 'Off now: help is on and your Elo does not change.',
             quiet, (v) => change((x) => { x.quietCoach = v; }))}
           {canSpeak() && toggle('Read aloud', 'The coach speaks with your phone’s voice.', !!s.readAloud, setReadAloud)}
         </section>

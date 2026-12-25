@@ -45,7 +45,7 @@ export function Insights() {
         </section>
       ))}
       <Backfill />
-      {charts(facts).map((c) => (
+      {n > 0 && charts(facts).map((c) => (
         <section class="panel" key={c.title}>
           <h2>{c.title}</h2>
           {c.bars.map((b) => (

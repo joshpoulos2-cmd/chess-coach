@@ -52,7 +52,7 @@ export function You() {
             {row('Game library', 'menu', '/games', count ? `${count} ${count === 1 ? 'game' : 'games'}` : 'No games yet')}
             {row('Import games', 'import', '/import')}
             {row('Insights', 'target', '/insights', 'What your games say to work on')}
-            <MyGamesLinks />
+            {count > 0 && <MyGamesLinks />}
           </List>
         </section>
 

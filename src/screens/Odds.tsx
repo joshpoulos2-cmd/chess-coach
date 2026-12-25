@@ -4,7 +4,7 @@ import openings from '#openings';
 import { useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { BOT_LEVELS, nearestLevel } from '../core/bot';
-import { eloText, findBot } from '../core/bots';
+import { PLAIN_BOT, eloText, findBot } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { ODDS_PIECES, oddsFen, PAWNS_FEN, type OddsPiece } from '../core/odds';
 import { buildLine } from '../core/pgn';
@@ -127,7 +127,7 @@ export function Odds() {
       </section>
       <section class="panel">
         <div class="setting">
-          <h3>Opponent: {bot?.name ?? 'Coach'}, {eloText(elo)}</h3>
+          <h3>Opponent: {bot?.name ?? PLAIN_BOT}, {eloText(elo)}</h3>
           {!bot && <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
             onInput={(e) => setElo(Number(e.currentTarget.value))} />}
         </div>
@@ -139,7 +139,7 @@ export function Odds() {
       </section>
       <p class="muted small">These games never change your rating. There is no clock.{store.data.current && ' Starting replaces the game you have in progress.'}</p>
       <div class="play-go">
-        <Button variant="primary" block onClick={start}>Play, Elo stays the same</Button>
+        <Button variant="primary" block onClick={start}>Play</Button>
       </div>
       {confirm && (
         <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>

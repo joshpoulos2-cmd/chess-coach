@@ -1,7 +1,8 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { go, store } from '../app';
+import { readBackup } from '../core/backup';
 import { levelFor } from '../core/elo';
-import { puzzleMargin, puzzleText, RATINGS_VERSION, RD_NEW, seedRatings, START_ELO } from '../core/rating';
+import { puzzleMargin, RATINGS_VERSION, RD_NEW, seedRatings, START_ELO } from '../core/rating';
 import type { Experience } from '../core/types';
 import { Button, List, Row } from '../ui/common';
 import { Placement } from './Placement';
@@ -33,6 +34,19 @@ export function InstallHint({ onClose }: { onClose: () => void }) {
 
 export function Onboarding() {
   const [stage, setStage] = useState<'choose' | 'primer' | 'intro' | 'placement' | 'result'>('choose');
+  const [problem, setProblem] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+
+  /** Someone who reinstalled the app starts from their backup file, not from nothing. */
+  const restore = async (f: File | undefined) => {
+    setProblem('');
+    if (!f) return;
+    try {
+      await store.replace(readBackup(await f.text()).data);
+      go('/home', true);
+    } catch (e) { setProblem((e as Error).message); }
+    if (file.current) file.current.value = '';
+  };
 
   const choose = (experience: Experience) => {
     void store.commit((tx) => {
@@ -75,9 +89,9 @@ export function Onboarding() {
       <div class="welcome">
         <h1>You are set</h1>
         <div>
-          <div class="big">{puzzleText(store.data.profile)}</div>
+          <div class="big">{store.data.profile.elo.puzzle}</div>
           <p class="muted">Your starting puzzle rating. It adjusts with every new mixed puzzle.</p>
-          {puzzleMargin(store.data.profile) && <p class="muted">The number after ± is how unsure it still is.</p>}
+          {puzzleMargin(store.data.profile) && <p class="muted">It is only a first guess, so expect big steps at the start.</p>}
         </div>
         <div class="grow" />
         <Button variant="primary" block onClick={finish}>See today's plan</Button>
@@ -92,6 +106,10 @@ export function Onboarding() {
       <List>
         {LEVELS.map(([key, title, sub]) => <Row key={key} title={title} sub={sub} onClick={() => choose(key)} />)}
       </List>
+      <div class="grow" />
+      {problem && <p class="muted" role="alert">{problem}</p>}
+      <Button variant="ghost" block onClick={() => file.current?.click()}>I have a backup file</Button>
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.currentTarget.files?.[0])} />
     </div>
   );
 }

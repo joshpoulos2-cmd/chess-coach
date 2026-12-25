@@ -1,7 +1,7 @@
 // Home: a short list of what to do, and one green button that does the first of it.
 import { useEffect } from 'preact/hooks';
 import { go, store, useStore } from '../app';
-import { eloText, findBot, opponentName } from '../core/bots';
+import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
@@ -45,7 +45,7 @@ export function Today() {
   const bot = findBot(p.settings.bot);
   const kind = p.settings.lastPlay ?? 'bot';
   const opponent = kind === 'friend' ? 'With a friend'
-    : kind === 'coach' || !bot ? `Coach, ${eloText(freeElo)}` : `${bot.name}, ${eloText(bot.elo)}`;
+    : kind === 'coach' ? `Coach, ${eloText(freeElo)}` : !bot ? `${PLAIN_BOT}, ${eloText(freeElo)}` : `${bot.name}, ${eloText(bot.elo)}`;
 
   const show = (c: HomeCard): Shown => {
     const left = c.step ? c.step.target - c.step.done : 0;

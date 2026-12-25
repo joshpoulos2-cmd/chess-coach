@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
 import { isUnhinged, linesOf } from '../core/banter';
 import { BOT_LEVELS } from '../core/bot';
-import { BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
+import { PLAIN_BOT, BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
 import { parseControl } from '../core/clock';
 import { byLevel, levelOf } from '../core/levels';
 import { describeRating } from '../core/rating';
@@ -81,7 +81,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
       <section class="chosen-bot">
         <Avatar id={bot?.id ?? 'coach'} />
         <div>
-          <h2>{bot?.name ?? 'Coach'} <span>{eloText(elo)}</span></h2>
+          <h2>{bot?.name ?? PLAIN_BOT} <span>{eloText(elo)}</span></h2>
           {bot ? (
             <>
               <p class="bot-style"><b>{STYLES[bot.style].label}.</b> {isUnhinged(bot) && !swear ? '' : bot.blurb}</p>
@@ -133,7 +133,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
       </div>
 
       <div class="lobby-dock">
-        {pick ? <Button variant="primary" block onClick={() => back('/play/odds')}>{`Choose ${bot?.name ?? 'Coach'}`}</Button> : (
+        {pick ? <Button variant="primary" block onClick={() => back('/play/odds')}>{`Choose ${bot?.name ?? PLAIN_BOT}`}</Button> : (
           <>
             <div class="dock-row">
               <ColourPick value={p.settings.playColour ?? 'random'} onChange={pickColour} />

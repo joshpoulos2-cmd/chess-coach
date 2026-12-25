@@ -5,8 +5,11 @@ import { recordPuzzle, seenPuzzles } from '../core/record';
 import type { Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common';
 import { MissList, MissView } from '../ui/Misses';
+import { MiniBoard } from '../ui/MiniBoard';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
+/** Something to look at before the clock starts. */
+const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
 type Minutes = 3 | 5;
 // Kept while the app is open.
 let chosen: Minutes = 3;
@@ -78,7 +81,7 @@ export function Rush() {
   }
   return (
     <BoardScreen
-      title="Puzzle Rush" onBack={() => back('/puzzles')} board={<div class="board" />}
+      title="Puzzle Rush" onBack={() => back('/puzzles')} board={<div class="board still"><MiniBoard fen={FORK} /></div>}
       panel={phase === 'run' ? <Loading /> : (
         <>
           {error ? <Feedback tone="warn" title="Could not start">{error}</Feedback> :
