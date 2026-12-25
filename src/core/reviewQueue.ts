@@ -1,5 +1,5 @@
 // "Review all my games": one game after another, newest first, in the engine's spare time.
-import { loadEco } from './eco';
+import { isBook, loadEco } from './eco';
 import type { Engine } from './engine';
 import { analyseGame } from './review';
 import { storeReview } from './saveReview';
@@ -43,7 +43,7 @@ export function reviewQueue(
       if (!game) break;
       set({ part: 0 });
       try {
-        const review = await analyse(e, game.startFen, game.moves, (k) => !!book[k],
+        const review = await analyse(e, game.startFen, game.moves, (k) => isBook(book, k),
           (done, total) => set({ part: done / total }), signal, { background: true });
         inARow = 0;
         // No cards here: a long run would flood the reviews. "Learn from my mistakes" adds them.

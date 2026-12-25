@@ -4,7 +4,7 @@
  */
 import { store } from '../app';
 import { replay } from '../core/chess';
-import { loadEco } from '../core/eco';
+import { isBook, loadEco } from '../core/eco';
 import { getEngine } from '../core/engine';
 import { acceptedMoves, analyseGame, biggestMistakes } from '../core/review';
 import { storeReview } from '../core/saveReview';
@@ -14,7 +14,7 @@ import { yours } from '../core/yours';
 
 export async function analyseOnly(game: Game, progress: (f: number) => void, signal: AbortSignal, deepMs?: number) {
   const eco = await loadEco();
-  return analyseGame(getEngine(), game.startFen, game.moves, (k) => !!eco[k],
+  return analyseGame(getEngine(), game.startFen, game.moves, (k) => isBook(eco, k),
     (done, total) => progress((done / total) * 0.92), signal, { deepMs });
 }
 

@@ -18,3 +18,12 @@ export function openingName(eco: Eco, fens: string[]): string | undefined {
   }
   return undefined;
 }
+
+/** Named, but bad habits: a learner should not be told that these are known opening moves and left at that. */
+const POOR = /^(Amar Opening|Barnes (Opening|Defense)|Bongcloud|Borg Defense|Englund Gambit|Fred Defense|Goldsmith Defense|Grob Opening|Kádas Opening|Latvian Gambit|Ware (Opening|Defense)|King's Pawn Game: (Damiano Defense|Wayward Queen|Napoleon))/;
+
+/** Whether the position belongs to an opening worth calling Book. The engine grades the rest. */
+export function isBook(eco: Eco, key: string): boolean {
+  const name = eco[key]?.[1];
+  return !!name && !POOR.test(name);
+}

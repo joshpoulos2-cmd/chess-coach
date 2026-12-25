@@ -6,7 +6,7 @@ import { posKey, replay } from '../core/chess';
 import { judge, isSlip, winDrop } from '../core/classify';
 import { beforeMove, mistake, saidKey, scolds, stops, why, praiseFor, type Lesson, type Note, type Talk, type Draw } from '../core/coach';
 import { bookIdeas } from '../core/coachBook';
-import { loadEco } from '../core/eco';
+import { isBook, loadEco } from '../core/eco';
 import { getEngine, type Analysis } from '../core/engine';
 import { nullMove, threatFrom } from '../core/live';
 import { terminalEval } from '../core/review';
@@ -90,7 +90,7 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const prevFen = ply > 0 ? replay(game.startFen, game.moves.slice(0, ply - 1)).fens.at(-1)! : null;
     const prevUci = game.moves[ply - 1];
     const prev = prevFen && prevUci ? { uci: prevUci, captured: !!replay(prevFen, [prevUci]).sans[0]?.includes('x'), drop: 0 } : undefined;
-    const { cls } = judge({ fen: from, uci, before, after, prev, book: ply < 30 && !!eco[posKey(next)] });
+    const { cls } = judge({ fen: from, uci, before, after, prev, book: ply < 30 && isBook(eco, posKey(next)) });
     const stop = !end && uci !== before.best && stops(cls, before, after, me);
     const slip = stop || (isSlip(cls) && winDrop(before, after, me) > 5);
     const line = before.lines[0]?.pv ?? [before.best];

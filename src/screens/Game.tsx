@@ -16,7 +16,7 @@ import {
 } from '../core/clock';
 import { addTime } from '../core/times';
 import { getEngine, type Analysis } from '../core/engine';
-import { loadEco, openingName } from '../core/eco';
+import { isBook, loadEco, openingName } from '../core/eco';
 import { explain } from '../core/explain';
 import { cached } from '../core/live';
 import { describeRating, ratingOf, uncertainty } from '../core/rating';
@@ -347,7 +347,7 @@ function Table({ game }: { game: CurrentGame }) {
       : undefined;
     lastAfter.current = after;
     setEvalShown(after);
-    const { cls } = judge({ fen: job.fen, uci: job.uci, before, after, prev, book: job.ply < 30 && !!eco[posKey(nextFen)] });
+    const { cls } = judge({ fen: job.fen, uci: job.uci, before, after, prev, book: job.ply < 30 && isBook(eco, posKey(nextFen)) });
     setGraded({
       ply: job.ply, square: job.uci.slice(2, 4), cls, best: before.best,
       text: cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
