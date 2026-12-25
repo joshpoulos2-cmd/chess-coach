@@ -10,9 +10,15 @@ import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
 import { usePlanStep } from '../ui/PlanNext';
 
-interface Props { opening: Opening; line: number | null; onRestart: () => void }
+interface Props {
+  opening: Opening;
+  line: number | null;
+  /** Practise mode: the line the opponent steers towards. */
+  focus?: number;
+  onRestart: () => void;
+}
 
-function Trainer({ opening, line, onRestart }: Props) {
+function Trainer({ opening, line, focus, onRestart }: Props) {
   const lines = useMemo(() => opening.lines.map((l) => buildLine(l.pgn)), [opening]);
   const tree = useMemo(() => buildTree(lines), [lines]);
   // Practice stays inside the lines already learned. With none learned it covers them all.
@@ -20,7 +26,10 @@ function Trainer({ opening, line, onRestart }: Props) {
     const known = lines.filter((_, i) => store.data.profile.lines[lineKey(opening.id, i)]?.learned);
     return known.length ? buildTree(known) : tree;
   }, [lines]);
+  const focusTree = useMemo(() => (focus !== undefined && lines[focus] ? buildTree([lines[focus]]) : null), [lines, focus]);
   const learning = line !== null;
+  // Asked once, after learning a line of an opening that is not saved yet.
+  const [offer, setOffer] = useState(() => learning && !store.data.profile.repertoire.includes(opening.id));
   const [path, setPath] = useState<LineMove[]>([]);
   const [missed, setMissed] = useState(false);
   const [hinted, setHinted] = useState(false);
@@ -34,7 +43,7 @@ function Trainer({ opening, line, onRestart }: Props) {
   const fen = path.length ? path[path.length - 1]!.after : START_FEN;
   const side = opening.side === 'white' ? 'w' : 'b';
   const mine = fen.split(' ')[1] === side;
-  const options = learning ? (lines[line]![path.length] ? [lines[line]![path.length]!] : []) : (learnedTree.get(posKey(fen)) ?? []);
+  const options = learning ? (lines[line]![path.length] ? [lines[line]![path.length]!] : []) : (focusTree?.get(posKey(fen)) ?? learnedTree.get(posKey(fen)) ?? []);
   const done = options.length === 0;
   const main = options[0];
   const cardId = `o:${opening.id}:${posKey(fen)}`;
@@ -99,8 +108,17 @@ function Trainer({ opening, line, onRestart }: Props) {
   const unlearned = opening.lines.findIndex((_, i) => !store.data.profile.lines[lineKey(opening.id, i)]?.learned);
   const last = path[path.length - 1];
 
+  const answer = (add: boolean) => {
+    setOffer(false);
+    if (add) void store.commit((tx) => {
+      if (!tx.profile.repertoire.includes(opening.id)) tx.profile.repertoire = [...tx.profile.repertoire, opening.id];
+    });
+  };
+
   let panel;
-  if (done) {
+  if (done && offer) {
+    panel = <Feedback tone="good" title="Line learned">Add the {opening.name} to your repertoire? Your daily plan will build on it.</Feedback>;
+  } else if (done) {
     panel = <Feedback tone="good" title={learning ? 'Line learned' : flawless.current ? 'Clean run' : 'Line finished'}>
       {learning ? 'Now play it from memory to lock it in.' : flawless.current ? 'Every move from memory.' : 'The moves you missed will come back in your reviews.'}
     </Feedback>;
@@ -119,7 +137,10 @@ function Trainer({ opening, line, onRestart }: Props) {
       board={<Board key={rev} fen={fen} orientation={opening.side} lastMove={last ? [last.from, last.to] : null}
         movable={!done && mine ? opening.side : false} onMove={onMove} arrows={arrows} />}
       panel={panel}
-      actions={done ? <>
+      actions={done && offer ? <>
+        <Button onClick={() => answer(false)}>Not now</Button>
+        <Button variant="primary" onClick={() => answer(true)}>Add to repertoire</Button>
+      </> : done ? <>
         {plan.complete ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>
           : learning ? <>
             {unlearned >= 0 && <Button onClick={() => go(`/opening/${opening.id}/learn/${unlearned}`, true)}>Next line</Button>}
@@ -136,9 +157,9 @@ function Trainer({ opening, line, onRestart }: Props) {
   );
 }
 
-export function OpeningTrain({ id, line }: { id: string; line: number | null }) {
+export function OpeningTrain({ id, line, focus }: { id: string; line: number | null; focus?: number }) {
   const [run, setRun] = useState(0);
   const opening = openings.find((o) => o.id === id);
   if (!opening || (line !== null && !opening.lines[line])) { go('/learn/openings', true); return null; }
-  return <Trainer key={`${id}/${line}/${run}`} opening={opening} line={line} onRestart={() => setRun(run + 1)} />;
+  return <Trainer key={`${id}/${line}/${focus}/${run}`} opening={opening} line={line} focus={focus} onRestart={() => setRun(run + 1)} />;
 }

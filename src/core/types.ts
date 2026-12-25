@@ -31,13 +31,15 @@ export interface Profile {
   settings: Settings;
   days: Record<string, DayStat>;
   lessons: Record<string, { step: number; done: boolean; sub?: number }>;
-  lines: Record<string, { learned: boolean; streak: number }>;
+  lines: Record<string, { learned: boolean; streak: number; last?: number }>;
   repertoire: string[];
   rushBest: number;
   plan: Plan | null;
   pending: Puzzle | null;
   lastBackup: number;
   installDismissed: boolean;
+  /** Roadmap stage placement put the user in (1-5). Set once. */
+  roadmapStart?: number;
 }
 
 export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement';

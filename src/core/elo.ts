@@ -5,6 +5,9 @@ export const MAX_ELO = 3200;
 export const THEME_K = 32;
 export const PLACEMENT_K = [120, 120, 90, 90, 60, 60, 45, 45, 40, 40];
 
+/** Content and roadmap level 1-5 for a rating. */
+export const levelFor = (elo: number) => (elo < 900 ? 1 : elo < 1200 ? 2 : elo < 1500 ? 3 : elo < 1800 ? 4 : 5);
+
 export const clampElo = (r: number) => Math.min(MAX_ELO, Math.max(MIN_ELO, Math.round(r)));
 export const expected = (me: number, opp: number) => 1 / (1 + 10 ** ((opp - me) / 400));
 /** n = number of rated results already played. */

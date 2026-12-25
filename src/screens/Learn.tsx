@@ -1,8 +1,10 @@
 import { useState } from 'preact/hooks';
 import lessons from '#lessons';
-import openings from '#openings';
+import openings, { type Opening } from '#openings';
 import { go, useStore } from '../app';
 import { levelFor, mastery, nextLesson } from '../core/daily';
+import { fits, openingVs, recommend, unmetSlots } from '../core/repertoire';
+import { roadmap } from '../core/roadmap';
 import { List, Page, Progress, Row, Segmented } from '../ui/common';
 import { Icon } from '../ui/icons';
 
@@ -10,8 +12,9 @@ const LEVEL_NAME = ['', 'Foundations', 'Tactics', 'Planning', 'Calculation', 'Ma
 export const levelBadge = (level: number) => ['', 'Under 900', '900+', '1200+', '1500+', '1800+'][level]!;
 
 function Lessons() {
-  const p = useStore().data.profile;
-  const next = nextLesson(p);
+  const { data } = useStore();
+  const p = data.profile;
+  const next = nextLesson(p, roadmap(data).current.n);
   return (
     <>
       {[1, 2, 3, 4, 5].map((level) => (
@@ -35,29 +38,65 @@ function Lessons() {
   );
 }
 
+const SEARCH_FROM = 12;
+const VS_ORDER = { e4: 0, d4: 1, other: 2 };
+const VS_LABEL = { e4: 'vs e4', d4: 'vs d4', other: 'vs others' };
+
 function Openings() {
-  const p = useStore().data.profile;
-  const [side, setSide] = useState<'white' | 'black'>((sessionStorage.getItem('side') as 'black') || 'white');
+  const { data } = useStore();
+  const p = data.profile;
+  const [query, setQuery] = useState('');
   const level = levelFor(p.elo.puzzle);
-  const list = openings.filter((o) => o.side === side).sort((a, b) =>
-    Number(p.repertoire.includes(b.id)) - Number(p.repertoire.includes(a.id)) || a.level - b.level);
+  const gap = unmetSlots(p, openings, roadmap(data).current.n).find((s) => s !== 'white' && s !== 'black');
+  const free = (o: Opening) => !p.repertoire.includes(o.id);
+  // One suggestion per side; for Black, the reply the roadmap still misses comes first.
+  const picks = [
+    recommend(openings, level, (o) => free(o) && o.side === 'white'),
+    (gap && recommend(openings, level, (o) => free(o) && fits(o, gap)))
+      || recommend(openings, level, (o) => free(o) && o.side === 'black'),
+  ].map((o) => o?.id);
+  const q = query.trim().toLowerCase();
+  const section = (side: 'white' | 'black', title: string) => {
+    const list = openings
+      .filter((o) => o.side === side && (!q || `${o.name} ${o.tag}`.toLowerCase().includes(q)))
+      .sort((a, b) => Number(free(a)) - Number(free(b))
+        || (side === 'black' ? VS_ORDER[openingVs(a)] - VS_ORDER[openingVs(b)] : 0)
+        || a.level - b.level);
+    if (!list.length) return null;
+    return (
+      <section class="section">
+        <h3>{title} ({list.length})</h3>
+        <div class="cards">
+          {list.map((o) => {
+            const done = o.lines.reduce((s, _, i) => s + mastery(p, o.id, i), 0) / o.lines.length;
+            return (
+              <button type="button" class="opening-card" key={o.id} onClick={() => go(`/opening/${o.id}`)}>
+                <b>{o.name}</b>
+                {picks.includes(o.id) && <span class="pick-mark">Recommended for you</span>}
+                <span class="muted small">{p.repertoire.includes(o.id) ? 'In your repertoire' : o.tag}</span>
+                <span class="opening-meta">
+                  <span class={`chip${o.level <= level ? ' good' : ''}`}>{levelBadge(o.level)}</span>
+                  {side === 'black' && <span class="chip">{VS_LABEL[openingVs(o)]}</span>}
+                </span>
+                <Progress value={done} />
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+  const white = section('white', 'As White');
+  const black = section('black', 'As Black against e4 / d4 / other');
   return (
     <>
-      <Segmented label="Colour" options={[['white', 'As White'], ['black', 'As Black']]} value={side}
-        onChange={(v) => { sessionStorage.setItem('side', v); setSide(v); }} />
-      <div class="cards">
-        {list.map((o) => {
-          const done = o.lines.reduce((s, _, i) => s + mastery(p, o.id, i), 0) / o.lines.length;
-          return (
-            <button type="button" class="opening-card" key={o.id} onClick={() => go(`/opening/${o.id}`)}>
-              <b>{o.name}</b>
-              <span class="muted small">{p.repertoire.includes(o.id) ? 'In your repertoire' : o.tag}</span>
-              <span class={`chip${o.level <= level ? ' good' : ''}`}>{levelBadge(o.level)}</span>
-              <Progress value={done} />
-            </button>
-          );
-        })}
-      </div>
+      {openings.length > SEARCH_FROM && (
+        <input type="search" placeholder="Search openings" aria-label="Search openings" value={query}
+          onInput={(e) => setQuery(e.currentTarget.value)} />
+      )}
+      {white}
+      {black}
+      {!white && !black && <p class="muted">No opening matches "{query.trim()}".</p>}
     </>
   );
 }

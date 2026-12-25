@@ -1,3 +1,4 @@
+import { levelFor } from './elo';
 import { openDB, type IDBPDatabase } from 'idb';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
@@ -33,6 +34,8 @@ export function migrate(data: AppData, from: number): AppData {
   const base = defaultProfile();
   const p = data.profile;
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
+  // Profiles from before the roadmap start at the stage their puzzle Elo has reached.
+  if (data.profile.onboarded && !data.profile.roadmapStart) data.profile.roadmapStart = levelFor(data.profile.elo.puzzle);
   return data;
 }
 

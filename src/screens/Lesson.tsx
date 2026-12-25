@@ -3,6 +3,7 @@ import lessons, { type Lesson as LessonData, type Step } from '#lessons';
 import { back, go, store } from '../app';
 import { nextLesson } from '../core/daily';
 import { fetchPuzzle } from '../core/puzzleData';
+import { roadmap } from '../core/roadmap';
 import { finishLesson, recordPuzzle, seenPuzzles } from '../core/record';
 import { targetRating } from '../core/select';
 import type { Puzzle } from '../core/types';
@@ -79,7 +80,7 @@ function Runner({ lesson }: { lesson: LessonData }) {
   };
 
   if (finished) {
-    const following = nextLesson(store.data.profile);
+    const following = nextLesson(store.data.profile, roadmap(store.data).current.n);
     return (
       <BoardScreen title={lesson.title} onBack={leave} board={<Board fen={lastFen(lesson)} orientation="white" />}
         panel={<Feedback tone="good" title="Lesson complete">{following ? `Next up: ${following.title}.` : 'You have finished every lesson.'}</Feedback>}

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { go, store } from '../app';
+import { levelFor } from '../core/elo';
 import type { Experience } from '../core/types';
 import { Button, List, Row } from '../ui/common';
 import { Placement } from './Placement';
@@ -44,7 +45,10 @@ export function Onboarding() {
     setStage('result');
   };
   const finish = () => {
-    void store.commit((tx) => { tx.profile.onboarded = true; });
+    void store.commit((tx) => { 
+      tx.profile.onboarded = true;
+      tx.profile.roadmapStart = levelFor(tx.profile.elo.puzzle);
+    });
     go('/today', true);
   };
 

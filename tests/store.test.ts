@@ -66,14 +66,14 @@ describe('store', () => {
 });
 
 describe('plan and import', () => {
-  it('builds three or four steps at every length', async () => {
+  it('builds two to five steps at every length', async () => {
     const store = new Store(memoryBackend());
     await store.init();
     for (const minutes of [10, 20, 30] as const) {
       store.data.profile.settings.minutes = minutes;
       const n = buildPlan(store.data).steps.length;
-      expect(n).toBeGreaterThanOrEqual(3);
-      expect(n).toBeLessThanOrEqual(4);
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(5);
     }
   });
   it('reads a PGN and rejects variants', () => {

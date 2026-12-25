@@ -80,9 +80,12 @@ export const Loading = ({ text = 'Loading' }: { text?: string }) => (
   <div class="loading" role="status"><span class="spinner" />{text}</div>
 );
 
-export function Page({ title, back, right, children }: { title: string; back?: () => void; right?: ComponentChildren; children: ComponentChildren }) {
+export function Page(
+  { title, back, right, class: extra, children }:
+  { title: string; back?: () => void; right?: ComponentChildren; class?: string; children: ComponentChildren },
+) {
   return (
-    <main class={`page${back ? ' page-sub' : ''}`}>
+    <main class={`page${back ? ' page-sub' : ''}${extra ? ` ${extra}` : ''}`}>
       <header class="page-head">
         {back && <Button variant="ghost" icon="back" label="Back" onClick={back} />}
         <h1>{title}</h1>

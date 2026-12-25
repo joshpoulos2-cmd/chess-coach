@@ -46,6 +46,38 @@
 .stat b { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; }
 .stat span { font-size: 13px; color: var(--muted); }
 
+.road-card { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 16px; background: transparent; text-align: left; }
+.road-card:active { background: var(--raised); }
+.road-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.road-head svg { color: var(--muted); flex: none; }
+.road-card .progress { width: 100%; height: 6px; }
+.road-next { font-weight: 600; font-size: 15px; line-height: 1.3; margin-top: 2px; }
+.road-why { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.stat-line { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; color: var(--muted); font-size: 14px; }
+.stat-line b { color: var(--text); font-size: 16px; margin-left: 3px; }
+.today { gap: 12px; }
+.today .hero { padding: 14px 16px 16px; gap: 10px; }
+.today .step { padding: 7px 0; min-height: 44px; }
+
+.path { list-style: none; display: flex; flex-direction: column; }
+.stage { position: relative; padding-left: 44px; padding-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.stage::before { content: ''; position: absolute; left: 15px; top: 40px; bottom: -6px; width: 2px; background: var(--line); }
+.stage:last-child::before { display: none; }
+.stage.done::before { background: var(--accent); }
+.stage-head { display: flex; flex-direction: column; justify-content: center; min-height: 52px; border: 0; background: none; text-align: left; width: 100%; }
+.stage-head b { font-size: 18px; }
+.stage-head span { font-size: 14px; color: var(--muted); }
+.stage-head i { position: absolute; left: 0; top: 10px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 14px; color: var(--muted); }
+.stage.current .stage-head i { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.stage.done .stage-head i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.stage > p { color: var(--muted); font-size: 15px; }
+.goal .row-main { gap: 5px; }
+.goal .row-title { line-height: 1.3; }
+.goal .progress { height: 5px; }
+
+.pick-mark { color: var(--accent); font-size: 13px; font-weight: 650; }
+.opening-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opening-card { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-height: 124px; padding: 14px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; }
 .opening-card:active { background: var(--raised-2); }
@@ -90,3 +122,6 @@
 .welcome img.mark { width: 76px; height: 76px; border-radius: 18px; }
 .welcome ol { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
 .big { font-size: 56px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.goal + .goal { border-top: 1px solid var(--line); }
+.goal .row-sub { display: flex; flex-direction: column; gap: 6px; }
+.goal .row-trail { color: var(--accent); }

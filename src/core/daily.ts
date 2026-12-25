@@ -1,61 +1,97 @@
 import lessons from '#lessons';
-import openings from '#openings';
+import { levelFor } from './elo';
+import { openingTask } from './repertoire';
+import { CONTENT, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
 import { dueCards } from './srs';
 import { dayKey, themeLabel, weakestThisWeek } from './stats';
 import type { AppData, Plan, PlanStep, Profile, StepKind } from './types';
 
-export const levelFor = (elo: number) => (elo < 900 ? 1 : elo < 1200 ? 2 : elo < 1500 ? 3 : elo < 1800 ? 4 : 5);
+export { levelFor };
+export { lineKey, mastery } from './repertoire';
 
-export function nextLesson(p: Profile) {
-  const open = lessons.filter((l) => !p.lessons[l.id]?.done);
-  const level = levelFor(p.elo.puzzle);
+export function nextLesson(p: Profile, level = levelFor(p.elo.puzzle), list = lessons) {
+  const open = list.filter((l) => !p.lessons[l.id]?.done);
   return open.find((l) => (p.lessons[l.id]?.step ?? 0) > 0) ?? open.find((l) => l.level >= level) ?? open[0] ?? null;
 }
 
-export const lineKey = (openingId: string, index: number) => `${openingId}/${index}`;
-export const mastery = (p: Profile, openingId: string, index: number) =>
-  Math.min(1, (p.lines[lineKey(openingId, index)]?.streak ?? 0) / 3);
+type NewStep = Omit<PlanStep, 'done'>;
+interface Ctx { data: AppData; content: Content; map: Roadmap }
 
-export function nextLine(p: Profile) {
-  const level = levelFor(p.elo.puzzle);
-  const mine = openings.filter((o) => p.repertoire.includes(o.id));
-  const rest = openings.filter((o) => !p.repertoire.includes(o.id)).sort((a, b) =>
-    Math.abs(a.level - level) - Math.abs(b.level - level));
-  for (const o of [...mine, ...rest]) {
-    const i = o.lines.findIndex((_, j) => !p.lines[lineKey(o.id, j)]?.learned);
-    if (i >= 0) return { opening: o, index: i };
-  }
-  return null;
+/** " For your Stage 2 lessons goal.", only while that goal is open. */
+const serves = (map: Roadmap, kind: GoalKind, words: string) =>
+  map.current.goals.some((g) => g.kind === kind && !g.done) ? ` For your Stage ${map.current.n} ${words} goal.` : '';
+
+function openingStep({ data, content, map }: Ctx): NewStep | null {
+  const task = openingTask(data.profile, content.openings, map.current.n, levelFor(data.profile.elo.puzzle));
+  if (!task) return null;
+  const line = task.opening.lines[task.index]!.name;
+  const learning = task.mode === 'learn';
+  const why = serves(map, 'openings', 'openings');
+  return {
+    kind: 'opening', target: 1,
+    title: learning ? task.opening.name : `Practise ${task.opening.name}`,
+    reason: `${learning ? `Learn the line "${line}".` : `Play "${line}" from memory.`}${why}`,
+    ref: `${task.opening.id}/${task.index}${learning ? '' : '/practise'}`,
+  };
 }
 
-export function buildPlan(data: AppData, now = Date.now()): Plan {
+/** Things the learning slot can hold. It rotates by date among those with something to offer. */
+const LEARN_SLOT: ((c: Ctx) => NewStep | null)[] = [
+  ({ data, content, map }) => {
+    const l = nextLesson(data.profile, map.current.n, content.lessons);
+    if (!l) return null;
+    const why = l.level === map.current.n ? serves(map, 'lessons', 'lessons') : '';
+    return { kind: 'lesson', target: 1, title: l.title, ref: l.id, reason: `Next lesson for you, about ${l.mins} minutes.${why}` };
+  },
+];
+
+const dayNumber = (t: number) => {
+  const d = new Date(t);
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+};
+
+export function buildPlan(data: AppData, now = Date.now(), content: Content = CONTENT): Plan {
   const p = data.profile;
   const minutes = p.settings.minutes;
   const size = minutes === 10 ? 0 : minutes === 20 ? 1 : 2;
+  const ctx: Ctx = { data, content, map: roadmap(data, content) };
   const steps: PlanStep[] = [];
-  const add = (kind: StepKind, target: number, title: string, reason: string, ref?: string) =>
-    steps.push({ kind, target, done: 0, title, reason, ref });
+  const add = (s: NewStep | null) => { if (s) steps.push({ ...s, done: 0 }); };
 
   const due = dueCards(data.cards, now).length;
   if (due) {
     const n = Math.min(due, [8, 15, 25][size]!);
-    add('review', n, `Review ${n} ${n === 1 ? 'position' : 'positions'}`, 'You got these wrong or learned them before. Now is when they stick.');
+    add({ kind: 'review', target: n, title: `Review ${n} ${n === 1 ? 'position' : 'positions'}`,
+      reason: 'You got these wrong or learned them before. Now is when they stick.' });
   }
-  const weak = weakestThisWeek(data.log, now);
-  const count = [6, 10, 15][size]!;
-  add('puzzles', count, `Solve ${count} puzzles`,
-    weak ? `${themeLabel(weak.theme)} are your weakest theme: ${weak.pct}% this week.`
-      : 'Tactics decide most games. Aimed just below your level.');
 
-  const lesson = nextLesson(p);
-  const line = nextLine(p);
-  const addLesson = () => lesson && add('lesson', 1, lesson.title, `Next lesson for your level, about ${lesson.mins} minutes.`, lesson.id);
-  const addLine = () => line && add('opening', 1, line.opening.name, `Learn the line "${line.opening.lines[line.index]!.name}".`, `${line.opening.id}/${line.index}`);
-  if (lesson) addLesson(); else addLine();
-  if (size === 2 && lesson) addLine();
-  if (size >= 1) add('game', 1, 'Play a game', 'Use what you practised. Review it afterwards.');
-  if (steps.length < 3 && !steps.some((s) => s.kind === 'opening')) addLine();
+  const weak = weakestThisWeek(data.log, now);
+  const count = [5, 8, 12][size]!;
+  add({ kind: 'puzzles', target: count, title: `Solve ${count} puzzles`,
+    reason: (weak ? `${themeLabel(weak.theme)} are your weakest theme: ${weak.pct}% this week.`
+      : 'Tactics decide most games. Aimed just below your level.')
+      + (serves(ctx.map, 'themes', 'theme') || serves(ctx.map, 'elo', 'puzzle Elo')) });
+  add(openingStep(ctx));
+
+  const day = dayNumber(now);
+  const offers = size ? LEARN_SLOT.flatMap((f) => f(ctx) ?? []) : [];
+  const learn = offers[(size === 1 ? Math.floor(day / 2) : day) % (offers.length || 1)] ?? null;
+  const game: NewStep = { kind: 'game', target: 1, title: 'Play a game',
+    reason: `Use what you practised, then review it.${serves(ctx.map, 'games', 'games')}` };
+  if (size === 1) add(day % 2 === 0 && learn ? learn : game);
+  if (size === 2) { add(learn); add(game); }
   return { date: dayKey(now), minutes, steps };
+}
+
+/** A plan made earlier today is kept. An unfinished one without an opening step gets one. */
+export function topUpPlan(data: AppData, now = Date.now(), content: Content = CONTENT): Plan | null {
+  const plan = data.profile.plan;
+  if (!plan || plan.date !== dayKey(now) || plan.steps.some((s) => s.kind === 'opening')) return null;
+  if (plan.steps.every((s) => s.done >= s.target)) return null;
+  const step = openingStep({ data, content, map: roadmap(data, content) });
+  if (!step) return null;
+  const after = plan.steps.reduce((at, s, i) => (s.kind === 'review' || s.kind === 'puzzles' ? i + 1 : at), 0);
+  return { ...plan, steps: [...plan.steps.slice(0, after), { ...step, done: 0 }, ...plan.steps.slice(after)] };
 }
 
 export const planStale = (p: Profile, now = Date.now()) =>
@@ -72,7 +108,7 @@ export function stepRoute(s: PlanStep): string {
     case 'review': return '/review';
     case 'puzzles': return '/puzzles/train';
     case 'lesson': return `/lesson/${s.ref}`;
-    case 'opening': { const [o, i] = s.ref!.split('/'); return `/opening/${o}/learn/${i}`; }
+    case 'opening': { const [o, i, mode = 'learn'] = s.ref!.split('/'); return `/opening/${o}/${mode}/${i}`; }
     case 'game': return '/play';
   }
 }

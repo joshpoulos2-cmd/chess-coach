@@ -1,9 +1,10 @@
 import { useEffect } from 'preact/hooks';
 import { go, store, useStore } from '../app';
-import { buildPlan, nextStep, planStale, stepRoute } from '../core/daily';
+import { buildPlan, nextStep, planStale, stepRoute, topUpPlan } from '../core/daily';
+import { roadmap } from '../core/roadmap';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
-import { Button, List, Page, Row } from '../ui/common';
+import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 
 const FOURTEEN_DAYS = 14 * 86_400_000;
@@ -12,23 +13,29 @@ export function Today() {
   const s = useStore();
   const { profile: p, cards, current, log } = s.data;
   useEffect(() => {
-    if (planStale(store.data.profile)) void store.commit((tx) => { tx.profile.plan = buildPlan(tx.data); });
-  }, [p.settings.minutes, new Date().toDateString()]);
+    const plan = planStale(store.data.profile) ? buildPlan(store.data) : topUpPlan(store.data);
+    if (plan) void store.commit((tx) => { tx.profile.plan = plan; });
+  }, [p.settings.minutes, !p.plan, new Date().toDateString()]);
 
   const steps = p.plan?.steps ?? [];
   const next = nextStep(p);
   const due = dueCards(cards).length;
   const started = steps.some((x) => x.done > 0);
   const days = streak(p.days);
+  const map = roadmap(s.data);
   const needsBackup = log.length >= 20 && Date.now() - (p.lastBackup || p.created) > FOURTEEN_DAYS;
 
   return (
-    <Page title="Today" right={<Button variant="ghost" icon="flame" label={`${days} day streak`} onClick={() => go('/you')}>{String(days)}</Button>}>
-      <div class="stats">
-        <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo</span></div>
-        <div class="stat"><b>{p.elo.play}</b><span>Play Elo</span></div>
-        <div class="stat"><b>{due}</b><span>To review</span></div>
-      </div>
+    <Page title="Today" class="today" right={<Button variant="ghost" icon="flame" label={`${days} day streak`} onClick={() => go('/you')}>{String(days)}</Button>}>
+      <button type="button" class="road-card" onClick={() => go('/roadmap')}>
+        <span class="road-head">
+          <b>Stage {map.current.n} of {map.stages.length}: {map.current.name}</b>
+          <Icon name="next" size={18} />
+        </span>
+        <Progress value={map.current.progress} />
+        <span class="road-next">{map.next ? map.next.next : 'Every goal is met. Keep your skills sharp.'}</span>
+        {map.next && <span class="road-why">{map.next.reason}</span>}
+      </button>
 
       <section class="hero">
         <h2>{next || !steps.length ? `Your ${p.settings.minutes} minute plan` : 'Plan complete'}</h2>
@@ -53,6 +60,12 @@ export function Today() {
             <Button variant="primary" block onClick={() => go('/puzzles/train')}>Solve more puzzles</Button>
           </>}
       </section>
+
+      <div class="stat-line">
+        <span>Puzzle <b>{p.elo.puzzle}</b></span>
+        <span>Play <b>{p.elo.play}</b></span>
+        <span>To review <b>{due}</b></span>
+      </div>
 
       {current && (
         <List>

@@ -75,6 +75,7 @@ export function recordLine(store: Store, key: string, how: 'learned' | 'clean' |
     const p = tx.profile;
     const line = (p.lines[key] ??= { learned: false, streak: 0 });
     line.learned = true;
+    line.last = Date.now();
     if (how === 'clean') line.streak++;
     if (how === 'missed') line.streak = 0;
     today(p).lines++;

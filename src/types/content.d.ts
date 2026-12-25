@@ -2,6 +2,8 @@ declare module '#openings' {
   export interface OpeningLine { name: string; pgn: string }
   export interface Opening {
     id: string; name: string; side: 'white' | 'black'; level: number; tag: string;
+    /** Black openings: the first move they answer. */
+    vs?: 'e4' | 'd4' | 'other';
     blurb: string; plans: string[]; lines: OpeningLine[];
   }
   const openings: Opening[];

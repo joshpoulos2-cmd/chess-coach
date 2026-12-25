@@ -15,6 +15,7 @@ import { OpeningTrain } from '../screens/OpeningTrain';
 import { Play } from '../screens/Play';
 import { Puzzles } from '../screens/Puzzles';
 import { Review } from '../screens/Review';
+import { RoadmapScreen } from '../screens/Roadmap';
 import { Rush } from '../screens/Rush';
 import { Backup, Settings } from '../screens/Settings';
 import { Today } from '../screens/Today';
@@ -89,9 +90,10 @@ function screen(route: string[]) {
     case 'lesson': return <Lesson id={b ?? ''} />;
     case 'opening':
       if (c === 'learn') return <OpeningTrain key="learn" id={b!} line={Number(d ?? 0)} />;
-      if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} />;
+      if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} focus={d === undefined ? undefined : Number(d)} />;
       return <Opening id={b ?? ''} />;
     case 'play': return <Play />;
+    case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
     case 'import': return <Import />;
