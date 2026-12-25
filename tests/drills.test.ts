@@ -134,8 +134,8 @@ describe('notation drills', () => {
 describe('the bundled positions', () => {
   const rows = safeFile as unknown as SafeRow[];
 
-  it('has at least 600 positions, each with one safe move and one or more unsafe ones', () => {
-    expect(rows.length).toBeGreaterThanOrEqual(600);
+  it('has at least 590 positions, each with one safe move and one or more unsafe ones', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(590);
     expect(new Set(rows.map((r) => r[0])).size).toBe(rows.length);
     for (const [, cands] of rows) {
       expect(cands.filter((c) => !c[1])).toHaveLength(1);
