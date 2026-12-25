@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Mistakes } from '../ui/Mistakes';
 import { back, go, store, useStore } from '../app';
-import { replay } from '../core/chess';
+import { Chess } from 'chess.js';
+import { replay, tryMove } from '../core/chess';
 import { loadEco, openingName } from '../core/eco';
 import { getEngine } from '../core/engine';
 import { newCard } from '../core/srs';
@@ -11,6 +12,8 @@ import type { Card, Color, Game, GameReview } from '../core/types';
 import { AidsSheet } from '../ui/AidsSheet';
 import { ClassIcon } from '../ui/badges';
 import { EvalBar } from '../ui/EvalBar';
+import { Explorer } from '../ui/Explorer';
+import { analyseLink } from '../core/position';
 import { Overlay } from '../ui/Overlay';
 import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
@@ -78,6 +81,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const [at, setAt] = useState(0);
   const [showBest, setShowBest] = useState(false);
   const [aidsOpen, setAidsOpen] = useState(false);
+  const [explore, setExplore] = useState(false);
   const aids = useStore().data.profile.settings.studyAids;
   const list = useRef<HTMLDivElement>(null);
   const move = at > 0 ? review.moves[at - 1] : null;
@@ -108,6 +112,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
     <BoardScreen
       title={game.opening ?? 'Game review'} sub={`Your accuracy ${acc}%, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
       onBack={() => back('/you')}
+      right={<Button variant={explore ? 'primary' : 'ghost'} icon="learn" label="Explorer" onClick={() => setExplore(!explore)} />}
       above={<><EvalBar value={live.a ?? review.evals[at]!} orientation={game.userColor} on={aids.bar} />{row(top)}</>}
       board={<Board
         fen={shown} orientation={game.userColor}
@@ -116,8 +121,14 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         {!viewingBest && <Overlay orientation={game.userColor} {...marks(shown, game.userColor, aids, live.a, live.threat)}
           badge={aids.feedback && move && uci ? { square: uci.slice(2, 4), cls: move.cls } : null} />}
       </Board>}
-      below={row(game.userColor)}
-      panel={<>
+      below={explore ? null : row(game.userColor)}
+      panel={explore ? <Explorer startFen={game.startFen} moves={game.moves.slice(0, viewingBest ? at - 1 : at)}
+        onPlay={(u) => {
+          if (!viewingBest && u === game.moves[at]) return pick(at + 1);
+          const after = new Chess(shown);
+          tryMove(after, u);
+          go(analyseLink(after.fen()));
+        }} /> : <>
         <EvalGraph evals={review.evals} at={at} onPick={pick} />
         {sans.length > 0 && <div class="movestrip" ref={list}>
           {sans.map((san, i) => (

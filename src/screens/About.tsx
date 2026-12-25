@@ -7,6 +7,7 @@ const CREDITS: [string, string, string][] = [
   ['chess.js', 'BSD-2-Clause, by Jeff Hlywa', 'https://github.com/jhlywa/chess.js'],
   ['Lichess puzzle database', 'CC0', 'https://database.lichess.org/#puzzles'],
   ['Lichess opening names', 'CC0', 'https://github.com/lichess-org/chess-openings'],
+  ['Lichess opening explorer and tablebase', 'Master games and endgame results, looked up when you are online', 'https://lichess.org/source'],
   ['Classic pieces by Colin M.L. Burnett', 'GPL, as shipped with chessground', 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces'],
   ['Staunty pieces by sadsnake1', 'CC BY-NC-SA 4.0', 'https://github.com/lichess-org/lila/tree/master/public/piece/staunty'],
 ];

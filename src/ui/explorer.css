@@ -1,0 +1,28 @@
+.explorer { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.35; }
+.explorer h3 { padding-top: 6px; }
+.explorer-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.explorer-say { min-height: 1.35em; }
+.explorer-note { color: var(--muted); font-size: 13px; }
+.explorer-rows { list-style: none; }
+.explorer-rows li + li { border-top: 1px solid var(--line); }
+.explorer-rows button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; text-align: left; }
+.explorer-rows button:active { background: var(--raised); }
+.explorer-move { flex: none; width: 68px; display: flex; flex-direction: column; align-items: flex-start; }
+.explorer-san { font-weight: 750; font-size: 15px; }
+.explorer-mark { padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+.explorer-mark.met { background: var(--raised-2); color: var(--muted); }
+.explorer-num { flex: none; min-width: 40px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.explorer-desc { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.explorer-bar { flex: 1; min-width: 0; display: flex; height: 18px; border-radius: 4px; overflow: hidden; font-size: 11px; font-weight: 700; }
+.explorer-bar i { flex-basis: 0; min-width: 0; overflow: hidden; text-align: center; font-style: normal; line-height: 18px; }
+.explorer-bar .w { background: #f2f1ec; color: #23221f; }
+.explorer-bar .d { background: #8a8d82; color: #161814; }
+.explorer-bar .b { background: #3b3a36; color: #f2f1ec; }
+.explorer-out { flex: 1; font-weight: 650; color: var(--muted); }
+.explorer-out.win { color: var(--accent); }
+.explorer-out.loss { color: var(--bad); }
+.explorer-game span:first-child { flex: 1; min-width: 0; }
+.throw { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.opening-explorer { display: flex; flex-direction: column; gap: 10px; flex: none; }
+.opening-explorer .buttons { display: flex; gap: 10px; }
+.opening-explorer .buttons > * { flex: 1; }

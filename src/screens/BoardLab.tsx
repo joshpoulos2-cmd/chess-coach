@@ -12,6 +12,7 @@ import { ClassIcon } from '../ui/badges';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Page, Segmented, Sheet } from '../ui/common';
 import { EvalBar, evalText } from '../ui/EvalBar';
+import { Explorer } from '../ui/Explorer';
 import { MoveStrip } from '../ui/MoveStrip';
 import { Overlay } from '../ui/Overlay';
 import { pieceUrl } from '../ui/piece';
@@ -103,6 +104,7 @@ export function BoardLab({ args }: { args: string[] }) {
   const [flipped, setFlipped] = useState(false);
   const [sheet, setSheet] = useState<'aids' | 'menu' | 'load' | 'play' | 'abandon' | null>(null);
   const [editing, setEditing] = useState(false);
+  const [explore, setExplore] = useState(false);
   const [text, setText] = useState('');
   const [message, setMessage] = useState('');
   const [bot, setBot] = useState(() => nearestLevel(p.elo.play));
@@ -156,14 +158,16 @@ export function BoardLab({ args }: { args: string[] }) {
       <BoardScreen
         title="Analysis" sub={result || `${turn === 'white' ? 'White' : 'Black'} to move${aids.bar && live.a ? `, ${evalText(live.a)}` : ''}`}
         onBack={() => back('/play')}
+        right={<Button variant={explore ? 'primary' : 'ghost'} icon="learn" label="Explorer" onClick={() => setExplore(!explore)} />}
         above={<><EvalBar value={live.a} orientation={orientation} on={aids.bar} />{row(top)}</>}
         board={<Board fen={fen} orientation={orientation} movable={over ? false : 'both'} onMove={move}
           lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}>
           <Overlay orientation={orientation} {...marks(fen, turn, aids, live.a, live.threat)}
             badge={grade && last ? { square: last.slice(2, 4), cls: grade } : null} />
         </Board>}
-        below={row(top === 'white' ? 'black' : 'white')}
-        panel={<>
+        below={explore ? null : row(top === 'white' ? 'black' : 'white')}
+        panel={explore ? <Explorer startFen={tree.start} moves={line.slice(0, at)} onPlay={move}
+          onGame={(moves, ply) => setTree(fresh(START_FEN, moves, ply))} /> : <>
           {tree.side && (
             <div class="chips">
               <button type="button" class={`chip${tree.inSide ? '' : ' good'}`} onClick={() => setTree({ ...tree, inSide: false, cursor: tree.side!.at })}>Main line</button>

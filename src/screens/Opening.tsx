@@ -3,6 +3,7 @@ import { back, go, store, useStore } from '../app';
 import { mastery, lineKey } from '../core/daily';
 import { parseAnnotated } from '../core/pgn';
 import { Button, List, Page, Ring, Row } from '../ui/common';
+import { OpeningExplorer } from '../ui/OpeningExplorer';
 
 const preview = (pgn: string) => parseAnnotated(pgn).slice(0, 6)
   .map((t, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${t.san}` : t.san)).join(' ');
@@ -42,6 +43,7 @@ export function Opening({ id }: { id: string }) {
       <Button block variant={mine ? 'ghost' : 'secondary'} icon={mine ? 'check' : 'plus'} onClick={toggle}>
         {mine ? 'In your repertoire. Tap to remove' : 'Add to repertoire'}
       </Button>
+      <OpeningExplorer key={o.id} opening={o} />
     </Page>
   );
 }

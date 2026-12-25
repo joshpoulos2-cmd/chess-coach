@@ -33,7 +33,7 @@ export function EndgamePlay({ endgame, sub, onBack, onNext, nextLabel, card }: P
   };
   return (
     <PlayStep step={{ k: 'play', fen: endgame.fen, goal: endgame.goal, text: endgame.idea }} title={endgame.title} sub={sub}
-      tip={endgame.tip} maxMoves={endgame.maxMoves} onBack={onBack} onNext={onNext} onResult={onResult}
+      tip={endgame.tip} explain maxMoves={endgame.maxMoves} onBack={onBack} onNext={onNext} onResult={onResult}
       finished={(ok, retry) => <>
         <Button icon="search" label="Analyse" onClick={() => go(analyseLink(endgame.fen))} />
         <Button icon="refresh" onClick={() => { setDone(false); retry(); }}>Again</Button>

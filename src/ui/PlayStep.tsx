@@ -6,6 +6,7 @@ import { tryMove } from '../core/chess';
 import { getEngine } from '../core/engine';
 import { play } from '../core/sound';
 import { Board } from './Board';
+import { Throwaway, type Shown } from './Throwaway';
 import { BoardScreen, Button, Feedback } from './common';
 
 interface Props {
@@ -16,13 +17,15 @@ interface Props {
   tip?: string;
   /** Once per attempt. abandoned = restarted before it ended. */
   onResult?: (ok: boolean, moves: number, abandoned: boolean) => void;
+  /** After a failed attempt, find and show the move that threw the result away. */
+  explain?: boolean;
   /** Replaces the lesson's buttons once an attempt ends. */
   finished?: (ok: boolean, retry: () => void) => ComponentChildren;
 }
 const HOLD_MOVES = 30;
 
 /** Play a position out against the full strength engine. */
-export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished }: Props) {
+export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished, explain }: Props) {
   const hold = maxMoves ?? HOLD_MOVES;
   const [tipOpen, setTipOpen] = useState(false);
   const me = step.fen.split(' ')[1] as 'w' | 'b';
@@ -33,6 +36,8 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
+  const played = useRef<string[]>([]);
+  const [shown, setShown] = useState<Shown | null>(null);
   const abort = useRef(new AbortController());
   useEffect(() => () => abort.current.abort(), []);
 
@@ -70,6 +75,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
       const signal = abort.current.signal;
       const a = await engine.analyse(chess.current.fen(), { movetime: 500, signal });
       const m = tryMove(chess.current, a.best);
+      if (m) played.current.push(a.best);
       if (!m || after(m.from, m.to, !!m.captured)) return;
       if (step.goal === 'draw' && count.current >= hold) {
         const e = await engine.analyse(chess.current.fen(), { movetime: 800, signal });
@@ -88,6 +94,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
     const m = tryMove(chess.current, uci);
     if (!m) return;
     count.current++;
+    played.current.push(uci);
     if (after(m.from, m.to, !!m.captured)) return;
     if (step.goal === 'win' && maxMoves && count.current >= maxMoves)
       finish({ ok: false, text: `That took more than ${maxMoves} moves. Try again and head straight for the plan.` });
@@ -100,6 +107,8 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
     abort.current = new AbortController();
     chess.current = new Chess(step.fen);
     count.current = 0;
+    played.current = [];
+    setShown(null);
     setResult(null);
     setError('');
     setView({ fen: step.fen, last: null });
@@ -107,11 +116,12 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
 
   return (
     <BoardScreen title={title} sub={sub} onBack={onBack}
-      board={<Board fen={view.fen} lastMove={view.last} orientation={color}
+      board={<Board fen={shown?.fen ?? view.fen} lastMove={shown ? null : view.last} arrows={shown?.arrows ?? []} orientation={color}
         movable={result || thinking || error ? false : color} onMove={onMove} />}
       panel={
         result ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.ok ? 'Goal reached' : 'Try again'}>
           {result.text}{result.ok && maxMoves ? ` ${count.current} ${count.current === 1 ? 'move' : 'moves'}.` : ''}
+          {explain && !result.ok && <Throwaway start={step.fen} moves={played.current} goal={step.goal} show={setShown} />}
         </Feedback> :
         error ? <Feedback tone="warn" title="Engine problem">{error}</Feedback> :
         <Feedback title={thinking ? 'Thinking' : step.goal === 'win' ? 'Win this' : 'Hold the draw'}>
