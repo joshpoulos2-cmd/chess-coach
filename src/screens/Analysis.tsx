@@ -6,8 +6,8 @@ import { isMine } from '../core/mistakes';
 import { Chess } from 'chess.js';
 import { replay, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
-import { acceptedMoves } from '../core/review';
-import { CLASS_NAME, CLASS_ORDER, isError, isSlip, performance, phaseOf, PHASES } from '../core/classify';
+import { acceptedMoves, overallAccuracy } from '../core/review';
+import { CLASS_NAME, CLASS_ORDER, isError, isSlip, phaseOf, PHASES } from '../core/classify';
 import { moveSound, play } from '../core/sound';
 import { gameStory } from '../core/story';
 import type { Color, Game, GameReview, MoveClass } from '../core/types';
@@ -31,14 +31,14 @@ export async function runReview(game: Game, progress: (f: number) => void, signa
   await saveReview(game, await analyseOnly(game, progress, signal, deepMs), progress, signal);
 }
 
-/** Counts of each grade, accuracy and an estimate by phase, for both players. */
+/** Counts of each grade and accuracy by phase, for both players. No Elo: accuracy barely separates levels. */
 function Summary({ game, review, fens }: { game: Game; review: GameReview; fens: string[] }) {
   const sides = game.userColor === 'white' ? (['w', 'b'] as const) : (['b', 'w'] as const);
   const movesOf = (side: 'w' | 'b', phase?: string) => review.moves.filter((_, i) =>
     fens[i]!.split(' ')[1] === side && (!phase || phaseOf(fens[i]!) === phase));
-  const estimate = (side: 'w' | 'b', phase: string) => {
+  const byPhase = (side: 'w' | 'b', phase: string) => {
     const mine = movesOf(side, phase);
-    return mine.length < 5 ? 'Short' : performance(mine.reduce((s, m) => s + m.accuracy, 0) / mine.length);
+    return mine.length < 5 ? 'Short' : `${overallAccuracy(mine.map((m) => m.accuracy))}%`;
   };
   const note = openingNote(game, pathOpenings(useStore().data.profile));
   return (
@@ -54,12 +54,12 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
             </tr>
           ))}
           {PHASES.filter((ph) => review.moves.some((_, i) => phaseOf(fens[i]!) === ph)).map((ph) => (
-            <tr key={ph}><th>{ph[0]!.toUpperCase() + ph.slice(1)} play</th>{sides.map((s) => <td key={s}>{estimate(s, ph)}</td>)}</tr>
+            <tr key={ph}><th>{ph[0]!.toUpperCase() + ph.slice(1)} play</th>{sides.map((s) => <td key={s}>{byPhase(s, ph)}</td>)}</tr>
           ))}
         </tbody>
       </table>
       {sides.some((s) => PHASES.some((ph) => movesOf(s, ph).length >= 5))
-        ? <p class="muted small">Phase figures are a rough Elo estimate from how accurate those moves were.</p>
+        ? <p class="muted small">Phase figures are how accurate those moves were, not a rating.</p>
         : <p class="muted small">Short means too few moves in that part of the game to judge.</p>}
     </>
   );

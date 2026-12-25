@@ -3,8 +3,10 @@ import { clampElo } from './elo';
 import type { Profile, Rated } from './types';
 
 export const RD_START = 200;
-/** Where a puzzle rating, and a new player's Play rating, start: not known at all. */
+/** Where a puzzle rating starts: not known at all. */
 export const RD_NEW = 350;
+/** A new player's Play rating. Unsure, but one early loss to an equal bot costs about 120, not 175. */
+export const RD_PLAY_NEW = 250;
 /** After you set your ratings yourself: early puzzles move them by about 50, not by hundreds. */
 export const RD_RESET = 150;
 /** Everyone starts here. */

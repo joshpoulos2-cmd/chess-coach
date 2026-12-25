@@ -90,6 +90,14 @@ export function judge(x: Judged): { cls: MoveClass; drop: number } {
       && !chess.isCheckmate() && !recapture && !grab && !evasion)
       return of('great');
   }
+  // Allowing a forced mate that was not there before, however bad things were already.
+  if (!isBest && x.before.mate === null && x.after.mate !== null && x.after.mate * sign < 0) {
+    const cp = x.before.cp * sign;
+    if (cp >= -700) return of('blunder');
+    if (cp >= -1000) return of(drop > 20 ? 'blunder' : 'mistake');
+    return of(drop > 10 ? 'mistake' : 'inaccuracy');
+  }
+
   if (isBest || drop <= 0.5) return of('best');
 
   // Let an opponent's error go without ending up worse.
@@ -125,15 +133,4 @@ export function phaseOf(fen: string): Phase {
   for (const c of board!.toLowerCase()) if ('nbrq'.includes(c)) pieces += VALUE[c as 'n'];
   if (pieces <= 16) return 'endgame';
   return Number(full) <= 10 ? 'opening' : 'middlegame';
-}
-
-const CURVE: [number, number][] = [[30, 100], [50, 400], [60, 700], [70, 1000], [80, 1400], [85, 1650], [90, 1950], [95, 2350], [100, 2700]];
-
-/** A rough playing strength for a run of moves of this accuracy. An estimate, not a rating. */
-export function performance(accuracy: number): number {
-  const i = CURVE.findIndex(([a]) => a >= accuracy);
-  if (i <= 0) return CURVE[0]![1];
-  const [a0, r0] = CURVE[i - 1]!;
-  const [a1, r1] = CURVE[i]!;
-  return Math.round((r0 + ((accuracy - a0) / (a1 - a0)) * (r1 - r0)) / 50) * 50;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nearestLevel } from '../src/core/bot';
 import { expected } from '../src/core/elo';
-import { applyResult, describeRating, glicko, idleRd, ratingOf, RD_FLOOR, RD_START, uncertainty } from '../src/core/rating';
+import { applyResult, describeRating, glicko, idleRd, margin, ratingOf, RD_FLOOR, RD_PLAY_NEW, RD_START, uncertainty } from '../src/core/rating';
 import { abandonGame, lossOnAbandon } from '../src/core/record';
 import { defaultProfile, memoryBackend, migrate, emptyData, Store } from '../src/core/store';
 
@@ -36,6 +36,22 @@ describe('rating', () => {
     expect(mean(late.map((h) => Math.abs(mean(h) - 1200)))).toBeLessThan(60);
     expect(mean(late.map((h) => mean(h.map((x) => Math.abs(x - mean(h))))))).toBeLessThan(40);
     expect(runs[0]!.rd).toBeGreaterThanOrEqual(RD_FLOOR);
+  });
+  it('does not turn a new player\'s first loss into a collapse, and still finds them', () => {
+    expect(800 - glicko(800, RD_PLAY_NEW, 800, 0).rating).toBeLessThan(125);
+    const rng = seeded(5);
+    for (const truth of [600, 1000, 1200]) {
+      const after = Array.from({ length: 500 }, () => {
+        let r = 800, rd = RD_PLAY_NEW;
+        for (let i = 0; i < 30; i++) {
+          const opp = nearestLevel(r);
+          ({ rating: r, rd } = glicko(r, rd, opp, rng() < expected(truth, opp) ? 1 : 0));
+        }
+        return { miss: r - truth, inside: Math.abs(r - truth) <= margin(rd) };
+      });
+      expect(Math.abs(mean(after.map((a) => a.miss)))).toBeLessThan(50);
+      expect(after.filter((a) => a.inside).length / after.length).toBeGreaterThan(0.88);
+    }
   });
   it('is provisional until settled and widens when idle', () => {
     expect(describeRating({ elo: 1180, n: 3, rd: 92, t: 0 }, 0)).toBe('1180 ± 180');

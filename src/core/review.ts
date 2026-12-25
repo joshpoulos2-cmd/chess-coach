@@ -9,6 +9,14 @@ export { winDrop, winPercent };
 export const moveAccuracy = (drop: number) =>
   Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * Math.max(0, drop)) - 3.1669));
 
+/** A run of moves. Halfway to the harmonic mean, so that blunders are not drowned by easy moves. */
+export function overallAccuracy(moves: number[]): number {
+  if (!moves.length) return 100;
+  const mean = moves.reduce((s, a) => s + a, 0) / moves.length;
+  const harmonic = moves.length / moves.reduce((s, a) => s + 1 / Math.max(10, a), 0);
+  return Math.round((mean + harmonic) / 2);
+}
+
 /** Finished positions never go to the engine. */
 export function terminalEval(fen: string): Evaluation | null {
   const c = new Chess(fen);
@@ -51,7 +59,7 @@ export function buildReview(
 
   const average = (side: 'w' | 'b') => {
     const mine = out.filter((_, i) => fens[i]!.split(' ')[1] === side);
-    return mine.length ? Math.round(mine.reduce((s, m) => s + m.accuracy, 0) / mine.length) : 100;
+    return overallAccuracy(mine.map((m) => m.accuracy));
   };
   return { evals: positions.map(({ cp, mate }) => ({ cp, mate })), moves: out, accuracy: { white: average('w'), black: average('b') } };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { explain } from '../src/core/explain';
 import { parseInfo } from '../src/core/engine';
-import { biggestMistakes, buildReview, moveAccuracy, terminalEval, winDrop, winPercent } from '../src/core/review';
+import { biggestMistakes, buildReview, moveAccuracy, overallAccuracy, terminalEval, winDrop, winPercent } from '../src/core/review';
 import { START_FEN } from '../src/core/chess';
 import { chooseWeak } from '../src/core/bot';
 
@@ -79,6 +79,12 @@ describe('explanations', () => {
 });
 
 describe('game review', () => {
+  it('does not let easy moves hide blunders', () => {
+    expect(overallAccuracy([100, 100, 100, 100])).toBe(100);
+    const blunders = [...Array(16).fill(100), ...Array(4).fill(10)];
+    expect(overallAccuracy(blunders)).toBeLessThan(70);
+    expect(overallAccuracy([])).toBe(100);
+  });
   it('builds classes, accuracy and the worst mistakes', () => {
     const pos = (best: string, cp: number) => ({ best, cp, mate: null, lines: [{ cp, mate: null, pv: [best] }] });
     const r = buildReview(START_FEN, ['e2e4', 'f7f6', 'd2d4'],

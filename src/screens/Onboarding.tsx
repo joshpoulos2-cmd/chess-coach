@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { go, store } from '../app';
 import { readBackup } from '../core/backup';
 import { levelFor } from '../core/elo';
-import { puzzleMargin, RATINGS_VERSION, RD_NEW, seedRatings, START_ELO } from '../core/rating';
+import { puzzleMargin, RATINGS_VERSION, RD_NEW, RD_PLAY_NEW, seedRatings, START_ELO } from '../core/rating';
 import type { Experience } from '../core/types';
 import { Button, List, Row } from '../ui/common';
 import { Placement } from './Placement';
@@ -52,7 +52,8 @@ export function Onboarding() {
     void store.commit((tx) => {
       tx.profile.experience = experience;
       tx.profile.elo = { puzzle: START_ELO, play: START_ELO };
-      tx.profile.puzzleRd = tx.profile.rd = RD_NEW;
+      tx.profile.puzzleRd = RD_NEW;
+      tx.profile.rd = RD_PLAY_NEW;
       tx.profile.ratingsVersion = RATINGS_VERSION;
     });
     setStage(experience === 'new' ? 'primer' : 'intro');

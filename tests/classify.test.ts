@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASS_ORDER, judge, performance, phaseOf, type Judged } from '../src/core/classify';
+import { CLASS_ORDER, judge, phaseOf, type Judged } from '../src/core/classify';
 import { START_FEN } from '../src/core/chess';
 import type { MoveClass } from '../src/core/types';
 // Positions from real games with Stockfish 19 lite's own analysis at depth 14, two lines.
@@ -29,10 +29,18 @@ describe('move grades', () => {
     const crushing = { ...b.before, lines: b.before.lines.map((l) => ({ ...l, cp: 900 })) };
     expect(judge({ ...b, before: crushing, after: { cp: 900, mate: null } }).cls).toBe('best');
   });
-  it('splits a game into phases and estimates strength from accuracy', () => {
+  it('never plays down walking into a forced mate', () => {
+    // 10.exd4 allows Bb4 mate. White is worse already, so the winning chances alone hardly move.
+    const fen = 'r3kbnr/1ppq1pp1/p1n1b2p/4p3/P2p4/2KBPP2/1PPP2PP/RNBQ2NR w kq - 0 10';
+    const at = (cp: number) => judge({
+      fen, uci: 'e3d4', after: { cp: -10_000, mate: -1 },
+      before: { best: 'c3b3', cp, mate: null, depth: 14, lines: [{ cp, mate: null, pv: ['c3b3'] }] } as unknown as Judged['before'],
+    }).cls;
+    expect([at(-300), at(-650), at(-850), at(-1500)]).toEqual(['blunder', 'blunder', 'mistake', 'inaccuracy']);
+  });
+  it('splits a game into phases', () => {
     expect(phaseOf(START_FEN)).toBe('opening');
     expect(phaseOf(START_FEN.replace('0 1', '0 20'))).toBe('middlegame');
     expect(phaseOf('4k3/pp3ppp/8/8/8/8/PP3PPP/3RK2R w K - 0 9')).toBe('endgame');
-    expect([0, 70, 85, 100].map(performance)).toEqual([100, 1000, 1650, 2700]);
   });
 });
