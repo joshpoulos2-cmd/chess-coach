@@ -89,7 +89,8 @@ function Table({ game }: { game: CurrentGame }) {
   const [hinting, setHinting] = useState(false);
   /** A hint or the better move, shown on the position after `ply` moves. */
   const [hint, setHint] = useState<(Arrow & { ply: number }) | null>(null);
-  const [asking, setAsking] = useState<(() => void) | null>(null);
+  /** Help asked for in a rated game, waiting for a yes: it stops the game counting. */
+  const [asking, setAsking] = useState<{ label: string; act: 'undo' | 'hint' } | { label: string; act: 'show'; from: number; best: string } | null>(null);
   const [card, setCard] = useState(true);
   /** Coach aids switched off for this sitting. */
   const [off, setOff] = useState<Partial<Aids>>({});
@@ -475,6 +476,7 @@ function Table({ game }: { game: CurrentGame }) {
 
   const askHint = async () => {
     void save({ rated: false });
+    setView(null);
     setHinting(true);
     try {
       const a = await getEngine().analyse(fen, { movetime: 700, signal: abort.current.signal });
@@ -542,7 +544,15 @@ function Table({ game }: { game: CurrentGame }) {
   };
   const show = (from: number, best: string) => {
     if (!game.rated || ending) return reveal(from, best);
-    setAsking(() => () => { void save({ rated: false }); reveal(from, best); });
+    setAsking({ label: 'Show the better move', act: 'show', from, best });
+  };
+  const askUndo = () => (game.rated ? setAsking({ label: 'Undo the move', act: 'undo' }) : takeback());
+  const goAhead = () => {
+    if (!asking) return;
+    setAsking(null);
+    if (asking.act === 'show') { void save({ rated: false }); reveal(asking.from, asking.best); }
+    else if (asking.act === 'undo') takeback();
+    else void askHint();
   };
   const keep = () => { setWarning(null); setView(null); setHint(null); setDemo(null); if (lesson) misses.current.delete(ply - 1); };
 
@@ -654,7 +664,7 @@ function Table({ game }: { game: CurrentGame }) {
     {options}
     <BarButton icon="eye" label={lesson ? 'Show me' : 'Show'} disabled={!!demo}
       onClick={() => (lesson ? showLine(warning.ply, warning.line ?? [warning.best]) : show(warning.ply, warning.best))} />
-    <BarButton icon="undo" label={lesson ? 'Try again' : 'Retry'} accent onClick={takeback} />
+    <BarButton icon="undo" label={lesson ? 'Try again' : 'Retry'} accent onClick={askUndo} />
     <BarButton icon="check" label={lesson ? 'Play on' : 'Keep it'} onClick={keep} />
   </> : error ? <>
     {options}
@@ -662,21 +672,21 @@ function Table({ game }: { game: CurrentGame }) {
   </> : slip ? <>
     {options}
     <BarButton icon="eye" label="Show" disabled={!slip.best} onClick={() => show(slip.ply, slip.best)} />
-    <BarButton icon="undo" label="Retry" accent disabled={checking || slip.ply < (game.from ?? 0)} onClick={takeback} />
+    <BarButton icon="undo" label="Retry" accent disabled={checking || slip.ply < (game.from ?? 0)} onClick={askUndo} />
     {steps}
   </> : lesson && lastWasSlip && graded?.line && !hinted ? <>
     {options}
     <BarButton icon="hint" label="Hint" disabled={!myTurn || checking || hinting} onClick={() => void nextHint()} />
     <BarButton icon="eye" label="Show me" disabled={!!demo || checking} onClick={() => showLine(graded.ply, graded.line!)} />
-    <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={takeback} />
+    <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={askUndo} />
     {steps}
   </> : <>
     {options}
     <BarButton icon="hint" label="Hint" disabled={!myTurn || checking || hinting || (!!hinted && hinted.level >= hinted.all.length)}
-      onClick={() => { if (lesson) void nextHint(); else { setView(null); void askHint(); } }} />
+      onClick={() => (lesson ? void nextHint() : game.rated ? setAsking({ label: 'Show a hint', act: 'hint' }) : void askHint())} />
     {lesson && hinted && hinted.level >= hinted.all.length && <BarButton icon="eye" label="Show me" disabled={!!demo}
       onClick={() => void coach.look(fen).then((a) => showLine(ply, a.lines[0]?.pv ?? [a.best]), () => {})} />}
-    <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={takeback} />
+    <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={askUndo} />
     {steps}
   </>;
 
@@ -752,11 +762,10 @@ function Table({ game }: { game: CurrentGame }) {
           <Button onClick={() => setConfirm(false)}>Keep playing</Button>
         </Sheet>
       )}
-      {asking && (
-        <Sheet title="Make this game unrated?" onClose={() => setAsking(null)}>
-          <p class="muted">Seeing the better move means this game will not change your rating.</p>
-          <Button variant="primary" onClick={() => { asking(); setAsking(null); }}>Show it, unrated</Button>
-          <Button onClick={() => setAsking(null)}>Stay rated</Button>
+      {asking && !ending && (
+        <Sheet title="This game will stop counting for your rating" onClose={() => setAsking(null)}>
+          <Button variant="primary" onClick={goAhead}>{asking.label}</Button>
+          <Button onClick={() => setAsking(null)}>Keep it rated</Button>
         </Sheet>
       )}
     </>

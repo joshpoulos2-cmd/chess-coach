@@ -183,11 +183,13 @@ export function remark(c: Context, { ply, reasons, tags, hot }: Moment): Entry |
   const paced = said.filter((e) => !e.move);
   const last = paced.at(-1);
   // Something new about every second move of theirs.
-  const due = !last || ply - last.ply >= 4;
+  // The first thing after hello is a fact or a theory, one move in. Only a blunder comes before it.
+  const first = paced.length === 1 && !isRant(last!) && ply - last!.ply >= 2 && !reasons.some((r) => r.what === 'youBlunder');
+  const due = first || !last || ply - last.ply >= 4;
   // The facts and theories are what they are for: after four moves without one it goes ahead of any quip,
   // except about a blunder, and after six it goes ahead of that too.
   const quiet = ply - (paced.filter(isRant).at(-1)?.ply ?? paced[0]?.ply ?? ply);
-  const starved = quiet >= 12 || (quiet >= 8 && !reasons.some((r) => r.what === 'youBlunder'));
+  const starved = first || quiet >= 12 || (quiet >= 8 && !reasons.some((r) => r.what === 'youBlunder'));
   for (const r of starved ? [] : reasons) {
     if (!MAJOR.has(r.what) && !(due && !(last && isRoutine(last)))) continue;
     const e = react(c, r.what, ply, r.vars);

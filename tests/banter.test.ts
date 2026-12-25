@@ -48,6 +48,13 @@ describe('choosing what to say', () => {
     expect(said.map((e) => e.ply)).toEqual([2, 6, 10, 14, 18, 22, 26, 30, 34, 38]);
   });
 
+  it('follows hello with a fact or a theory one move later, unless you just blundered', () => {
+    const said = [greet({ voice, said: [], heard: [] }, 0)!];
+    const early = { ply: 2, hot: false, tags: new Set(['any'] as const) };
+    expect(kind(remark({ voice, said, heard: [] }, { ...early, reasons: [{ what: 'early', vars: {} }] })!)).toBe('rant');
+    expect(remark({ voice, said, heard: [] }, { ...early, reasons: [{ what: 'youBlunder', vars: {} }] })!.key).toMatch(/^youBlunder/);
+  });
+
   it('gives rants the larger share when quiet, and never goes long without one when tactics fly', () => {
     const quiet = run(() => ({ hot: false, capture: false }), 40).map(kind);
     expect(quiet.filter((k) => k === 'rant').length).toBeGreaterThan(quiet.filter((k) => k === 'lesson').length * 1.5);

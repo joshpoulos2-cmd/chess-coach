@@ -7,8 +7,8 @@ export const RD_START = 200;
 export const RD_NEW = 350;
 /** A new player's Play rating. Unsure, but one early loss to an equal bot costs about 120, not 175. */
 export const RD_PLAY_NEW = 250;
-/** After you set your ratings yourself: early puzzles move them by about 50, not by hundreds. */
-export const RD_RESET = 150;
+/** After you set your ratings yourself: still unsure, so a number set too low is left behind quickly. */
+export const RD_RESET = 300;
 /** Everyone starts here. */
 export const START_ELO = 800;
 export const RATINGS_VERSION = 10;

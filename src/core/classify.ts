@@ -61,6 +61,15 @@ function offered(fen: string, m: Move): number {
   return best;
 }
 
+/** The piece on a square could be won there and then, had the other side the move. */
+function enPrise(fen: string, square: string): boolean {
+  const flipped = fen.split(' ');
+  flipped[1] = flipped[1] === 'w' ? 'b' : 'w';
+  flipped[3] = '-';
+  const other = new Chess(flipped.join(' '), { skipValidation: true });
+  return other.moves({ verbose: true }).some((c) => c.to === square && !!c.captured && captureGain(other, c) >= 2);
+}
+
 export function judge(x: Judged): { cls: MoveClass; drop: number } {
   const chess = new Chess(x.fen);
   const me = chess.turn();
@@ -84,10 +93,12 @@ export function judge(x: Judged): { cls: MoveClass; drop: number } {
     // Only one move holds: not counting the obvious ones.
     const recapture = !!x.prev?.captured && x.prev.uci.slice(2, 4) === m.to;
     const grab = !!m.captured && captureGain(new Chess(x.fen), m) >= 1;
-    const evasion = new Chess(x.fen).inCheck() && legal <= 3;
+    // Getting out of check, or moving a piece that was about to be lost, is what anyone would do.
+    const evasion = new Chess(x.fen).inCheck();
+    const rescue = !evasion && enPrise(x.fen, m.from);
     // Rare: every alternative must be at least ten points worse and no better than roughly level.
     if (isBest && winSecond !== null && winBefore - winSecond >= 10 && winSecond <= 70 && winBefore >= 30
-      && !chess.isCheckmate() && !recapture && !grab && !evasion)
+      && !chess.isCheckmate() && !recapture && !grab && !evasion && !rescue)
       return of('great');
   }
   // Allowing a forced mate that was not there before, however bad things were already.

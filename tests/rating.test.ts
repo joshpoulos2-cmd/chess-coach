@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestLevel } from '../src/core/bot';
+import { engineElo, nearestLevel } from '../src/core/bot';
 import { expected } from '../src/core/elo';
 import { applyResult, describeRating, glicko, idleRd, margin, ratingOf, RD_FLOOR, RD_PLAY_NEW, RD_START, uncertainty } from '../src/core/rating';
 import { abandonGame, lossOnAbandon } from '../src/core/record';
@@ -52,6 +52,11 @@ describe('rating', () => {
       expect(Math.abs(mean(after.map((a) => a.miss)))).toBeLessThan(50);
       expect(after.filter((a) => a.inside).length / after.length).toBeGreaterThan(0.88);
     }
+  });
+  it('maps bot labels to engine settings without ever changing their order', () => {
+    expect([1320, 1400, 1600, 1900, 3000].map(engineElo)).toEqual([1320, 1400, 1500, 1900, 3000]);
+    const all = Array.from({ length: 33 }, (_, i) => engineElo(1400 + i * 50));
+    expect(all.every((x, i) => i === 0 || x > all[i - 1]!)).toBe(true);
   });
   it('is provisional until settled and widens when idle', () => {
     expect(describeRating({ elo: 1180, n: 3, rd: 92, t: 0 }, 0)).toBe('1180 ± 180');

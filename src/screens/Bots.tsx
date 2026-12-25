@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
 import { isUnhinged } from '../core/banter';
 import { BOT_LEVELS } from '../core/bot';
-import { PLAIN_BOT, BOTS, eloText, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
+import { PLAIN_BOT, BOTS, eloText, MEASURED_TO, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
 import { parseControl } from '../core/clock';
 import { byLevel, levelOf } from '../core/levels';
 import { describeRating } from '../core/rating';
@@ -91,6 +91,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
             <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Practice bot strength"
               onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
           )}
+          {elo > MEASURED_TO && <p class="muted small">Strength is an estimate.</p>}
         </div>
       </section>
 
@@ -125,7 +126,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
             {open(level) && <div class="bot-grid">{bots.map(tile)}</div>}
           </section>
         ))}
-        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. Above 2400 opponents are near full strength here, so their numbers are rough.</p>
+        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. Above {MEASURED_TO} nobody has measured them, so those numbers are estimates.</p>
       </div>
 
       <div class="lobby-dock">

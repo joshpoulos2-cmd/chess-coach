@@ -184,6 +184,9 @@ export function bookMove(bot: Bot, fen: string, rng: () => number = Math.random)
   return moves?.length ? moves[Math.floor(rng() * moves.length)]! : null;
 }
 
+/** The strongest label checked against weaker bots in self-play. */
+export const MEASURED_TO = 2150;
+
 /** Beyond this the engine's own scale is rough, so strengths read "about". */
 export const eloText = (elo: number) => (elo > 2400 ? `about ${elo}` : `${elo}`);
 

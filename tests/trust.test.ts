@@ -117,8 +117,8 @@ describe('starting again at 800', () => {
     data.profile.settings.strength = 1500;
     setRatings(data.profile, 800, 9);
     const p = data.profile;
-    expect([p.elo, p.count, p.puzzleRd, p.rd]).toEqual([{ puzzle: 800, play: 800 }, { puzzle: 0, play: 0 }, 150, 150]);
-    expect(Object.values(p.tc!)).toEqual(Array(3).fill({ elo: 800, n: 0, rd: 150, t: 9 }));
+    expect([p.elo, p.count, p.puzzleRd, p.rd]).toEqual([{ puzzle: 800, play: 800 }, { puzzle: 0, play: 0 }, 300, 300]);
+    expect(Object.values(p.tc!)).toEqual(Array(3).fill({ elo: 800, n: 0, rd: 300, t: 9 }));
     expect(p.themes.fork).toEqual({ elo: 800, n: 20, ok: 15 });
     expect(p.resets).toEqual([{ t: 9, to: 800, puzzle: 1400, play: 1100, tc: before.profile.tc, themes: { fork: { elo: 1500, n: 20 } } }]);
     expect([p.offerReset, p.settings.strength, heldPuzzle(p)]).toEqual([false, undefined, 1400]);
@@ -177,7 +177,7 @@ describe('backups', () => {
   };
   it('keeps the new fields', () => {
     const p = readBackup(makeBackup(data())).data.profile;
-    expect([p.puzzleRd, p.puzzleAt, p.resets![0]!.puzzle, p.offerReset, p.real!.ratings.rapid]).toEqual([150, 5, 1400, false, 900]);
+    expect([p.puzzleRd, p.puzzleAt, p.resets![0]!.puzzle, p.offerReset, p.real!.ratings.rapid]).toEqual([300, 5, 1400, false, 900]);
   });
   it('refuses damaged ones', () => {
     for (const patch of [{ puzzleRd: 'x' }, { puzzleRd: -1 }, { puzzleAt: null }, { offerReset: 1 }, { ratingsVersion: 'a' },

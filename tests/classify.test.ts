@@ -29,6 +29,14 @@ describe('move grades', () => {
     const crushing = { ...b.before, lines: b.before.lines.map((l) => ({ ...l, cp: 900 })) };
     expect(judge({ ...b, before: crushing, after: { cp: 900, mate: null } }).cls).toBe('best');
   });
+  it('does not call a check evasion or the rescue of an attacked queen Great', () => {
+    const only = (fen: string, uci: string, sign: 1 | -1) => {
+      const at = (cp: number, move: string) => ({ cp: cp * sign, mate: null, pv: [move] });
+      return judge({ fen, uci, before: { cp: 100 * sign, mate: null, best: uci, lines: [at(100, uci), at(-300, 'a1a1')] }, after: { cp: 100 * sign, mate: null } }).cls;
+    };
+    expect(only('5k2/p1p4R/1p6/3p1pP1/P2P1P2/2r3K1/8/8 w - - 0 36', 'g3h4', 1)).toBe('best');
+    expect(only('rnb1kb1r/p2p1ppp/5n2/1p3Nq1/4PpPP/3P4/PPP5/RNBQ1KR1 b kq - 0 12', 'g5g6', -1)).toBe('best');
+  });
   it('never plays down walking into a forced mate', () => {
     // 10.exd4 allows Bb4 mate. White is worse already, so the winning chances alone hardly move.
     const fen = 'r3kbnr/1ppq1pp1/p1n1b2p/4p3/P2p4/2KBPP2/1PPP2PP/RNBQ2NR w kq - 0 10';

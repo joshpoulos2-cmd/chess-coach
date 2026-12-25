@@ -56,6 +56,21 @@ export function chooseWeak(
 
 /** Node limit above the depth-limited range, so strength does not depend on the device. */
 export const STRONG_NODES = 200_000;
+/**
+ * The engine's own Elo setting is not on our scale: measured by self-play, its 1600 beats its 1400
+ * as if 400 points stronger, its 1900 is hardly stronger than its 1600, and its 2150 only about 125
+ * stronger than its 1900. Above 2150 nothing is measured. [label, setting].
+ */
+export const STRONG_TABLE: [number, number][] = [[1400, 1400], [1600, 1500], [1900, 1900], [2150, 2350], [2500, 2600], [3000, 3000]];
+
+export function engineElo(elo: number): number {
+  const i = STRONG_TABLE.findIndex(([label]) => label >= elo);
+  if (i <= 0) return elo;
+  const [a, x] = STRONG_TABLE[i - 1]!;
+  const [b, y] = STRONG_TABLE[i]!;
+  return Math.round(x + ((elo - a) / (b - a)) * (y - x));
+}
+
 /** Kept short so a phone still answers in about a second. */
 export const STYLE_SEARCH = { depth: 10, multipv: 6, movetime: 150 };
 
@@ -72,7 +87,7 @@ export async function botMove(
     const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
     move = chooseWeak(fen, a.lines, elo, Math.random, bot);
   } else {
-    move = (await engine.analyse(fen, { nodes: STRONG_NODES, elo, fresh: true, signal })).best;
+    move = (await engine.analyse(fen, { nodes: STRONG_NODES, elo: engineElo(elo), fresh: true, signal })).best;
     // A second, full strength look offers moves about as good that suit the style better.
     if (bot && Math.random() < STYLES[bot.style].strong) {
       const a = await engine.analyse(fen, { ...STYLE_SEARCH, signal });
