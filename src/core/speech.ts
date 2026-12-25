@@ -29,6 +29,8 @@ export function hush() {
 export function speak(text: string) {
   if (!canSpeak()) return;
   speechSynthesis.cancel();
+  // Coming back from another app can leave the voice paused.
+  speechSynthesis.resume?.();
   const u = new SpeechSynthesisUtterance(spoken(text));
   const local = speechSynthesis.getVoices().filter((v) => v.localService && v.lang.startsWith('en'));
   const voice = local.find((v) => v.lang === 'en-GB') ?? local[0];
@@ -37,7 +39,13 @@ export function speak(text: string) {
   speechSynthesis.speak(u);
 }
 
-// iPhone only allows speech once something has been said during a tap.
+// iPhone only allows speech once something has been said during a tap, and pointerdown is not one.
 if (typeof window !== 'undefined' && canSpeak()) {
-  addEventListener('pointerdown', () => speechSynthesis.speak(new SpeechSynthesisUtterance('')), { once: true, capture: true });
+  const taps = ['touchend', 'click', 'keydown'] as const;
+  const open = (e: Event) => {
+    if (!speechSynthesis.speaking && !speechSynthesis.pending) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+    // A touchend may be the end of a scroll, which does not count. A click always does.
+    if (e.type !== 'touchend') for (const t of taps) removeEventListener(t, open, true);
+  };
+  for (const t of taps) addEventListener(t, open, true);
 }

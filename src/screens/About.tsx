@@ -10,6 +10,7 @@ const CREDITS: [string, string, string][] = [
   ['Lichess opening names', 'CC0', 'https://github.com/lichess-org/chess-openings'],
   ['Lichess opening explorer and tablebase', 'Master games and endgame results, looked up when you are online', 'https://lichess.org/source'],
   ['Classic pieces by Colin M.L. Burnett', 'GPL, as shipped with chessground', 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces'],
+  ['Wikipedia "Did you know" facts and theory text', 'CC BY-SA 4.0, English Wikipedia and its editors, through the derenrich/enwiki-did-you-know dataset', 'https://en.wikipedia.org/wiki/Wikipedia:Did_you_know'],
   ['Staunty pieces by sadsnake1', 'CC BY-NC-SA 4.0', 'https://github.com/lichess-org/lila/tree/master/public/piece/staunty'],
 ];
 

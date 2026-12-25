@@ -1,3 +1,4 @@
+import { useAwake } from '../ui/useAwake';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
@@ -155,6 +156,7 @@ function Table({ session, problem, retry }: Props) {
   const [card, setCard] = useState(true);
   // A move the session would not take must not stay on the board.
   const [refused, setRefused] = useState(0);
+  useAwake(!end);
   const { games, profile } = useStore().data;
   const sound = profile.settings.sound;
   const at = view === null ? ply : Math.min(view, ply);

@@ -218,7 +218,7 @@
 .palette { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex: none; }
 .palette button { aspect-ratio: 1.3; padding: 3px; border: 2px solid transparent; border-radius: 10px; background: var(--raised); }
 .palette button.on { border-color: var(--accent); background: var(--accent-soft); }
-.sheet textarea { width: 100%; font: 14px/1.4 ui-monospace, monospace; }
+.sheet textarea { width: 100%; font: 16px/1.4 ui-monospace, monospace; }
 
 /* Screens with player rows give up a little chrome so the text panel keeps its room. */
 .bs:has(.player-row) .bs-head { height: 48px; }

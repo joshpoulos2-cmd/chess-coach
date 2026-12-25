@@ -90,6 +90,15 @@ export class Engine {
     }
   }
 
+  /**
+   * The phone may have killed the worker while the app was away, with no error to say so.
+   * Start afresh: a job in hand is then run again on the new one.
+   */
+  restart() {
+    if (this.onCrash) this.onCrash(new Error('The engine was stopped.'));
+    else this.kill();
+  }
+
   private kill() {
     this.worker?.terminate();
     this.worker = null;
@@ -119,7 +128,17 @@ export class Engine {
     await this.wait('uciok', () => this.send('uci'), 30_000);
   }
 
+  /** A worker that crashed or went silent is replaced, and the position gets one more go. */
   private async run(fen: string, o: AnalyseOptions): Promise<Analysis> {
+    try {
+      return await this.once(fen, o);
+    } catch (e) {
+      if (o.signal?.aborted) throw e;
+      return this.once(fen, o);
+    }
+  }
+
+  private async once(fen: string, o: AnalyseOptions): Promise<Analysis> {
     if (o.signal?.aborted) throw aborted();
     await this.boot();
     this.send(`setoption name MultiPV value ${o.multipv ?? 1}`);
@@ -155,6 +174,17 @@ export class Engine {
   }
 }
 
+/** An absence longer than this may have cost the worker its life. */
+const AWAY = 5000;
+
 let shared: Engine | null = null;
-export const getEngine = () =>
-  (shared ??= new Engine(() => new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`) as unknown as WorkerLike));
+export const getEngine = () => {
+  if (shared) return shared;
+  const engine = (shared = new Engine(() => new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`) as unknown as WorkerLike));
+  let hidden = 0;
+  globalThis.document?.addEventListener('visibilitychange', () => {
+    if (document.hidden) hidden = Date.now();
+    else if (hidden && Date.now() - hidden > AWAY) engine.restart();
+  });
+  return engine;
+};

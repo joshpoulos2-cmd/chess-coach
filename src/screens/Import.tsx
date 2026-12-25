@@ -88,7 +88,8 @@ export function Import() {
           <textarea rows={6} placeholder="Paste a PGN here" aria-label="PGN" value={pgn.length > 20_000 ? `${many} games chosen from a file.` : pgn}
             readOnly={pgn.length > 20_000} onInput={(e) => paste(e.currentTarget.value)} />
           <label class="file-pick">Or choose a PGN file
-            <input type="file" accept=".pgn,text/plain,application/x-chess-pgn" onChange={(e) => {
+            {/* No accept list: the iPhone file picker knows no type for .pgn and greys such files out. */}
+            <input type="file" onChange={(e) => {
               const file = e.currentTarget.files?.[0];
               e.currentTarget.value = '';
               if (file) void file.text().then(paste);

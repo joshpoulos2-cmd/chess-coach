@@ -3,6 +3,7 @@ import { levelFor } from './elo';
 import { seedPathPoints } from './pathSeed';
 import { RATINGS_VERSION, RD_START, rdAfter, seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
+import { reopening } from './idb';
 import type { Study } from './study';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
@@ -87,22 +88,20 @@ export interface Backend {
 const STORES = ['kv', 'log', 'cards', 'games'] as const;
 
 export function idbBackend(name = 'chess-coach'): Backend {
-  let db: Promise<IDBPDatabase> | null = null;
-  const open = () =>
-    (db ??= openDB(name, 1, {
-      upgrade(d) {
-        d.createObjectStore('kv');
-        for (const s of ['log', 'cards', 'games']) d.createObjectStore(s, { keyPath: 'id' });
-      },
-    }));
+  const use = reopening((lost) => openDB(name, 1, {
+    upgrade(d) {
+      d.createObjectStore('kv');
+      for (const s of ['log', 'cards', 'games']) d.createObjectStore(s, { keyPath: 'id' });
+    },
+    terminated: lost,
+  }));
   const put = (tx: ReturnType<IDBPDatabase['transaction']>, op: Op) => {
     if (op.s === 'uncard') return (tx.objectStore('cards') as unknown as { delete(k: string): Promise<unknown> }).delete(op.key);
     const store = tx.objectStore(op.s) as unknown as { put(v: unknown, k?: string): Promise<unknown> };
     return op.s === 'kv' ? store.put(op.value, op.key) : store.put(op.value);
   };
   return {
-    async load() {
-      const d = await open();
+    load: () => use(async (d) => {
       const tx = d.transaction([...STORES]);
       const kv = tx.objectStore('kv');
       const [schema, profile, current, studies, log, cards, games] = await Promise.all([
@@ -119,20 +118,18 @@ export function idbBackend(name = 'chess-coach'): Backend {
           cards: byId(cards as Card[]), games: byId(games as Game[]),
         },
       };
-    },
-    async write(ops) {
-      const d = await open();
+    }),
+    write: (ops) => use(async (d) => {
       const tx = d.transaction([...STORES], 'readwrite');
       await Promise.all([...ops.map((op) => put(tx, op)), tx.done]);
-    },
-    async replace(data) {
-      const d = await open();
+    }),
+    replace: (data) => use(async (d) => {
       // One transaction: either the whole backup lands or nothing changes.
       const tx = d.transaction([...STORES], 'readwrite');
       const jobs: Promise<unknown>[] = STORES.map((s) => tx.objectStore(s).clear());
       for (const op of allOps(data)) jobs.push(put(tx, op));
       await Promise.all([...jobs, tx.done]);
-    },
+    }),
   };
 }
 
@@ -146,6 +143,13 @@ export function allOps(data: AppData): Op[] {
     ...Object.values(data.cards).map((value): Op => ({ s: 'cards', value })),
     ...Object.values(data.games).map((value): Op => ({ s: 'games', value })),
   ];
+}
+
+/** Keeps only the last copy of each whole record, so that waiting writes do not pile up. */
+function latest(ops: Op[]): Op[] {
+  const last = new Map<string, number>();
+  ops.forEach((op, i) => { if (op.s === 'kv') last.set(op.key, i); });
+  return ops.filter((op, i) => op.s !== 'kv' || last.get(op.key) === i);
 }
 
 export function memoryBackend(): Backend {
@@ -188,6 +192,10 @@ export class Store {
   private queue: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private writable = true;
+  /** True when what was saved could not be read at all. */
+  unread = false;
+  /** Writes that failed, to go again with the next one. */
+  private unsaved: Op[] = [];
 
   constructor(private backend: Backend) {}
 
@@ -198,6 +206,7 @@ export class Store {
     } catch (e) {
       // Do not write over data we could not read.
       this.writable = false;
+      this.unread = true;
       this.error = `Your saved progress could not be opened, so nothing new will be saved. ${(e as Error).message}`;
     }
     this.emit();
@@ -237,7 +246,17 @@ export class Store {
     if (touchedStudies) ops.push({ s: 'kv', key: 'studies', value: data.studies });
     const snapshot = structuredClone(ops);
     this.emit();
-    return this.enqueue(() => this.backend.write(snapshot));
+    return this.enqueue(async () => {
+      const all = [...this.unsaved, ...snapshot];
+      try {
+        await this.backend.write(all);
+      } catch (e) {
+        this.unsaved = latest(all);
+        throw e;
+      }
+      this.unsaved = [];
+      if (this.error) { this.error = null; this.emit(); }
+    });
   }
 
   replace(data: AppData): Promise<void> {
@@ -245,6 +264,8 @@ export class Store {
       await this.backend.replace(structuredClone(data));
       this.data = data;
       this.writable = true;
+      this.unread = false;
+      this.unsaved = [];
       this.error = null;
       this.emit();
     });

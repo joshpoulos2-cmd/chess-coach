@@ -1,4 +1,5 @@
-import { openDB, type IDBPDatabase } from 'idb';
+import { openDB } from 'idb';
+import { reopening } from './idb';
 import { makeBackup, readBackup } from './backup';
 import { dayKey } from './stats';
 import type { AppData } from './types';
@@ -14,13 +15,12 @@ export interface SnapshotStore {
 
 /** A separate database, so a damaged or replaced main one leaves these alone. */
 export function idbSnapshots(name = 'chess-coach-snapshots'): SnapshotStore {
-  let db: Promise<IDBPDatabase> | null = null;
-  const open = () => (db ??= openDB(name, 1, { upgrade(d) { d.createObjectStore('days'); } }));
+  const use = reopening((lost) => openDB(name, 1, { upgrade(d) { d.createObjectStore('days'); }, terminated: lost }));
   return {
-    days: async () => (await (await open()).getAllKeys('days')) as string[],
-    get: async (day) => (await open()).get('days', day),
-    put: async (day, json) => void (await (await open()).put('days', json, day)),
-    remove: async (day) => (await open()).delete('days', day),
+    days: () => use(async (d) => (await d.getAllKeys('days')) as string[]),
+    get: (day) => use((d) => d.get('days', day)),
+    put: (day, json) => use(async (d) => void (await d.put('days', json, day))),
+    remove: (day) => use((d) => d.delete('days', day)),
   };
 }
 

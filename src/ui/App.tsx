@@ -6,7 +6,7 @@ import { autoImport } from '../core/autoImport';
 import { backupDue } from '../core/home';
 import { today } from '../core/record';
 import { snapshots, takeSnapshot } from '../core/snapshots';
-import { configureFeedback, unlockAudio } from '../core/sound';
+import { configureFeedback, listenForUnlock } from '../core/sound';
 import { About } from '../screens/About';
 import { BoardLab } from '../screens/BoardLab';
 import { CardDetail, Cards } from '../screens/Cards';
@@ -188,17 +188,41 @@ export function App() {
   }, [p.onboarded]);
 
   useEffect(() => {
-    addEventListener('pointerdown', unlockAudio);
+    const stopListening = listenForUnlock();
+    // A Home Screen app may stay open for weeks without loading the page again, so ask for a new version on return.
+    let registration: ServiceWorkerRegistration | undefined;
+    let asked = Date.now();
+    const look = () => {
+      if (document.hidden || !navigator.onLine || Date.now() - asked < 30 * 60_000) return;
+      asked = Date.now();
+      registration?.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', look);
+    // iOS can leave the whole app pushed up after the keyboard has gone.
+    const settle = () => setTimeout(() => { if (!document.activeElement?.matches('input, textarea')) scrollTo(0, 0); }, 100);
+    addEventListener('focusout', settle);
     if (import.meta.env.PROD) {
-      const apply = registerSW({ immediate: true, onNeedRefresh: () => setUpdate(() => () => void apply(true)) });
+      const apply = registerSW({
+        immediate: true,
+        onNeedRefresh: () => setUpdate(() => () => void apply(true)),
+        onRegisteredSW: (_, r) => { registration = r; },
+      });
     }
-    return () => removeEventListener('pointerdown', unlockAudio);
+    return () => {
+      stopListening();
+      document.removeEventListener('visibilitychange', look);
+      removeEventListener('focusout', settle);
+    };
   }, []);
 
   const first = route[0] ?? 'home';
   const tab = OLD[first] ?? first;
   const isTab = route.length === 0 || TABS.some(([id]) => id === tab && (route.length === 1 || tab === 'learn'));
-  const banner = store.error && <div class="banner error" role="alert"><p>{store.error}</p></div>;
+  const banner = store.error && (
+    <div class="banner error" role="alert"><p>{store.error}</p><Button variant="ghost" onClick={() => location.reload()}>Reload</Button></div>
+  );
+  // Nothing could be read: do not greet them as someone new.
+  if (store.unread) return <>{banner}</>;
 
   // A friend who followed an invitation plays first. Setting up can wait until they look around.
   const guest = route[0] === 'friend' || (route[0] === 'analysis' && !!route[1]?.startsWith('friend-'));

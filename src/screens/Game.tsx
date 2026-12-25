@@ -42,6 +42,7 @@ import { usePlanStep } from '../ui/PlanNext';
 import { useCoach } from '../ui/useCoach';
 import { captures } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
+import { useAwake } from '../ui/useAwake';
 
 interface Ending extends Over { gameId: string; /** The opponent's parting line. */ said?: string }
 /** What the coach holds up before the bot replies. */
@@ -157,6 +158,7 @@ function Table({ game }: { game: CurrentGame }) {
     return () => clearTimeout(t);
   }, [demo]);
   useEffect(() => () => grading.current.abort(), []);
+  useAwake(!ending && visible);
   if (clock && !myTurn && think.current.ply !== ply) {
     const left = remaining(clock, turn);
     think.current = {

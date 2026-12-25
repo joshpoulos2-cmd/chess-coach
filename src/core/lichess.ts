@@ -1,4 +1,5 @@
-import { openDB, type IDBPDatabase } from 'idb';
+import { openDB } from 'idb';
+import { reopening } from './idb';
 
 /**
  * Plain, polite reads from the free Lichess lookup services: cached on this device, one request at a
@@ -17,17 +18,18 @@ export const CACHE_CAP = 500;
 
 /** Its own database, so lookups never touch progress or backups. */
 export function idbCache(name = 'chess-coach-lookups'): Cache {
-  let db: Promise<IDBPDatabase> | null = null;
-  const open = () => (db ??= openDB(name, 1, { upgrade(d) { d.createObjectStore('replies', { keyPath: 'key' }).createIndex('t', 't'); } }));
+  const use = reopening((lost) => openDB(name, 1, {
+    upgrade(d) { d.createObjectStore('replies', { keyPath: 'key' }).createIndex('t', 't'); }, terminated: lost,
+  }));
   return {
-    get: async (key) => (await open()).get('replies', key),
-    put: async (e) => {
-      const tx = (await open()).transaction('replies', 'readwrite');
+    get: (key) => use((d) => d.get('replies', key)),
+    put: (e) => use(async (d) => {
+      const tx = d.transaction('replies', 'readwrite');
       await tx.store.put(e);
       let extra = (await tx.store.count()) - CACHE_CAP;
       for (let c = extra > 0 ? await tx.store.index('t').openCursor() : null; c && extra > 0; extra--, c = await c.continue()) await c.delete();
       await tx.done;
-    },
+    }),
   };
 }
 

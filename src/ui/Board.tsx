@@ -59,7 +59,10 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       draggable: { showGhost: true },
       drawable: { enabled: false, visible: true },
     });
-    return () => api.current?.destroy();
+    // Chessground has no touchcancel: a call or the home swipe mid-drag would leave the piece in the air.
+    const cancelled = () => { if (api.current?.state.draggable.current) api.current.cancelMove(); };
+    document.addEventListener('touchcancel', cancelled);
+    return () => { document.removeEventListener('touchcancel', cancelled); api.current?.destroy(); };
   }, [coords]);
 
   useLayoutEffect(() => {

@@ -15,8 +15,18 @@ export function configureFeedback(sound: boolean, vibrate: boolean) {
   haptics = vibrate;
 }
 
+/** Whether this context has ever run, and when it was last asked to and had not. */
+let ran = false;
+let asked = 0;
+
 /** iOS only starts audio inside a tap. */
 export function unlockAudio() {
+  // After a call or a lock iOS can leave a context "interrupted" for good: if a tap did not bring it back, make another.
+  if (ctx && (ctx.state === 'closed' || (ran && asked && ctx.state !== 'running' && Date.now() - asked > 500))) {
+    if (ctx.state !== 'closed') void ctx.close().catch(() => {});
+    ctx = null;
+    ran = false;
+  }
   if (!ctx) {
     ctx = new AudioContext();
     // Takes the last hard edge off everything.
@@ -26,8 +36,29 @@ export function unlockAudio() {
     soft.Q.value = 0.4;
     soft.connect(ctx.destination);
     out = soft;
+    asked = 0;
   }
-  if (ctx.state !== 'running') void ctx.resume();
+  if (ctx.state === 'running') { ran = true; asked = 0; return; }
+  asked ||= Date.now();
+  void ctx.resume().catch(() => {});
+}
+
+/**
+ * WebKit counts touchend and click as a tap, but not a finger's pointerdown
+ * (webkit.org/blog/13862). Also rests the audio while the app is away, so that it comes back working.
+ */
+export function listenForUnlock(): () => void {
+  const taps = ['touchend', 'click', 'keydown'] as const;
+  for (const t of taps) addEventListener(t, unlockAudio, true);
+  const away = () => {
+    if (!ctx) return;
+    void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', away);
+  return () => {
+    for (const t of taps) removeEventListener(t, unlockAudio, true);
+    document.removeEventListener('visibilitychange', away);
+  };
 }
 
 /**
@@ -110,12 +141,19 @@ function buffer(c: AudioContext, s: Sound, take: number) {
 export function play(s: Sound) {
   // Browsers that do not allow it (iPhone) simply have no vibrate.
   if (haptics && BUZZ[s]) navigator.vibrate?.(BUZZ[s]);
-  if (!enabled || !ctx || !out || ctx.state !== 'running') return;
+  if (!enabled || !ctx || !out) return;
+  if (ctx.state === 'running') return start(ctx, out, s);
+  // The tap that wakes the audio is often the move itself: play it if the wake is quick enough to belong to it.
+  const c = ctx, to = out, at = Date.now();
+  void c.resume().then(() => { if (c.state === 'running' && Date.now() - at < 300) start(c, to, s); }, () => {});
+}
+
+function start(c: AudioContext, to: AudioNode, s: Sound) {
   // Never the same take twice running.
   const take = (last + 1 + Math.floor(Math.random() * (TAKES - 1))) % TAKES;
   last = take;
-  const node = ctx.createBufferSource();
-  node.buffer = buffer(ctx, s, take);
-  node.connect(out);
+  const node = c.createBufferSource();
+  node.buffer = buffer(c, s, take);
+  node.connect(to);
   node.start();
 }

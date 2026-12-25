@@ -1,4 +1,5 @@
 /** Playing a real person in the same room on one phone: the setup and the game. No engine here. */
+import { useAwake } from '../ui/useAwake';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
@@ -143,17 +144,6 @@ function useTable() {
     };
   }, []);
   return { table: ref.current, set };
-}
-
-/** Keeps the screen on while a clock runs, where the phone allows it. */
-function useAwake(on: boolean) {
-  useEffect(() => {
-    if (!on) return;
-    let lock: WakeLockSentinel | null = null;
-    let done = false;
-    navigator.wakeLock?.request('screen').then((l) => { if (done) void l.release(); else lock = l; }, () => {});
-    return () => { done = true; void lock?.release(); };
-  }, [on]);
 }
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
