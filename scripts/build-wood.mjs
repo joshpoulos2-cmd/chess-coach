@@ -1,12 +1,12 @@
 // Draws the wood board and wood pieces (public/wood, public/pieces/wood) from scripts/wood.
-// Nothing is traced or downloaded. A headless Chrome only packs the pixels as WebP.
+// Nothing is downloaded. A headless Chrome only packs the pixels as WebP.
 // Run: node scripts/build-wood.mjs   (CHROME=/path/to/chrome if it is elsewhere)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { renderBoard } from './wood/board.mjs';
-import { renderPiece } from './wood/pieces.mjs';
+import { renderBoard, renderPlank } from './wood/board.mjs';
+import { pieceSvg, SIZE } from './wood/pieces.mjs';
 
 const root = new URL('../public/', import.meta.url);
 const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -43,10 +43,27 @@ async function write(file, image, quality) {
   console.log(file, Math.round(fs.statSync(out).size / 1024), 'KB');
 }
 
+async function writeSvg(file, svg, size, quality) {
+  const url = await evaluate(`(async () => {
+    const img = new Image();
+    img.src = 'data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}';
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: ${size}, height: ${size} });
+    canvas.getContext('2d').drawImage(img, 0, 0, ${size}, ${size});
+    return canvas.toDataURL('image/webp', ${quality});
+  })()`);
+  const out = new URL(file, root);
+  fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(file, Math.round(fs.statSync(out).size / 1024), 'KB');
+}
+
 const only = process.argv[2]; // "board" or "pieces" to redo just one
 try {
-  if (only !== 'pieces') await write('wood/board.webp', renderBoard(), 0.8);
-  if (only !== 'board') for (const c of 'wb') for (const t of 'PNBRQK') await write(`pieces/wood/${c}${t}.webp`, renderPiece(c, t), 0.92);
+  if (only !== 'pieces') {
+    await write('wood/board.webp', renderBoard(), 0.8);
+    await write('wood/plank.webp', renderPlank(), 0.62);
+  }
+  if (only !== 'board') for (const c of 'wb') for (const t of 'PNBRQK') await writeSvg(`pieces/wood/${c}${t}.webp`, pieceSvg(c, t), SIZE, 0.92);
 } finally {
   ws.close();
   child.kill();

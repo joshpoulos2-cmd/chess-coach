@@ -133,7 +133,9 @@ export class Engine {
     const stop = () => this.send('stop');
     o.signal?.addEventListener('abort', stop);
     try {
-      const limit = o.depth ? `depth ${o.depth}` : o.nodes ? `nodes ${o.nodes}` : `movetime ${o.movetime ?? 500}`;
+      // A depth and a time together stop at whichever comes first.
+      const limit = o.depth ? `depth ${o.depth}${o.movetime ? ` movetime ${o.movetime}` : ''}`
+        : o.nodes ? `nodes ${o.nodes}` : `movetime ${o.movetime ?? 500}`;
       const best = await this.wait(
         'bestmove',
         () => { this.send(`position fen ${fen}`); this.send(`go ${limit}`); },

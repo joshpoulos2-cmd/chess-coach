@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import openings from '#openings';
 import { chooseWeak } from '../src/core/bot';
-import { BOTS, bookMove, eloText, groupAt, grouped, recommended, restyle, STYLE_MARGIN, STYLES } from '../src/core/bots';
+import { BOTS, bookMove, eloText, groupAt, grouped, recommended, restyle, restyleStrong, STYLE_MARGIN, STYLES } from '../src/core/bots';
 import { filterGames, NO_FILTERS, openingStats } from '../src/core/library';
 import { dayFraction, goodEnough, nextSquare, streakTarget } from '../src/core/practice';
 import { makeBackup, readBackup } from '../src/core/backup';
@@ -20,6 +20,14 @@ describe('opponents', () => {
     const allowed = [{ uci: 'e4e5', loss: 0 }, { uci: 'e4d5', loss: STYLE_MARGIN }];
     expect(restyle('trader', fen, 'e4e5', allowed, () => 0)).toBe('e4d5');
     expect(restyle('trader', fen, 'e4e5', [allowed[0]!, { uci: 'e4d5', loss: STYLE_MARGIN + 1 }], () => 0)).toBe('e4e5');
+  });
+
+  it('restyle strong opponents only within a small win% of their own choice', () => {
+    const lines = (cp: number) => [{ cp: 30, pv: ['e4e5'] }, { cp, pv: ['e4d5'] }];
+    expect(restyleStrong('trader', fen, 'e4e5', lines(20))).toBe('e4d5');
+    expect(restyleStrong('trader', fen, 'e4e5', lines(-10))).toBe('e4e5');
+    expect(restyleStrong('trader', fen, 'e4e5', lines(80))).toBe('e4e5');
+    expect(restyleStrong('trader', fen, 'a2a3', lines(20))).toBe('a2a3');
   });
 
   it('leave the plain Coach unchanged', () => {

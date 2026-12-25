@@ -115,7 +115,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
             {open(level) && <div class="bot-grid">{bots.map(tile)}</div>}
           </section>
         ))}
-        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. From 1400 a style shows in the openings only.</p>
+        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. Above 2400 opponents are near full strength here, so their numbers are rough.</p>
       </div>
 
       <div class="lobby-dock">

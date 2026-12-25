@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { bookMove, restyle, type Bot } from './bots';
+import { bookMove, restyle, restyleStrong, STYLES, type Bot } from './bots';
 import { uciOf } from './chess';
 import type { Engine, PvLine } from './engine';
 
@@ -56,6 +56,8 @@ export function chooseWeak(
 
 /** Node limit above the depth-limited range, so strength does not depend on the device. */
 export const STRONG_NODES = 200_000;
+/** Kept short so a phone still answers in about a second. */
+export const STYLE_SEARCH = { depth: 10, multipv: 6, movetime: 150 };
 
 /** The choice of move never depends on the clock; only `delay`, how long it appears to take, does. */
 export async function botMove(
@@ -70,8 +72,12 @@ export async function botMove(
     const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
     move = chooseWeak(fen, a.lines, elo, Math.random, bot);
   } else {
-    // Strong bots show their style in their openings only; after that the engine plays unbiased.
     move = (await engine.analyse(fen, { nodes: STRONG_NODES, elo, fresh: true, signal })).best;
+    // A second, full strength look offers moves about as good that suit the style better.
+    if (bot && Math.random() < STYLES[bot.style].strong) {
+      const a = await engine.analyse(fen, { ...STYLE_SEARCH, signal });
+      move = restyleStrong(bot.style, fen, move, a.lines);
+    }
   }
   await new Promise((r) => setTimeout(r, Math.max(0, delay - (Date.now() - started))));
   return move;
