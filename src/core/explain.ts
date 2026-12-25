@@ -1,6 +1,6 @@
 import { Chess, type Move, type Square } from 'chess.js';
 import { captureGain, lineSan, NAME, offset, pvGain, tryMove, VALUE } from './chess';
-import { facts } from './why';
+import { facts, toMove } from './why';
 import type { Evaluation } from './types';
 
 export interface MoveContext {
@@ -69,6 +69,22 @@ function danger(after: Chess, reply: Move | null, taken: number): string {
   const hits = found.kind !== 'promotes' && found.kind !== 'near';
   const text = hits ? found.text.replace(/\bthe (undefended )?(pawn|knight|bishop|rook|queen|king)\b/g, 'your $1$2') : found.text;
   return `Look out for ${reply.san}, which ${text}.`;
+}
+
+const THREATENED = /(?:can be taken with|where|to be taken by|allows|Look out for) ([a-hKQRBN][a-h1-8]?x[a-h][1-8](?:=[QRBN])?)/;
+
+/** `text` without the sentences about a capture of theirs that cannot be made in `fen`, after their answer. */
+export function afterReply(text: string, fen: string): string {
+  // It is your turn again, so the question is what they could take if it were theirs.
+  const now = new Chess(fen);
+  const legal = new Set(toMove(now, now.turn() === 'w' ? 'b' : 'w').moves().map((m) => m.replace(/[+#]$/, '')));
+  let gone = false;
+  return text.split(/(?<=\.) /).filter((s) => {
+    const san = THREATENED.exec(s)?.[1];
+    // A sentence that leans on a dropped one goes with it.
+    gone = san ? !legal.has(san) : gone && /^You (can take back|won .* for it)/.test(s);
+    return !gone;
+  }).join(' ');
 }
 
 /** Everything said here is checked against the position or the engine line. */

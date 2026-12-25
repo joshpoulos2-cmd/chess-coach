@@ -582,6 +582,8 @@ function idea(c: Chess, m: Move, pv: string[]): string {
   if (c.inCheck()) return 'Find the safest way out of check.';
   const gain = pvGain(fen, pv);
   if (m.san.endsWith('#')) return 'There is a mate in one. Look at every check.';
+  // A piece of theirs left unguarded matters more than one of yours that is attacked.
+  if (m.captured && VALUE[m.captured] >= 3 && captureGain(c, m) >= VALUE[m.captured]) return 'One of their pieces can be taken for nothing.';
   if (m.piece !== 'k' && exchange(toMove(c, other(me)), m.from) >= 1 && !m.captured) return 'One of your pieces is in danger.';
   if (gain >= 2) {
     const clue = findClue(fen, pv.slice(0, 5));

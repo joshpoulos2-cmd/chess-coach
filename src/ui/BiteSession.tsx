@@ -6,6 +6,7 @@ import { NAME as PIECE, sanOf, tryMove } from '../core/chess';
 import { missWhy } from '../core/missWhy';
 import { graded, type Ask, type Bite } from '../core/bites';
 import { getEngine } from '../core/engine';
+import { dropRun, type Lesson } from '../core/resume';
 import { judgeMove } from '../core/trackJudge';
 import { goodEnough } from '../core/practice';
 import { play } from '../core/sound';
@@ -29,6 +30,8 @@ interface Props {
   onEnd: (r: SessionResult) => void;
   /** A missed bite comes back at the end. Off for a test. */
   retry?: boolean;
+  /** Keeps the place, so that the unit carries on if iOS closes the app. */
+  lesson?: Lesson;
 }
 
 /** A line's words while it is being played; `then` is what the reply means. */
@@ -79,12 +82,15 @@ function Taps({ orientation, onTap, marks }: { orientation: Color; onTap: (sq: s
   );
 }
 
-export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, retry = true }: Props) {
-  const [queue, setQueue] = useState(bites);
-  const [index, setIndex] = useState(0);
-  const [cleared, setCleared] = useState(0);
+export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, retry = true, lesson }: Props) {
+  const resume = useRef(lesson?.from ?? null);
+  const [queue, setQueue] = useState<Bite[]>(() => [
+    ...bites, ...(resume.current?.again ?? []).map((id) => ({ ...bites.find((b) => `${b.id}~` === id)!, id })),
+  ]);
+  const [index, setIndex] = useState(resume.current?.index ?? 0);
+  const [cleared, setCleared] = useState(resume.current?.cleared ?? 0);
   const [state, setState] = useState<State>('ask');
-  const [view, setView] = useState<View>({ fen: bites[0] ? startFen(bites[0]) : new Chess().fen(), last: null });
+  const [view, setView] = useState<View>(() => ({ fen: queue[index] ? startFen(queue[index]) : new Chess().fen(), last: null }));
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -100,10 +106,14 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const [note, setNote] = useState<Note | null>(null);
   /** Wrong tries at the line move on the board, and in the whole line. */
   const slips = useRef({ here: 0, all: 0 });
-  const tally = useRef({ asked: 0, right: 0, run: 0, combo: 0, ms: 0, moves: 0, speedMisses: 0 });
+  const tally = useRef({ asked: 0, right: 0, run: 0, combo: 0, ms: 0, moves: 0, ...resume.current?.tally, speedMisses: 0 });
   const shownAt = useRef(Date.now());
   /** A bite is scored once, however many times an answer arrives. */
   const scored = useRef('');
+  /** The last bite that went into the tally, which outlasts the app being closed. */
+  const counted = useRef(resume.current?.counted ?? '');
+  /** Speed round positions answered. */
+  const answered = useRef(0);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
   const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; };
@@ -126,12 +136,36 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     setState('ask'); setStep(0); setPicked(null); setTapped(null); setArrow([]); setLeft(1); setRev((n) => n + 1);
     setHinted(false); setLineHint(0); setNote(null); slips.current = { here: 0, all: 0 };
     tally.current.speedMisses = 0;
+    answered.current = 0;
+    const was = resume.current;
+    resume.current = null;
+    if (was) {
+      slips.current.all = was.slips;
+      tally.current.speedMisses = was.misses;
+      // A speed round carries on at the position it had reached.
+      if (bite.k === 'speed' && was.sub) {
+        answered.current = was.sub;
+        if (was.sub >= bite.items.length) return speedEnd();
+        setStep(was.sub);
+        return setUp(bite.items[was.sub]!.fen, bite.items[was.sub]!.prev);
+      }
+    }
     if (bite.k === 'watch' || bite.k === 'move') setUp(bite.fen, bite.prev);
     else if (bite.k === 'two') setUp(bite.first.fen, bite.first.prev);
     else if (bite.k === 'punish') setUp(bite.fen, bite.before);
     else if (bite.k === 'speed') setUp(bite.items[0]!.fen, bite.items[0]!.prev);
     else { setView(show(bite.fen)); setReady(true); shownAt.current = Date.now(); }
   }, [index]);
+
+  // After every change the place is written down. Leaving or finishing forgets it; being closed does not.
+  useEffect(() => {
+    const { speedMisses, ...t } = tally.current;
+    lesson?.save({
+      again: queue.slice(bites.length).map((b) => b.id), index, cleared, tally: t, counted: counted.current,
+      slips: slips.current.all, misses: speedMisses, sub: answered.current,
+    });
+  });
+  useEffect(() => () => { if (lesson) dropRun('lesson'); }, []);
 
   // The speed round runs against the clock.
   useEffect(() => {
@@ -150,7 +184,9 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     scored.current = bite.id;
     const t = tally.current;
     const firstTry = !bite.id.endsWith('~');
-    if (graded(bite) && firstTry) {
+    const again = counted.current === bite.id;
+    counted.current = bite.id;
+    if (graded(bite) && firstTry && !again) {
       t.asked++;
       if (ok) { t.right++; t.run++; t.combo = Math.max(t.combo, t.run); }
       else {
@@ -159,8 +195,10 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
         if (bite.k !== 'line') onMiss?.(bite);
       }
     }
-    if (ok || !retry || !firstTry) setCleared((c) => c + 1);
-    else setQueue((q) => [...q, { ...bite, id: `${bite.id}~` }]);
+    if (!again) {
+      if (ok || !retry || !firstTry) setCleared((c) => c + 1);
+      else setQueue((q) => [...q, { ...bite, id: `${bite.id}~` }]);
+    }
     setSaid({ title, text });
     setState(ok ? 'right' : 'wrong');
     play(ok ? 'success' : 'fail');
@@ -257,17 +295,21 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     catch (e) { return (e as Error).name === 'AbortError' ? null : { good: false, mate: false, reply: '' }; }
   };
 
+  const speedEnd = () => {
+    if (bite.k !== 'speed') return;
+    const good = tally.current.speedMisses <= 1;
+    finishBite(good, good ? 'Quick and right' : 'Take them a little slower',
+      `${bite.items.length - tally.current.speedMisses} of ${bite.items.length} in time.`);
+  };
+
   const speedAnswer = (item: Ask, uci: string | null) => {
     if (bite.k !== 'speed') return;
     const ok = !!uci && item.accept.includes(uci);
     if (uci && ok) made(item.fen, uci);
+    answered.current = step + 1;
     const next = () => {
       const n = step + 1;
-      if (n >= bite.items.length) {
-        const good = tally.current.speedMisses <= 1;
-        return finishBite(good, good ? 'Quick and right' : 'Take them a little slower',
-          `${bite.items.length - tally.current.speedMisses} of ${bite.items.length} in time.`);
-      }
+      if (n >= bite.items.length) return speedEnd();
       setStep(n); setArrow([]); setLeft(1); setState('ask');
       setUp(bite.items[n]!.fen, bite.items[n]!.prev);
     };
@@ -369,6 +411,8 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const playedOut = (ok: boolean) => {
     if (scored.current === bite.id) return;
     scored.current = bite.id;
+    if (counted.current === bite.id) return;
+    counted.current = bite.id;
     const t = tally.current;
     t.asked++;
     if (ok) { t.right++; t.run++; t.combo = Math.max(t.combo, t.run); } else t.run = 0;

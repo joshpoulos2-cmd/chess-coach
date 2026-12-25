@@ -5,6 +5,7 @@ import { dailyBand, dailyFraction, validDate } from '../core/dailyPuzzle';
 import { nextSquare, streakTarget } from '../core/practice';
 import { fetchPuzzle, puzzleAt, puzzleById } from '../core/puzzleData';
 import { recordDaily, recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
+import { dropRun, readStreak, saveStreak } from '../core/resume';
 import { play } from '../core/sound';
 import { dayKey } from '../core/stats';
 import type { Color, Puzzle } from '../core/types';
@@ -20,38 +21,58 @@ const saveBest = (key: string, score: number) =>
 
 export function Streak() {
   const best = useStore().data.profile.best?.streak ?? 0;
-  const [phase, setPhase] = useState<'ready' | 'run' | 'over'>('ready');
-  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
-  const [score, setScore] = useState(0);
-  const [skipped, setSkipped] = useState(false);
+  // A run that was under way when the phone closed the app simply carries on.
+  const [was] = useState(() => readStreak());
+  const [phase, setPhase] = useState<'ready' | 'run' | 'over'>(was ? 'run' : 'ready');
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(was?.puzzle ?? null);
+  const [score, setScore] = useState(was?.score ?? 0);
+  const [skipped, setSkipped] = useState(was?.skipped ?? false);
   const [error, setError] = useState('');
-  const tally = useRef({ score: 0, missed: false });
-  const misses = useRef<Puzzle[]>([]);
+  const tally = useRef({ score: was?.score ?? 0, missed: was?.missed ?? false, skipped: was?.skipped ?? false });
+  const misses = useRef<Puzzle[]>(was?.misses ?? []);
   const [going, setGoing] = useState<Puzzle | null>(null);
+  const here = useRef(true);
+  const current = useRef<Puzzle | null>(was?.puzzle ?? null);
+  const keepRun = () => saveStreak({ ...tally.current, puzzle: current.current, misses: misses.current });
 
   const load = () => {
-    if (tally.current.missed) return setPhase('over');
+    current.current = null;
+    if (tally.current.missed) { dropRun('streak'); return setPhase('over'); }
+    keepRun();
     setPuzzle(null);
     fetchPuzzle({ target: streakTarget(store.data.profile.elo.puzzle, tally.current.score), seen: seenPuzzles(store.data.log) })
-      .then(setPuzzle, (e: Error) => { setError(e.message); setPhase('ready'); });
+      .then((next) => {
+        if (!here.current) return;
+        current.current = next;
+        keepRun();
+        setPuzzle(next);
+      }, (e: Error) => { setError(e.message); setPhase('ready'); });
   };
   const start = () => {
-    tally.current = { score: 0, missed: false };
+    tally.current = { score: 0, missed: false, skipped: false };
     misses.current = [];
     setScore(0); setSkipped(false); setError('');
     setPhase('run');
     load();
   };
+  // Leaving the screen ends the run. Being closed by the phone does not come through here.
+  useEffect(() => {
+    if (was && (was.missed || !was.puzzle)) load();
+    return () => { here.current = false; dropRun('streak'); };
+  }, []);
 
   if (going) return <MissView puzzle={going} onDone={() => setGoing(null)} />;
   if (phase === 'run' && puzzle) {
     return (
       <PuzzleSolver
         key={puzzle.id} puzzle={puzzle} strict revealTheme={false} title={`Streak ${score}`} sub={`Best ${Math.max(best, score)}`}
-        onBack={() => back('/puzzles')} onSkip={skipped ? undefined : () => { setSkipped(true); load(); }}
+        onBack={() => back('/puzzles')} onSkip={skipped ? undefined : () => { tally.current.skipped = true; setSkipped(true); load(); }}
         onResult={(r) => {
           if (r.wrong) { tally.current.missed = true; misses.current.push(puzzle); }
           else { setScore(++tally.current.score); void saveBest('streak', tally.current.score); }
+          // Answered: it is not to be had again.
+          current.current = null;
+          keepRun();
           void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'streak' });
         }}
         onNext={load}

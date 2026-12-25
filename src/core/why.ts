@@ -327,8 +327,8 @@ function mustFall(end: Chess, me: Color): string | null {
 }
 
 /**
- * The net of the whole line, including the opponent's move that set it up. Null when the line
- * ends level and nothing further can be proven, so no claim is made.
+ * The net of the whole line, including the opponent's move that set it up, except that only what
+ * goes after that move counts as given up. Null when there is nothing to claim.
  */
 function result(moves: Move[], me: Color): string | null {
   const { got, lost } = tally(moves, me);
@@ -352,7 +352,10 @@ function result(moves: Move[], me: Color): string | null {
     if (open && kept === 1) return `${have}, and stay ahead even after ${them}'s best capture.`;
     return queened ? `${have}.` : `You win ${trade}.`;
   }
-  return got.length ? `In this line you give up ${things(lost)} for ${things(got)}.` : `In this line you give up ${things(lost)}.`;
+  // The first move is the other side's: what it took was gone before you had a say.
+  const own = tally(moves.slice(1), me);
+  if (worth(own.got) >= worth(own.lost)) return null;
+  return own.got.length ? `In this line you give up ${things(own.lost)} for ${things(own.got)}.` : `In this line you give up ${things(own.lost)}.`;
 }
 
 function playAll(fen: string, ucis: string[]): { before: Chess; move: Move }[] {

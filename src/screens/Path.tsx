@@ -7,6 +7,7 @@ import { buildCourse } from '../core/course';
 import { startPlayIt } from '../core/playIt';
 import { loadedTracks } from '../core/tracks';
 import { recordMiss, recordUnit } from '../core/record';
+import { openLesson } from '../core/resume';
 import { play } from '../core/sound';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Page, Sheet } from '../ui/common';
@@ -73,9 +74,10 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const o = openings.find((x) => x.id === id);
   const unit = o && unitsOf(o)[n];
   // Decided once, on entry: the first time shows each move, later runs ask from memory.
-  const [mode] = useState<BuildOptions['mode']>(() => (check ? 'check' : unit && crownOf(store.data.profile, unit) > 0 ? 'practise' : 'learn'));
+  const [entry] = useState<BuildOptions['mode']>(() => (check ? 'check' : unit && crownOf(store.data.profile, unit) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
-  const bites = useMemo(() => (o ? buildUnit(o, n, { mode }) : []), [id, n, round]);
+  const run = useMemo(() => openLesson(`unit:${id}:${n}${check ? ':check' : ''}`, entry, (m, rng) => (o ? buildUnit(o, n, { mode: m, rng }) : [])), [id, n, round]);
+  const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
   const plan = usePlanStep('opening');
   useTracks();
@@ -116,5 +118,5 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
       </Page>
     );
   }
-  return <BiteSession key={round} bites={bites} orientation={o.side} onBack={toPath} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
+  return <BiteSession key={round} bites={bites} lesson={run} orientation={o.side} onBack={toPath} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
 }

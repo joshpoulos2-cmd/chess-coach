@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { loadTalk, type Rant } from '../content/unhinged';
 import {
-  fixes, gradeReaction, greet, hear, hearPooled, hot, isUnhinged, labelOf, rantOf, react, reasons, remark, remember, situation, withLabel,
+  fixes, gradeReaction, greet, hear, hearPooled, hot, isUnhinged, labelOf, rantOf, react, reading, reasons, remark, remember, situation, withLabel,
   type Context, type Entry, type Fix, type Voice,
 } from '../core/banter';
 import { findBot } from '../core/bots';
@@ -159,7 +159,8 @@ export function useBanter(game: CurrentGame, { ready, visible, feedback, graded,
   useEffect(() => {
     if (!voice || !chat || !ready || !visible || ended || open !== null) return;
     const t = setTimeout(() => {
-      if (!context().said.some((e) => e.key.startsWith('youAreSlow.'))) say(react(context(), 'youAreSlow', ply));
+      const { said } = context();
+      if (!reading(voice, said, ply) && !said.some((e) => e.key.startsWith('youAreSlow.'))) say(react(context(), 'youAreSlow', ply));
     }, SLOW * 1000);
     return () => clearTimeout(t);
   }, [!!voice, chat, ready, visible, ply, ended, open]);

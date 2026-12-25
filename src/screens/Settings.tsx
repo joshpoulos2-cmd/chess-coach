@@ -1,3 +1,4 @@
+import { dropRuns } from '../core/resume';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { exportJson, readBackup, shareBackup, summarise } from '../core/backup';
@@ -134,6 +135,7 @@ export function Backup() {
       // If the wrong file was chosen, what was here can still be brought back from the list below.
       await keepBeforeRestore(snapshots(), store.data).catch(() => {});
       await store.replace(next);
+      dropRuns();
       applyExtras(extras);
       listSnapshots(snapshots()).then(setDays, () => {});
       setMessage('Progress restored.');

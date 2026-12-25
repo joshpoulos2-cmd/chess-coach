@@ -34,5 +34,8 @@ export function outcomeText(result: string | null, reason: string, after: After 
   }
   const stands = after === 'winning' ? 'The position you reach is winning.' : after === 'better' ? 'The position you reach is better for you.'
     : 'You reach a position that holds.';
+  // What they could take back is already in the engine's judgement, so it is not held against it here.
+  const taken = result?.match(/^(.* so far), though .* can still win (?:it all back|back more than that)\.$/)?.[1];
+  if (taken) return `${taken}, and ${stands[0]!.toLowerCase()}${stands.slice(1)}${why}`;
   return `${result ? `${result} Even so, ${stands[0]!.toLowerCase()}${stands.slice(1)}` : stands}${why}`;
 }

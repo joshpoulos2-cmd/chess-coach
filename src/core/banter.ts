@@ -87,6 +87,11 @@ export function rantOf(v: Voice, e: Entry): Rant | undefined {
   if (pool) return { id: e.key, kind: pool.kind, say: e.say, more: '' };
   return e.key.startsWith('r.') ? v.rants.find((r) => `r.${r.id}` === e.key) : undefined;
 }
+/** A Fact or a Conspiracy theory that came up on this very ply is still being read. */
+export function reading(v: Voice, said: Entry[], ply: number) {
+  const last = said.at(-1);
+  return !!last && last.ply === ply && !!rantOf(v, last);
+}
 /** The line as read aloud: a rant never goes without its label. */
 export function withLabel(v: Voice, e: Entry) {
   const r = rantOf(v, e);

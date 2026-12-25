@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import lessons from '#lessons';
 import { back, go, store, useStore } from '../app';
 import type { Bite } from '../core/bites';
+import { openLesson } from '../core/resume';
 import { play } from '../core/sound';
 import { buildTrackUnit } from '../core/trackBites';
 import { recordTrackMiss, recordTrackUnit } from '../core/trackRecord';
@@ -115,9 +116,10 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
 function Player({ track, at, check }: { track: Track; at: Placed; check: boolean }) {
   const { unit, n } = at;
   // Decided once, on entry: the first time includes the showing, later runs do not.
-  const [mode] = useState<'learn' | 'practise' | 'check'>(() => (check ? 'check' : unitCrowns(store.data.profile, unit.id) > 0 ? 'practise' : 'learn'));
+  const [entry] = useState<'learn' | 'practise' | 'check'>(() => (check ? 'check' : unitCrowns(store.data.profile, unit.id) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
-  const bites = useMemo(() => buildTrackUnit(at, mode), [round]);
+  const run = useMemo(() => openLesson(`drill:${unit.id}${check ? ':check' : ''}`, entry, (m, rng) => buildTrackUnit(at, m, rng)), [round]);
+  const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
   const plan = usePlanStep('unit');
   const toTrack = () => back(`/track/${track.id}`);
@@ -139,7 +141,7 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   };
 
   if (!bites.length) { go(`/track/${track.id}`, true); return null; }
-  if (!result) return <BiteSession key={round} bites={bites} onBack={toTrack} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
+  if (!result) return <BiteSession key={round} bites={bites} lesson={run} onBack={toTrack} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
 
   const passed = passes(result);
   const accuracy = result.asked ? Math.round((100 * result.right) / result.asked) : 100;

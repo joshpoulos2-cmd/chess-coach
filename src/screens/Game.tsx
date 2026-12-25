@@ -18,7 +18,7 @@ import {
 import { addTime } from '../core/times';
 import { getEngine, type Analysis } from '../core/engine';
 import { isBook, loadEco, openingName } from '../core/eco';
-import { explain } from '../core/explain';
+import { afterReply, explain } from '../core/explain';
 import { cached } from '../core/live';
 import { gameRating, ratingOf, uncertainty } from '../core/rating';
 import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
@@ -49,7 +49,11 @@ import { useAwake } from '../ui/useAwake';
 
 interface Ending extends Over { gameId: string; /** The opponent's parting line. */ said?: string }
 /** What the coach holds up before the bot replies. */
-interface Warning { text: string; cls: MoveClass; san: string; square: string; best: string; ply: number; reply?: Draw; line?: string[] }
+interface Warning {
+  text: string; cls: MoveClass; san: string; square: string; best: string; ply: number; reply?: Draw; line?: string[];
+  /** In a quiet coach game: the reason with the better move named, and the look it came from, for when the move is kept. */
+  full?: string; after?: Analysis;
+}
 /** The better line being played out on the board. */
 interface Demo { from: string; steps: ReturnType<typeof demoLine>; i: number }
 
@@ -395,12 +399,10 @@ function Table({ game }: { game: CurrentGame }) {
       // Skip slips that leave the result unchanged, such as a slower win.
       if (loss >= 200 && winDrop(before, after, me) >= 8 && uci !== before.best) {
         const { cls } = judge({ fen, uci: uciOf(m), before, after });
-        setWarning({
-          cls: isError(cls) ? cls : 'inaccuracy', san: m.san, square: m.to, best: before.best, ply,
-          text: explain({
-            fen, played: uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [],
-          }).hint,
+        const found = explain({
+          fen, played: uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [],
         });
+        setWarning({ cls: isError(cls) ? cls : 'inaccuracy', san: m.san, square: m.to, best: before.best, ply, text: found.hint, full: found.text, after });
       }
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -557,7 +559,18 @@ function Table({ game }: { game: CurrentGame }) {
     else if (asking.act === 'undo') takeback();
     else void askHint();
   };
-  const keep = () => { setWarning(null); setView(null); setHint(null); setDemo(null); if (lesson) misses.current.delete(ply - 1); };
+  const keep = () => {
+    // The verdict you were warned with stands: a second look must not call the same move something else.
+    const job = toGrade.current;
+    if (job && warning?.full && warning.after && job.ply === warning.ply) {
+      toGrade.current = null;
+      lastAfter.current = warning.after;
+      setEvalShown(warning.after);
+      setGraded({ ply: warning.ply, square: warning.square, cls: warning.cls, best: warning.best, text: warning.full });
+    }
+    setWarning(null); setView(null); setHint(null); setDemo(null);
+    if (lesson) misses.current.delete(ply - 1);
+  };
 
   const bot = findBot(game.bot);
   const oppName = bot?.name ?? (lesson ? 'Coach' : 'Practice bot');
@@ -566,6 +579,8 @@ function Table({ game }: { game: CurrentGame }) {
   const note = lesson && myTurn && !checking && !ending && at === ply ? coach.note : null;
   const urgent = note && (note.kind === 'check' || note.kind === 'threat' || note.kind === 'tactic');
   const hinted = step && step.ply === ply && at === ply && myTurn && !checking && !warning ? step : null;
+  /** What is said about your move, once it has been answered, names no capture that can no longer happen. */
+  const nowSays = (g: { ply: number; text: string }) => (ply >= g.ply + 2 ? afterReply(g.text, fen) : g.text);
   const lastWasSlip = lesson && graded && (isError(graded.cls) || graded.cls === 'inaccuracy') && graded.ply === ply - 2;
   const slip = coaching && graded && (isError(graded.cls) || graded.cls === 'inaccuracy') && !ending ? graded : null;
   const showing = hint && hint.to && at === hint.ply ? hint : null;
@@ -611,12 +626,12 @@ function Table({ game }: { game: CurrentGame }) {
     // "Only mistakes" keeps quiet about sound moves; the badge on the board still grades them.
     const last = graded && sans[graded.ply] && (talk !== 'mistakes' || isError(graded.cls) || graded.cls === 'inaccuracy') ? graded : null;
     // Your last move's reason holds the bubble while they think, and after when it matters more than a plan.
-    const reason = last && last.text && (reread === last.ply || (!urgent && (!note || last.notable || lastWasSlip)));
-    if (last && (reason || (!note && !myTurn))) return gradeBubble(last.cls, sans[last.ply]!, say(last.text));
+    const reason = last && nowSays(last) && (reread === last.ply || (!urgent && (!note || last.notable || lastWasSlip)));
+    if (last && (reason || (!note && !myTurn))) return gradeBubble(last.cls, sans[last.ply]!, say(nowSays(last)));
     if (note) {
       return <Bubble who="coach" tone={urgent ? 'warn' : undefined} title={<>{note.kind === 'check' ? 'Your move' : turnText}{last && chip(last)}</>}>{say(note.text)}</Bubble>;
     }
-    if (last) return gradeBubble(last.cls, sans[last.ply]!, say(last.text));
+    if (last) return gradeBubble(last.cls, sans[last.ply]!, say(nowSays(last)));
     if (movesMade(game) < 1 && myTurn) {
       return <Bubble who="coach" title={turnText}>{say(talk === 'mistakes' ? 'I will only step in when a move goes wrong.'
         : talk === 'every' ? 'I will talk you through each move.' : 'I will speak up when something matters.')}</Bubble>;
@@ -632,12 +647,12 @@ function Table({ game }: { game: CurrentGame }) {
     if (showing && graded) return gradeBubble(graded.cls, sans[graded.ply]!, `The arrow shows the better move from before ${sans[graded.ply]}.`);
     if (view !== null && view < ply) return <Status title="Looking back" text="Tap the latest move to carry on." />;
     if (notice) return <Status title={notice} text={turnText} />;
-    if (slip && !checking) return gradeBubble(slip.cls, sans[slip.ply]!, slip.text);
+    if (slip && !checking) return gradeBubble(slip.cls, sans[slip.ply]!, nowSays(slip));
     if (threat) {
       return <Bubble who="coach" tone="warn" title="Careful">{threat.mate ? 'They are threatening checkmate.'
         : threatened ? `Your ${NAME[threatened.type]} on ${threat.to} is under threat.` : `Look at what they can do on ${threat.to}.`}</Bubble>;
     }
-    if (graded && !checking && !banter?.fresh) return gradeBubble(graded.cls, sans[graded.ply]!, graded.text);
+    if (graded && !checking && !banter?.fresh) return gradeBubble(graded.cls, sans[graded.ply]!, nowSays(graded));
     if (banter?.chat && banter.stale) return <Status title={turnText} text={openingHere} />;
     if (banter?.chat) return banter.bubble(game.coach && game.rated && movesMade(game) < 1
       ? <Button onClick={() => void save({ rated: false })}>Full help, unrated</Button> : undefined);
@@ -645,7 +660,7 @@ function Table({ game }: { game: CurrentGame }) {
       const start = movesMade(game) < 1;
       return <Bubble who="coach" title={turnText}
         action={game.rated && start ? <Button onClick={() => void save({ rated: false })}>Full help, unrated</Button> : undefined}>
-        {start ? (game.rated ? 'I only step in after a big mistake.' : 'I will grade each of your moves.')
+        {start ? (game.rated ? 'I only step in after a big mistake.' : aids.feedback ? 'I will grade each of your moves.' : 'I will step in after a big mistake.')
           : openingHere || (game.rated ? 'I am watching for big mistakes.' : '')}
       </Bubble>;
     }
@@ -713,7 +728,7 @@ function Table({ game }: { game: CurrentGame }) {
   const drawn = lesson && pointing && !demo && at === ply && (pointing.color !== 'red' || aids.threats) ? [pointing] : [];
   const marked = demo ? null : warning ?? graded;
   const badge = marked && (at === marked.ply + 1 || (marked === graded && at === marked.ply + 2)) ? { square: marked.square, cls: marked.cls } : null;
-  const mode = `${game.rated ? (clock ? `Rated ${CATEGORY_NAME[cat].toLowerCase()}` : 'Rated') : 'Unrated'}${lesson ? ', coach game' : game.coach ? ', quiet coach' : ''}`;
+  const mode = `${game.rated ? (clock ? `Rated ${CATEGORY_NAME[cat].toLowerCase()}` : 'Rated') : 'Unrated'}${lesson ? ', coach game' : game.coach ? (game.rated ? ', quiet coach' : ', with coach') : ''}`;
   return (
     <>
       <GameFrame talk
@@ -721,10 +736,10 @@ function Table({ game }: { game: CurrentGame }) {
         right={<Button variant="ghost" icon={settings.sound ? 'speaker' : 'mute'} label={settings.sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !settings.sound; })} />}
         strip={<Strip startFen={game.startFen} sans={sans} at={at} onPick={look} opening={openingHere}
-          chip={aids.bar && evalShown ? evalText(evalShown) : undefined} />}
+          chip={aids.bar && evalShown && !warning ? evalText(evalShown) : undefined} />}
         top={row(top)}
         board={<>
-          {aids.bar && <div class="gf-eval"><EvalBar value={evalShown} orientation={orientation} on /></div>}
+          {aids.bar && <div class="gf-eval"><EvalBar value={evalShown} orientation={orientation} on quiet={!!warning} /></div>}
           <Board game fen={demoFen ?? held.preview ?? shownFen} orientation={orientation}
             lastMove={demo ? (demoLast ? [demoLast.from, demoLast.to] : null) : held.uci ? [held.uci.slice(0, 2), held.uci.slice(2, 4)] : shownLast ? [shownLast.from, shownLast.to] : null}
             arrows={demo || held.uci ? [] : hint && at === hint.ply ? [hint] : drawn as Arrow[]} movable={canMove && !held.uci ? game.userColor : false} premove={!!clock && at === ply && !held.uci}
@@ -734,7 +749,7 @@ function Table({ game }: { game: CurrentGame }) {
           </Board>
         </>}
         bottom={row(top === 'white' ? 'black' : 'white')}
-        message={<>{message()}{banter?.chat && !warning ? banter.speech : game.coach && <Spoken text={lesson ? spokenText : warning?.text ?? graded?.text ?? ''} />}</>}
+        message={<>{message()}{banter?.chat && !warning ? banter.speech : game.coach && <Spoken text={lesson ? spokenText : warning?.text ?? (graded ? nowSays(graded) : '')} />}</>}
         bar={held.uci ? <ConfirmBar onConfirm={held.confirm} onUndo={held.undo} /> : bar}
         over={ending && card && (
           <GameOver over={ending} game={games[ending.gameId]} onClose={() => setCard(false)}
