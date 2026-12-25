@@ -17,14 +17,16 @@ import { BarButton, Bubble, GameBar, GameFrame, Status, Strip, useOpening } from
 import { GameOptions } from '../ui/GameOptions';
 import { GameOver } from '../ui/GameOver';
 import { captures } from '../ui/PlayerRow';
+import { ConfirmBar } from '../ui/ConfirmBar';
+import { useConfirm } from '../ui/useConfirm';
 import { dropReview } from '../ui/reviewJob';
 import '../styles/friend.css';
 
 const PROBLEMS: Record<Exclude<Problem, null>, [string, string]> = {
-  broker: ['Cannot reach the connection service', 'The free service that introduces the two phones did not answer. Check your internet and try again. If your internet works, the service may be down: try later, or play on one phone.'],
+  broker: ['Cannot reach the connection service', 'The free service that introduces the two phones did not answer, so the relay is being tried. Check your internet. If nothing happens, try later, or play on one phone.'],
   'no-game': ['No game with that code', 'Check the six characters. If they are right, ask your friend to open their game. A code stops working once that game is closed.'],
   'not-there': ['Your friend is not there', 'The code is right, but their phone does not answer. Ask them to open Chess Coach on their game.'],
-  network: ['These two networks cannot connect', 'This happens most on mobile data, a VPN, or school, work and hotel Wi-Fi, and there is no relay to go round it. Put both phones on the same home Wi-Fi or one on the other’s hotspot, or try another network.'],
+  network: ['Cannot connect the two phones', 'Neither a direct line nor the relay has got through. Ask your friend to update the app and keep their game open. A VPN or a school or work network can block both: try another network.'],
 };
 
 const REFUSED: Record<NonNullable<SessionData['refused']>, [string, string]> = {
@@ -104,7 +106,7 @@ function Lobby({ session, problem, retry }: Props) {
   const host = d.role === 'host';
   const leave = () => back('/friend');
   const drop = () => { clearFriend(); go('/friend', true); };
-  const link = `${location.origin}${location.pathname}#/friend/${d.code}`;
+  const link = `${location.origin}${location.pathname}#/friend/${d.code}${d.secret ? `/${d.secret}` : ''}`;
   const qr = useMemo(() => (host ? qrPath(qrMatrix(link)) : null), [link]);
   const share = async () => {
     const text = `Play chess with me. Tap ${link} then type your name and tap Join game. If you already have Chess Coach, you can open Play, Play a friend, and enter ${d.code}.`;
@@ -217,7 +219,7 @@ function Table({ session, problem, retry }: Props) {
     }
     if (d.conflict) return <Status title="The two phones disagree" text="Use their copy of the moves, or stop without a result." />;
     if (!up) {
-      const trouble = !navigator.onLine ? 'You are offline. ' : problem === 'network' ? 'Try the same Wi-Fi or a hotspot. ' : problem === 'broker' ? `${PROBLEMS[problem][0]}. ` : '';
+      const trouble = !navigator.onLine ? 'You are offline. ' : problem === 'network' ? 'Try another network. ' : problem === 'broker' ? `${PROBLEMS[problem][0]}. ` : '';
       return (
         <div class="gf-offer plain">
           <Status title={trouble ? 'Connection lost' : 'Waiting for your friend'}
@@ -277,6 +279,7 @@ function Table({ session, problem, retry }: Props) {
   </>;
 
   const canMove = !end && !d.conflict && at === ply;
+  const held = useConfirm(fens[ply]!, canMove && turn === me, (u) => { if (!session.move(u)) setRefused((n) => n + 1); });
   const orientation: Color = flipped ? other(me) : me;
   const top: Color = other(orientation);
   const material = captures(START_FEN, game.moves.slice(0, at));
@@ -297,11 +300,12 @@ function Table({ session, problem, retry }: Props) {
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}
         strip={<Strip startFen={START_FEN} sans={sans} at={at} onPick={look} opening={openingHere} />}
         top={row(top)}
-        board={<Board key={`${game.n}-${refused}`} fen={fens[at]!} orientation={orientation} lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
-          movable={canMove ? me : false} premove={at === ply} onMove={(u) => { if (!session.move(u)) setRefused((n) => n + 1); }} />}
+        board={<Board game key={`${game.n}-${refused}`} fen={held.preview ?? fens[at]!} orientation={orientation}
+          lastMove={held.uci ? [held.uci.slice(0, 2), held.uci.slice(2, 4)] : last ? [last.slice(0, 2), last.slice(2, 4)] : null}
+          movable={canMove && !held.uci ? me : false} premove={at === ply && !held.uci} onMove={held.onMove} />}
         bottom={row(other(top))}
         message={message()}
-        bar={bar}
+        bar={held.uci ? <ConfirmBar onConfirm={held.confirm} onUndo={held.undo} /> : bar}
         over={end && card && (
           <GameOver game={games[gameId(d)]} onClose={() => setCard(false)}
             over={{

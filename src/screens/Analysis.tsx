@@ -6,7 +6,8 @@ import { isMine } from '../core/mistakes';
 import { Chess } from 'chess.js';
 import { replay, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
-import { acceptedMoves, overallAccuracy } from '../core/review';
+import { acceptedMoves, decided, overallAccuracy } from '../core/review';
+import { does, swapSides } from '../core/coach';
 import { CLASS_NAME, CLASS_ORDER, isError, isSlip, phaseOf, PHASES } from '../core/classify';
 import { moveSound, play } from '../core/sound';
 import { gameStory } from '../core/story';
@@ -36,10 +37,13 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
   const sides = game.userColor === 'white' ? (['w', 'b'] as const) : (['b', 'w'] as const);
   const movesOf = (side: 'w' | 'b', phase?: string) => review.moves.filter((_, i) =>
     fens[i]!.split(' ')[1] === side && (!phase || phaseOf(fens[i]!) === phase));
+  const over = (phase: string) => decided(review.evals, review.moves.flatMap((_, i) => (phaseOf(fens[i]!) === phase ? [i] : [])));
   const byPhase = (side: 'w' | 'b', phase: string) => {
     const mine = movesOf(side, phase);
-    return mine.length < 5 ? 'Short' : `${overallAccuracy(mine.map((m) => m.accuracy))}%`;
+    if (mine.length < 5) return 'Short';
+    return over(phase) ? 'Already decided' : `${overallAccuracy(mine.map((m) => m.accuracy))}%`;
   };
+  const judged = (ph: string) => sides.some((s) => movesOf(s, ph).length >= 5);
   const note = openingNote(game, pathOpenings(useStore().data.profile));
   return (
     <>
@@ -58,9 +62,11 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
           ))}
         </tbody>
       </table>
-      {sides.some((s) => PHASES.some((ph) => movesOf(s, ph).length >= 5))
-        ? <p class="muted small">Phase figures are how accurate those moves were, not a rating.</p>
-        : <p class="muted small">Short means too few moves in that part of the game to judge.</p>}
+      {PHASES.some((ph) => judged(ph) && over(ph))
+        ? <p class="muted small">Already decided: one side was far ahead all through, so accuracy there says little.</p>
+        : PHASES.some(judged)
+          ? <p class="muted small">Phase figures are how accurate those moves were, not a rating.</p>
+          : <p class="muted small">Short means too few moves in that part of the game to judge.</p>}
     </>
   );
 }
@@ -175,7 +181,12 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   /** The review's note speaks to the mover, so the opponent's slips are told from your side. */
   const note = () => {
     if (!move) return '';
-    if (!own || mineAt(at) || !(isError(move.cls) || move.cls === 'inaccuracy')) return move.note;
+    if (!(isError(move.cls) || move.cls === 'inaccuracy')) {
+      // Reviews saved before praise needed a reason.
+      const said = / is (the best move|nearly as good as anything)\.$/.test(move.note) ? does(fens[at - 1]!, move.uci) : move.note;
+      return own && !mineAt(at) ? swapSides(said) : said;
+    }
+    if (!own || mineAt(at)) return move.note;
     const reply = review.moves[at];
     if (!reply) return 'The game ended here.';
     return isSlip(reply.cls) ? `A chance for you. ${reply.bestSan} would have made use of it.` : `You answered with ${reply.san}.`;

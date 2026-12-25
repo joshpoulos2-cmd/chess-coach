@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { exportJson, readBackup, shareBackup, summarise } from '../core/backup';
+import { applyExtras, readExtras, type Extras } from '../core/extras';
+import { forget } from '../core/owner';
 import { play, unlockAudio } from '../core/sound';
 import { canSpeak } from '../core/speech';
 import { setReadAloud } from '../ui/Speak';
@@ -27,7 +29,7 @@ export function Settings() {
   const s = profile.settings;
   const accounts = Object.entries(profile.accounts ?? {}) as [ImportSource, Account][];
   const remove = (source: ImportSource) => {
-    localStorage.removeItem(`user-${source}`);
+    forget(`user-${source}`);
     void store.commit((tx) => {
       delete tx.profile.accounts?.[source];
       if (tx.profile.real?.source === source) delete tx.profile.real;
@@ -43,6 +45,10 @@ export function Settings() {
         <h3>Appearance</h3>
         <Segmented label="Appearance" value={s.theme} onChange={(v) => set('theme', v)} options={[['dark', 'Dark'], ['light', 'Light'], ['system', 'System']]} />
       </div>
+      <div class="setting text-size">
+        <h3>Text size</h3>
+        <Segmented label="Text size" value={s.textSize ?? 'phone'} onChange={(v) => set('textSize', v)} options={[['phone', 'Same as phone'], ['standard', 'Standard'], ['larger', 'Larger'], ['largest', 'Largest']]} />
+      </div>
       <div class="setting">
         <h3>Board</h3>
         <div class="swatches">
@@ -55,7 +61,7 @@ export function Settings() {
       <div class="setting">
         <h3>Pieces</h3>
         <div class="sets">
-          {([['wood', 'Wood'], ['staunty', 'Staunty'], ['cburnett', 'Classic']] as const).map(([v, name]) => (
+          {([['wood', 'Wood'], ['cburnett', 'Classic']] as const).map(([v, name]) => (
             <button type="button" key={v} class={s.pieces === v ? 'on' : ''} aria-pressed={s.pieces === v} onClick={() => set('pieces', v)}>
               <span class="sets-row">{['wK', 'wN', 'bQ', 'bP'].map((c) => <img key={c} src={pieceUrl(c, v)} alt="" />)}</span>
               {name}
@@ -64,6 +70,9 @@ export function Settings() {
         </div>
       </div>
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
+      <Toggle label="Always promote to a queen" value={!!s.autoQueen} onChange={(v) => set('autoQueen', v)} />
+      <Toggle label="Confirm each move" value={!!s.confirmMove} onChange={(v) => set('confirmMove', v)} />
+      <p class="muted small">Both are for games only. Puzzles and lessons always ask which piece.</p>
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
       {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
@@ -91,7 +100,7 @@ export function Settings() {
 
 export function Backup() {
   const { data } = useStore();
-  const [pending, setPending] = useState<{ data: AppData; summary: string } | null>(null);
+  const [pending, setPending] = useState<{ data: AppData; summary: string; extras: Extras } | null>(null);
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const [days, setDays] = useState<Awaited<ReturnType<typeof listSnapshots>>>([]);
@@ -102,7 +111,7 @@ export function Backup() {
   const exportFile = async () => {
     setMessage('');
     try {
-      if (!(await shareBackup(exportJson(store.data)))) return;
+      if (!(await shareBackup(exportJson(store.data, Date.now(), readExtras())))) return;
       await store.commit((tx) => { tx.profile.lastBackup = Date.now(); });
       setMessage('Backup saved. Keep the file in Files or iCloud Drive.');
     } catch (e) { setMessage((e as Error).message); }
@@ -116,12 +125,16 @@ export function Backup() {
   };
 
   const restore = async () => {
-    const next = pending!.data;
+    const { data: next, extras } = pending!;
     setPending(null);
     try {
+      // A copy left behind must not put its old progress among the copies to go back to.
+      await store.check();
+      if (store.elsewhere) return;
       // If the wrong file was chosen, what was here can still be brought back from the list below.
       await keepBeforeRestore(snapshots(), store.data).catch(() => {});
       await store.replace(next);
+      applyExtras(extras);
       listSnapshots(snapshots()).then(setDays, () => {});
       setMessage('Progress restored.');
     } catch (e) { setMessage(`Restore failed. Your current progress is unchanged. ${(e as Error).message}`); }
@@ -131,6 +144,7 @@ export function Backup() {
   return (
     <Page title="Backup" back={() => back('/you')}>
       <p class="muted">Your progress is stored only on this device. A backup file protects it if the app is deleted.</p>
+      <p class="muted small">A game with a friend that is under way is not in the backup and stays on this phone. Finished games are in it.</p>
       <section class="panel">
         <b>{summarise(data, Date.now())}</b>
         <p class="muted small">{last ? `Last backup ${new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : 'No backup yet.'}</p>
@@ -144,9 +158,9 @@ export function Backup() {
           <h3>Undo to an earlier day</h3>
           <List>
             {days.map((d) => (
-              <Row key={d.day} title={new Date(`${d.day.replace(BEFORE, '')}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.day.endsWith(BEFORE) ? ', before you restored' : '')}
+              <Row key={d.day} title={new Date(`${d.day.replaceAll(BEFORE, '')}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.day.endsWith(BEFORE) ? ', before you restored' : '')}
                 sub={`Puzzle Elo ${puzzleText(d.data.profile)}, ${d.data.log.length} results`}
-                onClick={() => setPending({ data: d.data, summary: d.summary })} />
+                onClick={() => setPending(d)} />
             ))}
           </List>
           <p class="muted small">Copies of how things stood when you first opened the app that day, the last five. They live on this device, so they are not a backup.</p>

@@ -1,6 +1,7 @@
 import { openDB } from 'idb';
 import { reopening } from './idb';
 import { makeBackup, readBackup } from './backup';
+import { readExtras, type Extras } from './extras';
 import { dayKey } from './stats';
 import type { AppData } from './types';
 
@@ -35,25 +36,27 @@ export function memorySnapshots(): SnapshotStore {
 }
 
 /** Keeps how things stood at the first open of each day, for the last few days. */
-export async function takeSnapshot(store: SnapshotStore, data: AppData, now = Date.now()) {
+export async function takeSnapshot(store: SnapshotStore, data: AppData, now = Date.now(), extras = readExtras()) {
   if (!data.profile.onboarded) return;
   const today = dayKey(now);
   const days = await store.days();
   if (days.includes(today)) return;
-  await store.put(today, makeBackup(data, now));
+  await store.put(today, makeBackup(data, now, extras));
   const old = [...days, today].sort().slice(0, -KEEP);
   await Promise.all(old.map((d) => store.remove(d)));
 }
 
 /** A copy of what is about to be replaced by a restore, kept beside that day's first-open copy. */
 export const BEFORE = '~';
-export async function keepBeforeRestore(store: SnapshotStore, data: AppData, now = Date.now()) {
+export async function keepBeforeRestore(store: SnapshotStore, data: AppData, now = Date.now(), extras = readExtras()) {
   if (!data.profile.onboarded) return;
-  await store.put(dayKey(now) + BEFORE, makeBackup(data, now));
+  // The day's first is never replaced: it may be the real progress, and a second restore only a wrong file.
+  const first = dayKey(now) + BEFORE;
+  await store.put((await store.days()).includes(first) ? first + BEFORE : first, makeBackup(data, now, extras));
 }
 
 export async function listSnapshots(store: SnapshotStore) {
-  const out: { day: string; summary: string; data: AppData }[] = [];
+  const out: { day: string; summary: string; data: AppData; extras: Extras }[] = [];
   for (const day of (await store.days()).sort().reverse()) {
     const json = await store.get(day);
     if (!json) continue;

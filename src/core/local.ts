@@ -2,6 +2,7 @@
 import { replay, START_FEN, tryMove } from './chess';
 import { flagResult, parseControl, pause, resume, spent, type Timer } from './clock';
 import { boardEnd, colorAt, NAME_LENGTH, type End } from './friend';
+import { forget, keep } from './owner';
 import type { Tx } from './store';
 import type { Color, Game } from './types';
 
@@ -172,8 +173,8 @@ export function keepTable(tx: Tx, record: Game) {
 }
 
 const KEY = 'table-game';
-export const writeTable = (t: Table) => localStorage.setItem(KEY, JSON.stringify({ ...t, timer: pause(t.timer) }));
-export const clearTable = () => localStorage.removeItem(KEY);
+export const writeTable = (t: Table) => keep(KEY, JSON.stringify({ ...t, timer: pause(t.timer) }));
+export const clearTable = () => forget(KEY);
 
 /** A stored game, or null if it cannot be used. A clock under way comes back paused. */
 export function loadTable(text: string | null): Table | null {

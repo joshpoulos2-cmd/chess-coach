@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
+import { loseOwnership } from './core/owner';
 import { idbBackend, Store } from './core/store';
 
 export const store = new Store(idbBackend());
+// The first listener, so localStorage is shut before any screen is taken down and saves on its way out.
+store.subscribe(() => { if (store.elsewhere) loseOwnership(); });
 
 /** Re-renders the caller after every write. */
 export function useStore(): Store {

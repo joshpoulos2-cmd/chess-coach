@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { go, useStore } from '../app';
 import { loadIndex } from '../core/puzzleData';
 import { pathLevel } from '../core/puzzlePath';
+import { lessonFirst } from '../core/puzzleNext';
 import { dueCards } from '../core/srs';
 import { dayKey, themeLabel } from '../core/stats';
 import type { Profile } from '../core/types';
@@ -164,6 +165,7 @@ export function Puzzles() {
   const [picked, setPicked] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const at = pathLevel(p);
+  const lesson = lessonFirst(p);
   const due = dueCards(cards).length;
 
   return (
@@ -181,13 +183,14 @@ export function Puzzles() {
       <section class="pz-level" aria-label="Your level">
         <div class="pz-level-top">
           <h2>{themeLabel(at.theme)}</h2>
-          <span class="pz-elo">Elo <b>{p.elo.puzzle}</b><Sure p={p} /></span>
+          <span class="pz-elo">Elo <b>{p.elo.puzzle}<Sure p={p} /></b></span>
         </div>
         <div class="pz-level-bar">
           <span>Level {at.level}{roundOf(at.level) > 1 && `, round ${roundOf(at.level)}`}</span>
           <Progress value={at.into / at.need} />
           <span>{at.into}/{at.need}</span>
         </div>
+        <p class="pz-opens">{lesson ? `First, a short lesson: ${themeLabel(lesson)}.` : 'You get a mix of patterns.'}</p>
       </section>
       <div class="pz-actions">
         <button type="button" class="pz-btn plain pz-list" aria-label="More puzzles" onClick={() => setMore(true)}><ListIcon /></button>

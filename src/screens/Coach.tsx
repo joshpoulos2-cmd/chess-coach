@@ -5,7 +5,7 @@ import { BOT_LEVELS } from '../core/bot';
 import { eloText } from '../core/bots';
 import { coachElo, coachLabel, TALK } from '../core/coach';
 import { parseControl } from '../core/clock';
-import { describeRating, ratingOf } from '../core/rating';
+import { ratingOf } from '../core/rating';
 import { canSpeak } from '../core/speech';
 import type { Settings } from '../core/types';
 import { Avatar } from '../ui/Avatar';
@@ -62,7 +62,7 @@ export function Coach() {
           <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Coach Elo"
             onInput={(e) => setStrength(Number(e.currentTarget.value), matched)} />
           <p class="muted small">
-            Your {quiet ? strength.ratingName : 'untimed'} rating is {describeRating(rating)}.
+            Your {quiet ? strength.ratingName : 'untimed'} rating is {rating.elo}.
             {!quiet && ' Two wins in a row make me 100 stronger, two losses 100 weaker.'}
           </p>
           {elo !== matched && <Button onClick={() => setStrength(matched, matched)}>Match me</Button>}

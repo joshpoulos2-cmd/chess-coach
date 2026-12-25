@@ -463,5 +463,5 @@ export default {id:'endgames',name:'Endgames',blurb:'Basic mates and pawn ending
  {id:'endgames-mates',title:'Basic mates',level:1,units:mates},
  {id:'endgames-king-pawn',title:'King and pawn against king',level:2,units:kp},
  {id:'endgames-a-active',title:'The active king',level:2,units:active},
- {id:'endgames-bishop-mate',title:'Two bishops',level:3,units:bishops}
+ {id:'endgames-bishop-mate',title:'Two bishops',level:4,units:bishops}
 ]};

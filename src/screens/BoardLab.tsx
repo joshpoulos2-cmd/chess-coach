@@ -39,6 +39,8 @@ function load(args: string[]): Tree {
 }
 
 const PIECE_NAMES: Record<PieceSymbol, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+/** "white pawn" or "empty", for a square of the editor. */
+const pieceWords = (code?: string) => (code ? `${code[0] === 'w' ? 'white' : 'black'} ${PIECE_NAMES[code[1]!.toLowerCase() as PieceSymbol]}` : 'empty');
 
 function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) => void; onCancel: () => void }) {
   const [pieces, setPieces] = useState(() => new Map(new Chess(fen, { skipValidation: true }).board().flat()
@@ -73,9 +75,9 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
     <Page title="Board editor" back={onCancel} right={<DrawButton draw={draw} />}>
       <div class="editor-wrap"><div class="editor">
         {squares.map((sq) => (
-          <button type="button" key={sq} aria-label={sq} onClick={() => tap(sq)}
+          <button type="button" key={sq} aria-label={`${sq}, ${pieceWords(pieces.get(sq))}`} onClick={() => tap(sq)}
             class={(sq.charCodeAt(0) + Number(sq[1])) % 2 ? 'light' : 'dark'}>
-            {pieces.has(sq) && <img src={pieceUrl(pieces.get(sq)!)} alt={pieces.get(sq)} />}
+            {pieces.has(sq) && <img src={pieceUrl(pieces.get(sq)!)} alt="" />}
           </button>
         ))}
       </div><DrawLayer draw={draw} orientation="white" /></div>

@@ -205,12 +205,73 @@ function mateMarks(c: Chess): Mark[] {
   return marks;
 }
 
+const home = (sq: string, me: Color) => (me === 'w' ? Number(sq[1]) : 9 - Number(sq[1]));
+
+export function passed(c: Chess, sq: Square, me: Color): boolean {
+  const f = sq.charCodeAt(0);
+  return !men(c, OTHER[me]).some((p) => p.type === 'p' && Math.abs(p.square.charCodeAt(0) - f) <= 1 && home(p.square, me) > home(sq, me))
+    && !men(c, me).some((p) => p.type === 'p' && p.square.charCodeAt(0) === f && home(p.square, me) > home(sq, me));
+}
+
+/** The mate the other side would give if it were their turn, stopped by this move. */
+export function stopsMate(before: Chess, m: Move): string {
+  if (before.inCheck()) return '';
+  const mate = toMove(before, OTHER[m.color]).moves().find((s) => s.endsWith('#'));
+  if (!mate || new Chess(m.after).moves().some((s) => s.endsWith('#'))) return '';
+  return `stops ${mate.replace('#', '')} mate`;
+}
+
+/** What a move with no check or capture can still be shown to do, as clauses after its name. */
+export function points(before: Chess, m: Move): string[] {
+  const me = m.color;
+  const enemy = OTHER[me];
+  const after = new Chess(m.after);
+  const out: string[] = [];
+  const stop = stopsMate(before, m);
+  if (stop) out.push(stop);
+  // Safe to stand there: nothing can take the piece and come out ahead.
+  const safe = !after.moves({ verbose: true }).some((r) => r.to === m.to && captureGain(after, r) > 0);
+  if (!safe || m.captured) return out;
+  if (m.piece === 'k' && after.board().flat().every((p) => !p || p.type === 'k' || p.type === 'p')) {
+    const them = men(after, enemy).find((p) => p.type === 'k')!.square;
+    const df = Math.abs(them.charCodeAt(0) - m.to.charCodeAt(0));
+    const dr = Math.abs(Number(them[1]) - Number(m.to[1]));
+    if (df + dr === 2 && (!df || !dr)) out.push('takes the opposition, so the other king cannot come closer');
+  }
+  if (!after.inCheck()) {
+    const pawn = toMove(after, me).moves({ square: m.to, verbose: true })
+      .find((x) => x.captured === 'p' && !after.attackers(x.to, enemy).length && !before.attackers(x.to, me).includes(m.from));
+    if (pawn) out.push(`attacks the undefended pawn on ${pawn.to}`);
+  }
+  if (m.piece === 'p' && !m.promotion && home(m.to, me) >= 4 && passed(after, m.to, me)) out.push('pushes the passed pawn');
+  return out;
+}
+
+/** What the other side cannot prevent, checked against every legal reply. */
+export function forced(m: Move): string | null {
+  const after = new Chess(m.after);
+  const replies = after.moves({ verbose: true });
+  if (!replies.length || after.inCheck()) return null;
+  if (replies.every((r) => new Chess(r.after).moves().some((s) => s.endsWith('#')))) return 'Every reply allows mate next move.';
+  const queens = replies.every((r) => new Chess(r.after).moves({ verbose: true })
+    .some((q) => q.promotion === 'q' && !new Chess(q.after).moves({ verbose: true }).some((x) => x.to === q.to)));
+  if (queens) return 'Nothing can stop the pawn from becoming a queen.';
+  return mustFall(after, m.color);
+}
+
 function moveSentence(before: Chess, m: Move): { text: string; marks: Mark[] } {
   const after = new Chess(m.after);
   if (after.isCheckmate()) return { text: `${m.san} is mate. ${mateDetail(after)}`, marks: mateMarks(after) };
   const found = facts(before, m);
   const free = m.captured && m.captured !== 'p' && !after.moves({ verbose: true }).some((r) => r.to === m.to);
-  const what = `${found.length ? `${m.san} ${list(found.map((f) => f.text))}.` : `${m.san} is a quiet move.`}${free ? ' Nothing can take back.' : ''}`;
+  const does = found.map((f) => f.text);
+  const stop = stopsMate(before, m);
+  if (stop) does.push(stop);
+  else if (!does.length) does.push(...points(before, m).slice(0, 2));
+  // With nothing certain to say about a quiet move, only the move is named.
+  const proven = found.length ? null : forced(m);
+  const first = does.length ? `${m.san} ${list(does)}.` : proven ? `${m.san}.` : `You play ${m.san}.`;
+  const what = `${first}${proven ? ` ${proven}` : ''}${free ? ' Nothing can take back.' : ''}`;
   const text = after.moves().length === 1 ? `${what} ${COLOR_NAME[after.turn()]} has only one legal reply.` : what;
   return { text, marks: found.flatMap((f) => f.marks) };
 }
@@ -278,10 +339,15 @@ function result(moves: Move[], me: Color): string | null {
   }
   const trade = lost.length ? `${got.length ? things(got) : 'nothing'} for ${things(lost)}` : things(got);
   if (worth(got) > worth(lost)) {
+    // What their best capture would take back from that.
+    const back = Math.max(0, ...end.moves({ verbose: true }).filter((m) => m.captured).map((m) => captureGain(end, m)));
+    const kept = worth(got) - worth(lost) - back;
+    const them = COLOR_NAME[OTHER[me]];
     const queened = moves.some((m) => m.color === me && m.promotion);
     const have = queened ? `You get ${trade}` : `You have taken ${trade}`;
-    return open ? `${have} so far, though ${COLOR_NAME[OTHER[me]]} still has a capture that gains material.`
-      : queened ? `${have}.` : `You win ${trade}.`;
+    if (open && kept <= 0) return `${have} so far, though ${them} can still win ${kept ? 'back more than that' : 'it all back'}.`;
+    if (open && kept === 1) return `${have}, and stay ahead even after ${them}'s best capture.`;
+    return queened ? `${have}.` : `You win ${trade}.`;
   }
   return got.length ? `In this line you give up ${things(lost)} for ${things(got)}.` : `In this line you give up ${things(lost)}.`;
 }

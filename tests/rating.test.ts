@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { engineElo, nearestLevel } from '../src/core/bot';
 import { expected } from '../src/core/elo';
-import { applyResult, describeRating, glicko, idleRd, margin, ratingOf, RD_FLOOR, RD_PLAY_NEW, RD_START, uncertainty } from '../src/core/rating';
+import { applyResult, describeRating, gameRating, glicko, idleRd, margin, ratingOf, RD_FLOOR, RD_PLAY_NEW, RD_START, uncertainty } from '../src/core/rating';
 import { abandonGame, lossOnAbandon } from '../src/core/record';
 import { defaultProfile, memoryBackend, migrate, emptyData, Store } from '../src/core/store';
 
@@ -97,5 +97,12 @@ describe('rating', () => {
     expect(store.data.games.g3!.result).toBe('0-1');
     expect(store.data.profile.tc!.blitz.elo).toBeLessThan(700);
     expect(store.data.profile.elo.play).toBe(700);
+  });
+});
+
+describe('the rating beside your name in a game', () => {
+  it('has a question mark while unsure and is plain once settled', () => {
+    expect(gameRating({ elo: 800, n: 1, rd: 350, t: 1000 }, 1000)).toBe('800?');
+    expect(gameRating({ elo: 800, n: 90, rd: 45, t: 1000 }, 1000)).toBe('800');
   });
 });

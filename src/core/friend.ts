@@ -29,6 +29,14 @@ function randomText(length: number): string {
   return out;
 }
 export const makeCode = () => randomText(CODE_LENGTH);
+export const SECRET_LENGTH = 16;
+/** The long secret an invitation link may carry after its code. A typed code has none. */
+export function readSecret(text: string): string | undefined {
+  const found = /#\/friend\/[a-z0-9]+\/([a-z0-9]+)/i.exec(text)?.[1]?.toUpperCase();
+  return found && cleanSecret(found);
+}
+export const cleanSecret = (s: string | undefined) =>
+  (s?.length === SECRET_LENGTH && [...s].every((c) => ALPHABET.includes(c)) ? s : undefined);
 /** A code as typed, or a whole invitation pasted in. */
 export function readCode(text: string): string | null {
   const linked = /#\/friend\/([a-z0-9]+)/i.exec(text)?.[1];
@@ -74,6 +82,8 @@ export interface SessionData {
   v: number;
   role: 'host' | 'guest';
   code: string;
+  /** In the invitation link, for a relay that cannot be read by guessing the code. Never sent. */
+  secret?: string;
   me: Person;
   them: Person | null;
   setup: Setup | null;
@@ -114,9 +124,9 @@ export interface SessionData {
 
 const noOffers = (): Offers => ({ draw: null, takeback: null, again: 0, noDraw: 0, noTakeback: 0, say: null });
 
-export function newSession(role: 'host' | 'guest', code: string, me: Person, setup: Setup | null = null): SessionData {
+export function newSession(role: 'host' | 'guest', code: string, me: Person, setup: Setup | null = null, secret?: string): SessionData {
   return {
-    v: PROTOCOL, role, code, me, them: null, setup, sid: null, token: null, nonce: role === 'guest' ? randomText(16) : null,
+    v: PROTOCOL, role, code, secret: role === 'host' ? randomText(SECRET_LENGTH) : secret, me, them: null, setup, sid: null, token: null, nonce: role === 'guest' ? randomText(16) : null,
     confirmed: false, game: null, mine: noOffers(), theirs: noOffers(), k: 0, used: 0, usedPly: 0, since: null, seq: 0, heardAt: 0,
     longGap: false, conflict: null, seen: false, refused: null, line: randomText(16),
   };
@@ -263,10 +273,14 @@ export const DOWN = 6000;
 export const CLAIM = 5 * 60_000;
 /** We hear them, but nothing we send has been confirmed for this long: our side of the line is dead. */
 export const CONFIRM = 10_000;
+/** The same on a relay, where a free service carries every message and so there are far fewer. */
+export const SLOW = { beat: 10_000, hello: 3_000, down: 25_000, confirm: 35_000 };
 
 export interface Io {
   send(conn: number, text: string): void;
   close(conn: number): void;
+  /** True for a line that goes by a relay. */
+  slow?(conn: number): boolean;
 }
 
 export class FriendSession {
@@ -295,9 +309,11 @@ export class FriendSession {
     if (data.since === undefined) data.since = g && data.usedPly === g.moves.length && colorAt(data.usedPly) === myColor(data) ? now - data.used : null;
   }
 
+  private get slow() { return this.conn !== null && !!this.io.slow?.(this.conn); }
+
   /** Hearing them while they have stopped hearing us. */
   unheard(now = Date.now()) {
-    return this.conn !== null && this.authed && !this.peerAway && !!this.confirmedAt && now - this.confirmedAt > CONFIRM;
+    return this.conn !== null && this.authed && !this.peerAway && !!this.confirmedAt && now - this.confirmedAt > (this.slow ? SLOW.confirm : CONFIRM);
   }
 
   // The line -----------------------------------------------------------------
@@ -326,7 +342,7 @@ export class FriendSession {
   }
 
   up(now = Date.now()) {
-    return this.conn !== null && this.authed && this.answered && !this.peerAway && now - this.data.heardAt < DOWN && !this.unheard(now);
+    return this.conn !== null && this.authed && this.answered && !this.peerAway && now - this.data.heardAt < (this.slow ? SLOW.down : DOWN) && !this.unheard(now);
   }
 
   setVisible(visible: boolean, now = Date.now()) {
@@ -341,6 +357,9 @@ export class FriendSession {
     } else this.away();
     this.changed();
   }
+
+  /** A line has just come back to life: say where we are without waiting for the next beat. */
+  nudge(now = Date.now()) { if (this.visible) this.send(now); }
 
   /** Our own network came back: time spent without one is not time spent waiting for them. */
   returned(now = Date.now()) { this.presentSince = now; }
@@ -643,7 +662,8 @@ export class FriendSession {
       if (colorAt(g!.moves.length) === myColor(d) && this.left(myColor(d)) <= 0) this.flag(now);
       this.changed();
     }
-    if (this.visible && now - this.sentAt >= BEAT) this.send(now);
+    const beat = !this.slow ? BEAT : this.authed ? SLOW.beat : SLOW.hello;
+    if (this.visible && now - this.sentAt >= beat) this.send(now);
   }
 
   private flag(now: number) {

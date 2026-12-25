@@ -55,7 +55,8 @@ import { Train } from '../screens/Train';
 import { You } from '../screens/You';
 import { CoachTip } from './CoachTip';
 import { readFriend } from '../core/friendStore';
-import { Button } from './common';
+import { Button, Sheet } from './common';
+import { applyTextSize } from './textSize';
 import { Icon, type IconName } from './icons';
 
 const TABS: [string, string, IconName][] = [
@@ -103,7 +104,7 @@ function useTrainingTime(training: boolean) {
 }
 
 function useTheme() {
-  const { theme, board, pieces, sound, haptics } = store.data.profile.settings;
+  const { theme, board, pieces, sound, haptics, textSize } = store.data.profile.settings;
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
@@ -118,6 +119,13 @@ function useTheme() {
   useEffect(() => { document.documentElement.dataset.board = board; }, [board]);
   useEffect(() => { document.documentElement.dataset.pieces = pieces; preloadLook(pieces); }, [pieces]);
   useEffect(() => configureFeedback(sound, haptics), [sound, haptics]);
+  // The phone's text size can be changed while the app is in the background.
+  useEffect(() => {
+    const apply = () => { if (!document.hidden) applyTextSize(textSize); };
+    apply();
+    document.addEventListener('visibilitychange', apply);
+    return () => document.removeEventListener('visibilitychange', apply);
+  }, [textSize]);
 }
 
 function needsInstall() {
@@ -159,7 +167,7 @@ function screen(route: string[]) {
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;
-    case 'friend': return b === 'play' ? <FriendGame /> : <Friend key={b} code={b} />;
+    case 'friend': return b === 'play' ? <FriendGame /> : <Friend key={b} code={b} secret={c} />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
     case 'import': return <Import />;
     case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
@@ -187,8 +195,11 @@ export function App() {
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {
     if (!p.onboarded) return;
-    const check = () => {
+    const check = async () => {
       if (document.visibilityState !== 'visible' || store.error) return;
+      // Coming back after another copy was in use, what is in memory here is old.
+      await store.check();
+      if (store.elsewhere) return;
       takeSnapshot(snapshots(), store.data).catch(() => {});
       autoImport(store).catch(() => {});
     };
@@ -216,7 +227,7 @@ export function App() {
     const touch = () => { touched = true; };
     addEventListener('pointerdown', touch, { capture: true });
     const install = () => {
-      if (!ready || document.hidden || touched || !mayUpdate(location.hash, sessionStorage.getItem('updated'), Date.now())) return;
+      if (!ready || store.elsewhere || document.hidden || touched || !mayUpdate(location.hash, sessionStorage.getItem('updated'), Date.now())) return;
       sessionStorage.setItem('updated', String(Date.now()));
       ready();
     };
@@ -228,6 +239,12 @@ export function App() {
     if (import.meta.env.PROD) {
       const apply = registerSW({
         immediate: true,
+        // Loading again takes over from the copy in use, so one that has been left behind stays as it is.
+        onNeedReload: () => {
+          if (store.elsewhere) return;
+          // What is still being written lands first, unless the database has stopped answering.
+          void Promise.race([store.flush(), new Promise((r) => setTimeout(r, 2000))]).then(() => location.reload());
+        },
         onNeedRefresh: () => {
           ready = () => void apply(true);
           setUpdate(() => ready!);
@@ -251,6 +268,13 @@ export function App() {
   const isTab = route.length === 0 || TABS.some(([id]) => id === tab && (route.length === 1 || tab === 'learn'));
   const banner = store.error && (
     <div class="banner error" role="alert"><p>{store.error}</p><Button variant="ghost" onClick={() => location.reload()}>Reload</Button></div>
+  );
+  // Nothing else is shown, so that nothing here can be done and then lost. Loading again reads what is stored.
+  if (store.elsewhere) return (
+    <Sheet title="Chess Coach is open somewhere else" onClose={() => {}}>
+      <p>Your progress is being saved there, so nothing more is saved from here.</p>
+      <Button variant="primary" block onClick={() => location.reload()}>Use it here</Button>
+    </Sheet>
   );
   // Nothing could be read: do not greet them as someone new.
   if (store.unread) return <>{banner}</>;

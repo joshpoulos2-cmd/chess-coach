@@ -1,27 +1,27 @@
 /* Unhinged bots. The message area is all the room there is: the board never moves. */
 .taunt { cursor: pointer; }
-.taunt .bubble-say p { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
-.rant-label { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: #20231b; color: #fff; font-size: 11.5px; font-weight: 750; white-space: nowrap; }
+.taunt .bubble-say p { font-size: calc(13px * var(--ts, 1)); line-height: 1.25; overflow-wrap: anywhere; }
+.rant-label { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: #20231b; color: #fff; font-size: calc(11.5px * var(--ts, 1)); font-weight: 750; white-space: nowrap; }
 .rant-label.theory { background: #6a2f8a; }
-.tell-more { margin-left: auto; font-size: 12px; font-weight: 750; text-decoration: underline; white-space: nowrap; }
+.tell-more { margin-left: auto; font-size: calc(12px * var(--ts, 1)); font-weight: 750; text-decoration: underline; white-space: nowrap; }
 .banter-act { display: flex; flex: none; align-self: center; }
-.banter-act .btn { min-height: 44px; max-width: 80px; padding: 0 8px; font-size: 12px; white-space: normal; line-height: 1.15; }
+.banter-act .btn { min-height: 44px; max-width: 80px; padding: 0 8px; font-size: calc(12px * var(--ts, 1)); white-space: normal; line-height: 1.15; }
 .cut-only { display: none; }
 .taunt.cut .cut-only { display: inline; }
 .fix-btn .btn { white-space: normal; line-height: 1.2; }
-.verdict { text-align: center; font-size: 14px; line-height: 1.3; }
+.verdict { text-align: center; font-size: calc(14px * var(--ts, 1)); line-height: 1.3; }
 .banter-head { display: flex; align-items: center; gap: 12px; flex: none; }
 .banter-head .avatar { width: 56px; height: 56px; border-radius: 13px; }
 .banter-head .rant-label, .banter-log .rant-label { border: 1px solid var(--line); }
 .banter-full { line-height: 1.45; }
-.banter-log { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.35; }
+.banter-log { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: calc(14px * var(--ts, 1)); line-height: 1.35; }
 .banter-log li { padding-top: 10px; border-top: 1px solid var(--line); }
 .banter-log button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
 .banter-log .tell-more { margin-left: 6px; }
 .banter-log.fixes p + p { margin-top: 4px; }
 .sheet > h2, .sheet > h3, .sheet > p, .sheet > .banter-log { flex: none; }
 .unhinged .bot-tile b { white-space: normal; text-align: center; line-height: 1.15; }
-.unhinged > p { font-size: 13px; color: var(--muted); }
+.unhinged > p { font-size: calc(13px * var(--ts, 1)); color: var(--muted); }
 
 /* A short screen has room for a label row and three lines under the board. */
 @media (max-height: 720px) {
@@ -31,8 +31,8 @@
   .gf-msg .taunt .bubble > .avatar { width: 28px; height: 28px; }
   .gf-msg .taunt .bubble { gap: 7px; }
   .gf-msg .taunt .bubble-say { padding: 2px 9px; }
-  .gf-msg .taunt .bubble-say strong { font-size: 12.5px; line-height: 15px; }
-  .gf-msg .taunt .bubble-say p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 12px; line-height: 1.18; }
+  .gf-msg .taunt .bubble-say strong { font-size: calc(12.5px * var(--ts, 1)); line-height: calc(15px * var(--ts, 1)); }
+  .gf-msg .taunt .bubble-say p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: calc(12px * var(--ts, 1)); line-height: 1.18; }
   .gf-msg .taunt .bubble-say strong + p { -webkit-line-clamp: 3; }
   .gf-msg:has(.taunt) .gstatus { display: none; }
 }

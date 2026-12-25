@@ -103,7 +103,7 @@ export function PuzzleTrail({ level, onPick }: { level: number; onPick: (level: 
             aria-current={state === 'now' ? 'step' : undefined}
             aria-label={`Level ${n}, ${themeLabel(themeAt(n))}, ${state === 'done' ? 'passed' : state === 'now' ? 'your level' : 'ahead'}`}>
             <Tile theme={themeAt(n)} state={state} />
-            {state === 'now' && <span class="pzt-next">Next</span>}
+            {state === 'now' && <span class="pzt-next">Here</span>}
           </button>
         </>
       ),

@@ -1,5 +1,6 @@
 import type { ProblemKind } from './explain';
 import type { Together } from './local';
+import type { TextSize } from './textSize';
 
 export type Color = 'white' | 'black';
 export type Experience = 'new' | 'rules' | 'casual' | 'club';
@@ -11,7 +12,7 @@ export interface ThemeStat { elo: number; n: number; ok: number }
 export interface Settings {
   minutes: 10 | 20 | 30;
   board: 'wood' | 'moss' | 'walnut' | 'slate' | 'sand' | 'ocean' | 'plum' | 'graphite' | 'cherry';
-  pieces: 'wood' | 'staunty' | 'cburnett';
+  pieces: 'wood' | 'cburnett';
   /** Set once the wood look became the default, so a later choice of the old one sticks. */
   look?: 2;
   /** Chosen opponent id; empty for the plain Coach. */
@@ -30,10 +31,16 @@ export interface Settings {
   /** Board help in bot games (off keeps them rated) and in review and analysis. */
   aids: Aids;
   studyAids: Aids;
+  /** In games: a promoting pawn becomes a queen without asking. */
+  autoQueen?: boolean;
+  /** In games: your move waits for Confirm before it is played. */
+  confirmMove?: boolean;
   /** How often the coach speaks in a coach game; 'key' when unset. */
   coachTalk?: 'every' | 'key' | 'mistakes';
   /** Coach games are rated, with the coach only stepping in after big mistakes. */
   quietCoach?: boolean;
+  /** How big the words are; 'phone' follows the phone's own text size. */
+  textSize?: TextSize;
   /** Speak lesson and review text with the phone's voice. */
   readAloud?: boolean;
   /** Bots that swear; on unless switched off. */

@@ -1,5 +1,6 @@
 import { Chess, type Move, type Square } from 'chess.js';
 import { captureGain, lineSan, NAME, offset, pvGain, tryMove, VALUE } from './chess';
+import { facts } from './why';
 import type { Evaluation } from './types';
 
 export interface MoveContext {
@@ -48,6 +49,26 @@ function motif(after: Chess, m: Move): { kind: 'fork' | 'pin' | 'skewer'; text: 
       return { kind: 'skewer', text: `a skewer through the ${NAME[front.type]} on ${front.sq} to the ${NAME[back.type]} on ${back.sq}` };
   }
   return null;
+}
+
+/**
+ * What the other side can now take or threaten after `after`, without a word about what you should
+ * have played. Empty when nothing is plain to see.
+ */
+function danger(after: Chess, reply: Move | null, taken: number): string {
+  // The most valuable catch; between equals, the one the engine would play.
+  const wins = (m: Move) => captureGain(after, m) * 10 + (m.lan === reply?.lan ? 1 : 0);
+  const takes = after.moves({ verbose: true }).filter((m) => m.captured && captureGain(after, m) - taken >= 1)
+    .sort((a, b) => wins(b) - wins(a))[0];
+  if (takes) return `Your ${NAME[takes.captured!]} on ${takes.to} can be taken with ${takes.san}.`;
+  if (!reply) return '';
+  const safe = !new Chess(reply.after).moves({ verbose: true }).some((r) => r.to === reply.to && captureGain(new Chess(reply.after), r) > 0);
+  const found = safe ? facts(after, reply).find((f) => ['fork', 'pin', 'skewer', 'attack', 'threat', 'promotes', 'near'].includes(f.kind)) : undefined;
+  if (!found) return '';
+  // What it hits is yours; a pawn running is theirs.
+  const hits = found.kind !== 'promotes' && found.kind !== 'near';
+  const text = hits ? found.text.replace(/\bthe (undefended )?(pawn|knight|bishop|rook|queen|king)\b/g, 'your $1$2') : found.text;
+  return `Look out for ${reply.san}, which ${text}.`;
 }
 
 /** Everything said here is checked against the position or the engine line. */
@@ -112,6 +133,6 @@ export function explain(x: MoveContext): Explanation {
   return {
     kind: 'other',
     text: `${bestSan} was stronger, the line goes ${lineSan(x.fen, x.bestPv, 5)}.`,
-    hint: reply ? 'This gives your opponent a strong reply. Ask what they can do now.' : 'There was something clearly stronger here.',
+    hint: danger(after, reply, taken) || (reply ? 'Before your next move, ask what they can do now.' : 'There was something clearly stronger here.'),
   };
 }

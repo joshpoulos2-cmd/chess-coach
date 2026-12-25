@@ -6,8 +6,8 @@
 .clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .pattern-card { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; padding: 10px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; min-width: 0; }
 .pattern-card:active { background: var(--raised-2); }
-.pattern-card b { font-size: 15px; line-height: 1.25; }
+.pattern-card b { font-size: calc(15px * var(--ts, 1)); line-height: 1.25; }
 .pattern-card .chip { margin-top: auto; }
 .mini { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 25% 25%; }
 .mini img { position: absolute; width: 12.5%; height: 12.5%; }
-.bs:has(.bs-right .btn) .bs-title h1 { font-size: 16px; }
+.bs:has(.bs-right .btn) .bs-title h1 { font-size: calc(16px * var(--ts-s, 1)); }

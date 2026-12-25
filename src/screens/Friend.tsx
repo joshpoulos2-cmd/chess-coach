@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
 import { parseControl } from '../core/clock';
-import { cleanName, CLOCK_RULE, CODE_LENGTH, makeCode, myColor, NAME_LENGTH, newSession, readCode, type Person, type Setup } from '../core/friend';
+import { cleanName, CLOCK_RULE, CODE_LENGTH, makeCode, myColor, NAME_LENGTH, newSession, cleanSecret, readCode, readSecret, type Person, type Setup } from '../core/friend';
 import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
 import { clearFriend, readFriend, writeFriend } from '../core/friendStore';
 import { ratingOf } from '../core/rating';
@@ -23,7 +23,7 @@ function pending() {
   return spent ? null : d;
 }
 
-export function Friend({ code: linked }: { code?: string }) {
+export function Friend({ code: linked, secret: linkedSecret }: { code?: string; secret?: string }) {
   const s = useStore();
   const [waiting, setWaiting] = useState(pending);
   const [mode, setMode] = useState<'create' | 'join'>(linked ? 'join' : 'create');
@@ -32,6 +32,8 @@ export function Friend({ code: linked }: { code?: string }) {
   const [colour, setColour] = useState<Color | 'random'>('random');
   const [takebacks, setTakebacks] = useState<'yes' | 'no'>('yes');
   const [code, setCode] = useState((linked ?? '').toUpperCase().slice(0, CODE_LENGTH));
+  /** From a followed or pasted link, and only good with its own code. */
+  const [invite, setInvite] = useState({ code, secret: cleanSecret(linkedSecret?.toUpperCase()) });
   const [wrong, setWrong] = useState(false);
   // A game already under way has to be finished first.
   const busy = !!waiting?.game && !waiting.game.end;
@@ -63,7 +65,7 @@ export function Friend({ code: linked }: { code?: string }) {
     const read = readCode(code);
     if (!read) return setWrong(true);
     void store.commit((tx) => { tx.profile.settings.lastPlay = 'friend'; });
-    writeFriend(newSession('guest', read, me()));
+    writeFriend(newSession('guest', read, me(), null, invite.code === read ? invite.secret : undefined));
     go('/friend/play');
   };
 
@@ -108,7 +110,13 @@ export function Friend({ code: linked }: { code?: string }) {
                 <h3>Code from your friend</h3>
                 <input type="text" class="code-input" value={code} placeholder="Six characters"
                   autocapitalize="characters" autocomplete="off" spellcheck={false}
-                  onInput={(e) => { const v = e.currentTarget.value; setCode((v.includes('/') ? readCode(v) ?? v : v).toUpperCase()); setWrong(false); }} />
+                  onInput={(e) => {
+                    const v = e.currentTarget.value;
+                    const pasted = v.includes('/') ? readCode(v) : null;
+                    if (pasted) setInvite({ code: pasted, secret: readSecret(v) });
+                    setCode((pasted ?? v).toUpperCase());
+                    setWrong(false);
+                  }} />
                 {wrong && <p class="muted small" role="alert">A code has six letters and numbers, without 0, O, 1, I or L.</p>}
               </label>
             )}
@@ -116,8 +124,8 @@ export function Friend({ code: linked }: { code?: string }) {
         )}
         <p class="muted small">Friend games do not change your Elo. You can review them afterwards.</p>
         <p class="muted small">{CLOCK_RULE}</p>
-        <p class="muted small">Some networks cannot join two phones. The same home Wi-Fi works best.</p>
-        <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly, so each can see the other's internet address. A free public service (PeerJS) helps them find each other, and the game then goes straight between them, encrypted. There is no relay. Only your name, rating and the game are sent.</p></details>
+        <p class="muted small">Wi-Fi and mobile data should both work. A school or work network may block it.</p>
+        <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly where they can, so each can see the other's internet address. A free public service (PeerJS) helps them find each other. Where they cannot, the game goes through a free public relay (HiveMQ or Mosquitto), which sees internet addresses but only encrypted messages. Only your name, rating and the game are sent.</p></details>
         {scores.length > 0 && (
           <List>{scores.map((r) => <Row key={r.name} title={`You and ${r.name}`} sub={scoreText(r)} />)}</List>
         )}

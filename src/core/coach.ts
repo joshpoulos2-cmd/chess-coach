@@ -9,7 +9,7 @@ import { findClue, lookFor } from './clue';
 import { isSlip, phaseOf, winDrop, winPercent } from './classify';
 import type { Analysis } from './engine';
 import { nullMove, type Threat } from './live';
-import { facts, toMove, type Fact } from './why';
+import { facts, forced, passed, points, stopsMate, toMove, type Fact } from './why';
 import type { Evaluation, MoveClass } from './types';
 
 export type Talk = 'every' | 'key' | 'mistakes';
@@ -217,12 +217,6 @@ export function planNotes(fen: string): Note[] {
   return out;
 }
 
-export function passed(c: Chess, sq: Square, me: Color): boolean {
-  const f = sq.charCodeAt(0);
-  return !men(c, other(me)).some((p) => p.type === 'p' && Math.abs(p.square.charCodeAt(0) - f) <= 1 && rank(p.square, me) > rank(sq, me))
-    && !men(c, me).some((p) => p.type === 'p' && p.square.charCodeAt(0) === f && rank(p.square, me) > rank(sq, me));
-}
-
 const openingNote = (b?: BookIdea | null): Note | null =>
   (b?.comment ? {
     kind: 'opening', key: `opening ${b.name} ${b.comment}`,
@@ -266,6 +260,13 @@ export type Lesson = 'hung' | 'allowedMate' | 'missedMate' | 'fork' | 'pin' | 'c
 export interface Mistake { text: string; cause: Lesson; reply?: Draw }
 
 export interface Moved { fen: string; uci: string; before: Analysis; after: Analysis | (Evaluation & { lines: Analysis['lines']; best: string }) }
+
+/** Who stands how, from the mover's side: 0 losing, 1 worse, 2 level, 3 better, 4 winning. */
+const standing = (win: number) => (win >= 75 ? 4 : win >= 58 ? 3 : win > 42 ? 2 : win > 25 ? 1 : 0);
+const VERDICT = ['they are now winning', 'they are now clearly better', 'your advantage is gone', 'you are no longer winning'];
+
+/** The same words said by the other player. */
+export const swapSides = (text: string) => text.replace(/\b(your|their)\b/g, (w) => (w === 'your' ? 'their' : 'your'));
 
 /** Why a slip is a slip. Never names the better move, so that you can find it yourself. */
 function slip(x: Moved & { named?: boolean }): Mistake {
@@ -317,34 +318,43 @@ function slip(x: Moved & { named?: boolean }): Mistake {
       return said(motif.kind === 'pin' ? 'pin' : 'fork', `${san} misses ${what} that would have won material.`, false);
     }
   }
-  const after = winPercent(x.after.cp * sign);
   const net = Math.max(0, pvGain(played.after, pv) - taken);
-  const outcome = net >= 1 ? `in the best line they win about ${worthOf(net)}` : after >= 60 ? 'much of your advantage goes'
-    : after >= 42 ? (winPercent(x.before.cp * sign) >= 58 ? 'your advantage is gone' : 'you had something better')
-      : after >= 25 ? 'they are now clearly better' : 'they are now winning';
-  const lost = outcome;
+  // The verdict is only news when this move changed it.
+  const was = standing(winPercent(x.before.cp * sign));
+  const is = standing(winPercent(x.after.cp * sign));
+  // A small step over a border is not a change.
+  const changed = is < was && winDrop(x.before, x.after, me) >= 8;
+  const lost = net >= 1 ? `in the best line they win about ${worthOf(net)}` : changed ? VERDICT[is]! : '';
+  const and = lost ? `, and ${lost}` : '';
   const own = weakens(x.fen, played);
   // When nothing concrete explains the slip, point at the idea behind the better move without naming it.
   const idea1 = x.named ? '' : ideaFor(x.fen, x.before.lines[0]?.pv ?? (x.before.best ? [x.before.best] : []));
   const nudge = idea1 ? ` Think about this: ${idea1[0]!.toLowerCase()}${idea1.slice(1)}` : '';
+  /** Nothing concrete to name: the change of verdict if there was one, and an idea to look for. */
+  const plain = () => said(phase, `${lost ? `${san} was not the strongest move here${and}.` : ''}${nudge}`.trim(), false);
   if (reply) {
     if (reply.captured) {
       const back = new Chess(reply.after).moves({ verbose: true }).some((r) => r.to === reply.to);
-      return said(phase, `${san} allows ${reply.san}, which takes your ${NAME[reply.captured]}${back ? '. You can take back, but' : ', and'} ${lost}.`);
+      // A plain exchange that changes nothing is no reason.
+      if (!back) return said(phase, `${san} allows ${reply.san}, which takes your ${NAME[reply.captured]}${and}.`);
+      if (lost) return said(phase, `${san} allows ${reply.san}, which takes your ${NAME[reply.captured]}. You can take back, but ${lost}.`);
     }
     const hit = targets(reply);
-    if (hit.length) return said(phase, `After ${san} they have ${reply.san}, attacking ${list(hit)}, and ${lost}.`);
+    if (hit.length) return said(phase, `After ${san} they have ${reply.san}, attacking ${list(hit)}${and}.`);
     const doing = facts(new Chess(played.after), reply).find((f) => f.kind === 'attack' || f.kind === 'check' || f.kind === 'threat');
-    if (doing?.kind === 'attack') return said(phase, `After ${san} they have ${reply.san}, which ${yours(doing.text)}, and ${lost}.`);
-    if (doing?.kind === 'check') return said(phase, `${san} allows ${reply.san} with check, and ${lost}.`);
-    if (own) return said(phase, `${san} ${own}, and ${lost}.`);
-    // What their reply does, said from their side.
-    const d = does(played.after, x.after.best);
-    const rest = d.startsWith(`${reply.san} `) ? d.slice(reply.san.length + 1).replace(/\.$/, '').replace(/\b(your|their)\b/g, (w: string) => (w === 'your' ? 'their' : 'your')) : '';
-    if (!rest && net < 1) return said(phase, `${san} was not the strongest move here${lost === 'you had something better' ? '' : `, and ${lost}`}.${nudge}`);
-    return said(phase, `${san} lets them play ${reply.san}${rest ? `, which ${rest}` : ''}, and ${lost}.`);
+    if (doing?.kind === 'attack' && exchange(new Chess(reply.after), reply.to) <= 0)
+      return said(phase, `After ${san} they have ${reply.san}, which ${yours(doing.text)}${and}.`);
+    if (doing?.kind === 'check' && lost) return said(phase, `${san} allows ${reply.san} with check${and}.`);
+    if (own) return said(phase, `${san} ${own}${and}.`);
+    // What their reply does, said from their side, and only if it is something concrete.
+    const d = does(played.after, x.after.best, true);
+    if (d.startsWith(`${reply.san} `)) {
+      const rest = swapSides(d.slice(reply.san.length + 1).replace(/\.$/, ''));
+      return said(phase, `${san} lets them play ${reply.san}, which ${rest}${and}.`);
+    }
+    return plain();
   }
-  return said(phase, own ? `${san} ${own}, and ${lost}.` : `After ${san}, ${lost}.${nudge}`);
+  return own ? said(phase, `${san} ${own}${and}.`) : plain();
 }
 
 /** Why a slip is a slip. A slip that is only an inaccuracy also says what was better, since nobody takes it back. */
@@ -353,7 +363,7 @@ export function mistake(x: Moved & { named?: boolean }): Mistake {
   const best = x.named && x.before.best ? tryMove(new Chess(x.fen), x.before.best) : null;
   const d = best && uciOf(best) !== x.uci ? does(x.fen, x.before.best) : '';
   return best && d.startsWith(`${best.san} `)
-    ? { ...r, text: `${r.text} A better move was ${best.san}, which ${d.slice(best.san.length + 1).replace(/\.$/, '')}.` } : r;
+    ? { ...r, text: `${r.text} A better move was ${best.san}, which ${d.slice(best.san.length + 1).replace(/\.$/, '')}.`.trim() } : r;
 }
 
 const a = (t: PieceSymbol) => `a ${NAME[t]}`;
@@ -387,21 +397,27 @@ function weakens(fen: string, m: Move): string {
   return '';
 }
 
-/** What a sound move does, in facts. Empty when there is nothing certain to add. */
-export function does(fen: string, uci: string): string {
+/**
+ * What a sound move does, in facts. Empty when there is nothing certain to add. `concrete` leaves out
+ * everything that could not be why the other side's move was bad: developing, castling, defending.
+ */
+export function does(fen: string, uci: string, concrete = false): string {
   const before = new Chess(fen);
   const me = before.turn();
   const m = tryMove(new Chess(fen), uci);
   if (!m) return '';
   const after = new Chess(m.after);
   if (after.isCheckmate()) return `${m.san} is checkmate.`;
+  if (!concrete && before.moves().length === 1) return `${m.san} is the only legal move.`;
   const out: string[] = [];
+  const stop = stopsMate(before, m);
+  if (stop) out.push(stop);
   if (m.captured) {
     const net = captureGain(before, m);
     const what = m.flags.includes('e') ? 'a pawn in passing' : `their ${NAME[m.captured]} on ${m.to}`;
     out.push(net >= 1 ? `wins material by taking ${what}` : `takes ${what}`);
   }
-  if (m.flags.includes('k') || m.flags.includes('q')) out.push('takes your king out of the centre');
+  if (!concrete && (m.flags.includes('k') || m.flags.includes('q'))) out.push('takes your king out of the centre');
   const found = facts(before, m).filter((f: Fact) => f.kind !== 'takes' && f.kind !== 'near');
   /** Whose piece is whose: an opened line runs from yours to theirs. */
   const said = (f: Fact) => {
@@ -413,10 +429,14 @@ export function does(fen: string, uci: string): string {
   };
   // An attack or a fork only counts if the piece making it is safe.
   const safe = exchange(after, m.to) <= 0;
-  for (const f of found) if (safe || f.kind === 'check' || f.kind === 'open' || f.kind === 'uncover') out.push(said(f));
-  if (!m.captured && !m.promotion && out.length < 2 && !before.inCheck() && m.piece !== 'k' && exchange(toMove(before, other(me)), m.from) >= 1 && safe)
+  for (const f of found) {
+    if (concrete && f.kind === 'check') continue;
+    if (safe || f.kind === 'check' || f.kind === 'open' || f.kind === 'uncover') out.push(said(f));
+  }
+  if (!m.captured) out.push(...points(before, m).filter((p) => p !== stop));
+  if (!concrete && !m.captured && !m.promotion && out.length < 2 && !before.inCheck() && m.piece !== 'k' && exchange(toMove(before, other(me)), m.from) >= 1 && safe)
     out.push(`gets your ${NAME[m.piece]} out of danger`);
-  if (!m.captured && out.length < 2) {
+  if (!concrete && !m.captured && out.length < 2) {
     // A piece of yours that was attacked and undefended, now defended.
     for (const p of men(after, me)) {
       if (p.square === m.to || p.type === 'k') continue;
@@ -426,21 +446,22 @@ export function does(fen: string, uci: string): string {
       }
     }
   }
-  if (safe && out.length < 2) {
+  if (!concrete && safe && out.length < 2) {
     if ((m.piece === 'n' || m.piece === 'b') && atHome(m.piece, m.from, me)) out.push(`brings your ${NAME[m.piece]} into the game`);
     else if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('puts a pawn in the centre');
-    else if (m.piece === 'p' && passed(after, m.to as Square, me) && rank(m.to, me) >= 4) out.push('pushes your passed pawn');
   }
-  if (!out.length) return '';
+  const proven = !m.captured && safe ? forced(m) : null;
+  if (!out.length) return proven && !concrete ? `${m.san}. ${proven}` : '';
   // A second fact only when the two still make a short sentence.
   const two = list(out.slice(0, 2));
-  return `${m.san} ${two.length > 80 ? out[0] : two}.`;
+  const first = `${m.san} ${two.length > 80 ? out[0] : two}.`;
+  return proven && !concrete ? `${first} ${proven}` : first;
 }
 
 /** Praise is for the hard ones only. */
 export function praiseFor(cls: MoveClass, before: Analysis, fen: string, uci: string): string {
   if (cls === 'brilliant') return 'A brave one: it gives up material and still holds.';
-  if (cls === 'great') return 'Well found, only this move kept things so good.';
+  if (cls === 'great') return 'Well found, every other move was clearly worse.';
   if (cls !== 'best') return '';
   const c = new Chess(fen);
   const sign = c.turn() === 'w' ? 1 : -1;
@@ -453,7 +474,24 @@ export function praiseFor(cls: MoveClass, before: Analysis, fen: string, uci: st
 
 /** After a sound move: what it does, with praise when earned. */
 export function why(cls: MoveClass, before: Analysis, fen: string, uci: string): string {
-  return [does(fen, uci), praiseFor(cls, before, fen, uci)].filter(Boolean).join(' ');
+  const praised = praiseFor(cls, before, fen, uci);
+  let what = does(fen, uci) || (cls === 'best' || cls === 'excellent' || cls === 'great' ? keeps(before, fen, uci) : '');
+  // A check on its own is no reason for anything.
+  if (!praised && /^\S+ gives check\.$/.test(what)) what = '';
+  return [what, praised].filter(Boolean).join(' ');
+}
+
+/** "Kh1 keeps you a rook ahead", when the next best move would have given material away. */
+function keeps(before: Analysis, fen: string, uci: string): string {
+  const c = new Chess(fen);
+  const me = c.turn();
+  const count = (color: Color) => men(c, color).reduce((s, p) => s + VALUE[p.type], 0);
+  const lead = count(me) - count(other(me));
+  const best = before.lines.find((l) => l.pv[0] === uci);
+  const second = before.lines.find((l) => l.pv[0] !== uci);
+  const m = tryMove(new Chess(fen), uci);
+  if (lead < 3 || !best || !second || !m || pvGain(fen, best.pv) < 0 || pvGain(fen, second.pv) > -2) return '';
+  return `${m.san} keeps you ${worthOf(lead)} ahead.`;
 }
 
 /** Slips with a plain tactical reason, which are worth a word even in the first moves. */

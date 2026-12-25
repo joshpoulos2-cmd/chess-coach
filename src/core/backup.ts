@@ -1,17 +1,20 @@
 import { validMemory } from './banter';
+import { parseExtras, type Extras } from './extras';
 import { migrate, SCHEMA } from './store';
+import { TEXT_SIZES } from './textSize';
 import { dayKey } from './stats';
 import { validStudies } from './study';
 import type { AppData } from './types';
 
-export interface Backup { app: 'chess-coach'; schema: number; exportedAt: number; data: AppData }
+/** `extras` is beside `data`, where apps from before it do not look, so they can still read the file. */
+export interface Backup { app: 'chess-coach'; schema: number; exportedAt: number; data: AppData; extras?: Extras }
 
-export const makeBackup = (data: AppData, now = Date.now()): string =>
-  JSON.stringify({ app: 'chess-coach', schema: SCHEMA, exportedAt: now, data } satisfies Backup);
+export const makeBackup = (data: AppData, now = Date.now(), extras: Extras = {}): string =>
+  JSON.stringify({ app: 'chess-coach', schema: SCHEMA, exportedAt: now, data, ...(Object.keys(extras).length ? { extras } : {}) } satisfies Backup);
 
 /** The file you export is itself the backup, so restoring it must not say a backup is due. */
-export const exportJson = (data: AppData, now = Date.now()): string =>
-  makeBackup({ ...data, profile: { ...data.profile, lastBackup: now } }, now);
+export const exportJson = (data: AppData, now = Date.now(), extras: Extras = {}): string =>
+  makeBackup({ ...data, profile: { ...data.profile, lastBackup: now } }, now, extras);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -74,7 +77,8 @@ function validate(d: unknown): string | null {
     && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
   if (p.banter !== undefined && !validMemory(p.banter)) return 'bot chatter';
   const s = p.settings;
-  if ([s.swear, s.botChat, s.facts, s.theories].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
+  if (s.textSize !== undefined && !(TEXT_SIZES as readonly unknown[]).includes(s.textSize)) return 'settings';
+  if ([s.swear, s.botChat, s.facts, s.theories, s.autoQueen, s.confirmMove].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.dailies !== undefined && !every(p.dailies, (x) => str(x.id) && num(x.rating) && typeof x.solved === 'boolean')) return 'daily puzzles';
@@ -96,7 +100,7 @@ function validate(d: unknown): string | null {
   return null;
 }
 
-export function readBackup(text: string): { data: AppData; summary: string } {
+export function readBackup(text: string): { data: AppData; summary: string; extras: Extras } {
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new Error('That file is not a Chess Coach backup.'); }
   if (!isObj(raw) || raw.app !== 'chess-coach' || !num(raw.schema) || !num(raw.exportedAt))
@@ -104,7 +108,7 @@ export function readBackup(text: string): { data: AppData; summary: string } {
   const bad = validate(raw.data);
   if (bad) throw new Error(`The backup is damaged (${bad}). Nothing was changed.`);
   const data = migrate(raw.data as AppData, raw.schema as number);
-  return { data, summary: summarise(data, raw.exportedAt as number) };
+  return { data, summary: summarise(data, raw.exportedAt as number), extras: parseExtras(raw.extras) };
 }
 
 export function summarise(data: AppData, at: number) {

@@ -42,8 +42,9 @@ function Rating({ label, now, delta, sure }: NonNullable<Over['rating']>) {
   const shown = useCount(now - delta, now);
   return (
     <p class="over-rating">
-      <span>{label}</span><b>{shown}</b>{sure && <small class="sure">± {sure}</small>}
+      <span>{label}</span><b>{shown}{sure ? '?' : ''}</b>
       <em class={delta > 0 ? 'up' : delta < 0 ? 'down' : ''}>{delta >= 0 ? '+' : ''}{delta}</em>
+      {sure && <small class="settling">Your rating is still settling, so early games move it a lot.</small>}
     </p>
   );
 }

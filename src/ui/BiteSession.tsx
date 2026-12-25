@@ -2,7 +2,8 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { sanOf, tryMove } from '../core/chess';
+import { NAME as PIECE, sanOf, tryMove } from '../core/chess';
+import { missWhy } from '../core/missWhy';
 import { graded, type Ask, type Bite } from '../core/bites';
 import { getEngine } from '../core/engine';
 import { judgeMove } from '../core/trackJudge';
@@ -14,6 +15,7 @@ import { Button } from './common';
 import { Icon } from './icons';
 import { Overlay } from './Overlay';
 import { PlayStep } from './PlayStep';
+import { MARK } from './SquarePicker';
 
 export interface SessionResult { asked: number; right: number; combo: number; /** Average milliseconds per move answered. */ ms: number }
 
@@ -71,7 +73,7 @@ function Taps({ orientation, onTap, marks }: { orientation: Color; onTap: (sq: s
   return (
     <div class="taps">
       {[...ranks].flatMap((r) => [...files].map((f) => (
-        <button type="button" key={f + r} data-square={f + r} aria-label={f + r} class={marks[f + r] ?? ''} onClick={() => onTap(f + r)} />
+        <button type="button" key={f + r} data-square={f + r} aria-label={marks[f + r] ? `${f + r}, ${MARK[marks[f + r]!] ?? marks[f + r]}` : f + r} class={marks[f + r] ?? ''} onClick={() => onTap(f + r)} />
       )))}
     </div>
   );
@@ -92,6 +94,8 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const [rev, setRev] = useState(0);
   const [left, setLeft] = useState(1);
   const [hinted, setHinted] = useState(false);
+  /** In a line: 1 shows the piece, 2 the arrow as well. */
+  const [lineHint, setLineHint] = useState(0);
   /** What a line says while it is still being played. */
   const [note, setNote] = useState<Note | null>(null);
   /** Wrong tries at the line move on the board, and in the whole line. */
@@ -120,7 +124,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   useEffect(() => {
     stop();
     setState('ask'); setStep(0); setPicked(null); setTapped(null); setArrow([]); setLeft(1); setRev((n) => n + 1);
-    setHinted(false); setNote(null); slips.current = { here: 0, all: 0 };
+    setHinted(false); setLineHint(0); setNote(null); slips.current = { here: 0, all: 0 };
     tally.current.speedMisses = 0;
     if (bite.k === 'watch' || bite.k === 'move') setUp(bite.fen, bite.prev);
     else if (bite.k === 'two') setUp(bite.first.fen, bite.first.prev);
@@ -177,6 +181,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     const fen = after(own.fen, own.uci);
     setView(show(fen, own.uci));
     setArrow([]);
+    setLineHint(0);
     slips.current.here = 0;
     const last = at === bite.moves.length - 1;
     if (last) {
@@ -213,6 +218,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     setReady(false);
     made(own.fen, uci);
     setArrow([]);
+    setLineHint(0);
     setNote({ title: 'Checking that move', text: '' });
     const found = await judge(own.fen, uci, own.uci);
     if (!found) return;
@@ -235,16 +241,13 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     }
     missLine();
     const tried = after(own.fen, uci);
-    let answer = '';
-    if (found.reply) {
-      try { answer = sanOf(tried, found.reply); } catch { /* No reply to show. */ }
-    }
-    setNote({ title: 'Not this one', text: answer ? `${sanOf(own.fen, uci)} is answered by ${answer}.` : '', bad: true });
-    if (answer) later(() => { play('move'); setView(show(after(tried, found.reply), found.reply)); }, 500);
+    const why = missWhy(own.fen, uci, found.reply);
+    setNote({ title: 'Not this one', text: why, bad: true });
+    // Their answer is played out, so that it can be seen, then the move is taken back.
+    if (found.reply) later(() => { play('move'); setView(show(after(tried, found.reply), found.reply)); }, 500);
     later(() => {
       back();
       if (slips.current.here >= 2) setArrow([{ from: own.uci.slice(0, 2), to: own.uci.slice(2, 4) }]);
-      setNote({ title: 'Try again', text: answer ? `${sanOf(own.fen, uci)} is answered by ${answer}.` : 'Look for a stronger move.', bad: true });
     }, 1700);
   };
 
@@ -378,6 +381,18 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     onEnd({ asked: t.asked, right: t.right, combo: t.combo, ms: t.moves ? t.ms / t.moves : 0 });
   };
 
+  /** First the piece and what the move is for, then the arrow. */
+  const hintLine = () => {
+    if (bite.k !== 'line') return;
+    const own = bite.moves[step]!;
+    const [from, to] = [own.uci.slice(0, 2), own.uci.slice(2, 4)];
+    const piece = PIECE[new Chess(own.fen).get(from as Square)!.type];
+    const level = Math.min(2, lineHint + 1);
+    setLineHint(level);
+    setArrow([level === 1 ? { from, color: 'blue' } : { from, to, color: 'blue' }]);
+    setNote({ title: level === 1 ? `Move your ${piece} on ${from}` : `Play ${own.san}`, text: own.why });
+  };
+
   const fen = view.fen;
   const movesNow = state === 'ask' && ready && ['watch', 'move', 'two', 'punish', 'speed', 'line'].includes(bite.k);
   const watchArrow: Arrow[] = bite.k === 'watch' && state === 'ask' && ready ? [{ from: bite.uci.slice(0, 2), to: bite.uci.slice(2, 4) }] : [];
@@ -400,7 +415,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const landed = view.last && ((state === 'right' && bite.k !== 'speed') || (bite.k === 'line' && state === 'ask' && !ready && note && !note.bad && note.text));
   const mark = landed ? { square: view.last![1], cls: 'right' as const } : null;
 
-  const frame = (board: ComponentChildren, panel: ComponentChildren, actions: ComponentChildren, title = bite.k === 'move' && bite.judge ? 'Find the move' : PROMPT[bite.k]) => (
+  const frame = (board: ComponentChildren, panel: ComponentChildren, actions: ComponentChildren, title = bite.id.endsWith('~') ? 'Once more' : bite.k === 'move' && bite.judge ? 'Find the move' : PROMPT[bite.k]) => (
     <main class="bs bite">
       <header class="bs-head">
         <Button variant="ghost" icon="back" label="Leave" onClick={onBack} />
@@ -460,7 +475,8 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
         : hinted && bite.k === 'move' ? <p class="bite-text">{bite.hint}</p> : lineNote,
     done || bite.k === 'show' ? <Button variant="primary" onClick={next}>Continue</Button>
       : bite.k === 'move' && bite.hint && state === 'ask' ? <Button icon="hint" disabled={hinted} onClick={() => setHinted(true)}>Hint</Button>
-        : null,
+        : bite.k === 'line' && state === 'ask' ? <Button icon="hint" disabled={!ready || lineHint === 2} onClick={hintLine}>Hint</Button>
+          : null,
   );
 }
 

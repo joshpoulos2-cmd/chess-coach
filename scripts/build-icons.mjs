@@ -1,98 +1,63 @@
-// Draws the app icons (white staunty knight on green) as PNG, with no extra dependencies.
+// Draws the app icons (a white knight on green) as PNG into public/icons. The knight is our own drawing.
+// A headless Chrome only turns the drawing into pixels.
+// Run: node scripts/build-icons.mjs   (CHROME=/path/to/chrome if it is elsewhere)
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import zlib from 'node:zlib';
+import os from 'node:os';
+import path from 'node:path';
 
-const root = new URL('..', import.meta.url);
-const svg = fs.readFileSync(new URL('public/pieces/staunty/wN.svg', root), 'utf8');
-const paths = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
-const find = (start) => paths.find((d) => d.startsWith(start));
+const root = new URL('../public/', import.meta.url);
+const HORSE = 'M34 72C34 60 51 56 51 43C45 47.5 38 46 33.5 52.5C31 56 26 57.5 22.5 54.5C18.5 51 18.5 46.5 21.5 42.5L36.5 23.5L37.5 11.5Q43 14 47 19C64 21.5 75 35 74 54C73.7 61 72 66 71.5 72Z';
+const MANE = 'M53.5 27.5C61.5 32 66 40.5 65.5 51';
 
-/** SVG path -> list of polygons. Handles the commands used by the piece. */
-function flatten(d) {
-  const tokens = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+)(?:e-?\d+)?/g);
-  const polys = [];
-  let poly = [], cmd = '', i = 0, x = 0, y = 0, sx = 0, sy = 0, cx = null, cy = null;
-  const num = () => Number(tokens[i++]);
-  const line = (nx, ny) => { x = nx; y = ny; poly.push([x, y]); };
-  const curve = (x1, y1, x2, y2, x3, y3) => {
-    const x0 = x, y0 = y;
-    for (let k = 1; k <= 24; k++) {
-      const t = k / 24, u = 1 - t;
-      poly.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
-        u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
-    }
-    x = x3; y = y3; cx = x2; cy = y2;
+/** share = how much of the icon the knight fills. The drawing is 80 units tall, centred on 48, 51. */
+function svg(size, share) {
+  const scale = (size * share) / 80;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
+  <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76ac4a"/><stop offset="1" stop-color="#568434"/></linearGradient>
+  <rect width="${size}" height="${size}" fill="url(#g)"/>
+  <g transform="translate(${size / 2} ${size / 2}) scale(${scale}) translate(-49 -51)" fill="#f6f7f0">
+    <path d="${HORSE}" stroke="#f6f7f0" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="29" y="76" width="47" height="5" rx="2.5"/><rect x="24" y="83.5" width="57" height="8" rx="3"/>
+    <circle cx="40" cy="31" r="2.6" fill="#3e5c28"/><circle cx="25.5" cy="48.5" r="1.5" fill="#3e5c28"/>
+    <path d="${MANE}" fill="none" stroke="#6b9c42" stroke-width="3" stroke-linecap="round"/>
+  </g></svg>`;
+}
+
+const chrome = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'icons-'));
+const child = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const port = await new Promise((done) => child.stderr.on('data', (d) => { const m = /ws:\/\/127\.0\.0\.1:(\d+)/.exec(d); if (m) done(m[1]); }));
+const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((done) => (ws.onopen = done));
+const evaluate = (expression) => new Promise((done, fail) => {
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id !== 1) return;
+    if (m.result?.exceptionDetails || m.error) fail(new Error(e.data));
+    else done(m.result.result.value);
   };
-  while (i < tokens.length) {
-    if (/[a-zA-Z]/.test(tokens[i])) cmd = tokens[i++];
-    const rel = cmd === cmd.toLowerCase();
-    const ox = rel ? x : 0, oy = rel ? y : 0;
-    const c = cmd.toUpperCase();
-    if (c === 'Z') { x = sx; y = sy; if (poly.length) polys.push(poly); poly = []; cmd = ''; continue; }
-    if (c === 'M') { if (poly.length) polys.push(poly); sx = ox + num(); sy = oy + num(); poly = []; line(sx, sy); cmd = rel ? 'l' : 'L'; }
-    else if (c === 'L') line(ox + num(), oy + num());
-    else if (c === 'H') line(ox + num(), y);
-    else if (c === 'V') line(x, oy + num());
-    else if (c === 'C') curve(ox + num(), oy + num(), ox + num(), oy + num(), ox + num(), oy + num());
-    else if (c === 'S') { const rx = cx === null ? x : 2 * x - cx, ry = cy === null ? y : 2 * y - cy; curve(rx, ry, ox + num(), oy + num(), ox + num(), oy + num()); }
-    else throw new Error(`Unsupported path command ${cmd}`);
-    if (c !== 'C' && c !== 'S') { cx = null; cy = null; }
+  ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } }));
+});
+
+try {
+  fs.mkdirSync(new URL('icons/', root), { recursive: true });
+  for (const [name, size, share] of [['icon-192', 192, 0.68], ['icon-512', 512, 0.68], ['apple-touch-icon', 180, 0.68], ['maskable-512', 512, 0.55]]) {
+    const url = await evaluate(`(async () => {
+      const img = new Image();
+      img.src = 'data:image/svg+xml;base64,${Buffer.from(svg(size, share)).toString('base64')}';
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: ${size}, height: ${size} });
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      return canvas.toDataURL('image/png');
+    })()`);
+    fs.writeFileSync(new URL(`icons/${name}.png`, root), Buffer.from(url.split(',')[1], 'base64'));
   }
-  if (poly.length) polys.push(poly);
-  return polys;
+  console.log('icons written');
+} finally {
+  ws.close();
+  child.kill();
+  await new Promise((done) => child.on('exit', done));
+  fs.rmSync(profile, { recursive: true, force: true });
 }
-
-const inside = (polys, x, y) => {
-  let n = false;
-  for (const p of polys)
-    for (let i = 0, j = p.length - 1; i < p.length; j = i++)
-      if (p[i][1] > y !== p[j][1] > y && x < ((p[j][0] - p[i][0]) * (y - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) n = !n;
-  return n;
-};
-
-const layers = [
-  { polys: flatten(find('M25.192')), color: [246, 247, 240] },
-  { polys: flatten(find('M25 36.457')), color: [246, 247, 240] },
-  { polys: flatten(find('M19.32')), color: [62, 92, 40] },
-  { polys: flatten(find('M9.1916')), color: [62, 92, 40] },
-];
-const TOP = [118, 172, 74], BOTTOM = [86, 132, 52];
-
-const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-const crc = (b) => { let c = 0xffffffff; for (const v of b) c = crcTable[(c ^ v) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-const chunk = (type, data) => {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(body.length + 8);
-  out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc(body), body.length + 4);
-  return out;
-};
-
-/** share = how much of the icon the knight fills. */
-function png(size, share) {
-  const raw = Buffer.alloc((size * 3 + 1) * size);
-  const scale = (size * share) / 40; // the piece is about 40 units tall
-  const SS = 3;
-  for (let py = 0; py < size; py++) {
-    const bg = TOP.map((v, i) => v + ((BOTTOM[i] - v) * py) / size);
-    for (let px = 0; px < size; px++) {
-      const sum = [0, 0, 0];
-      for (let a = 0; a < SS; a++) for (let b = 0; b < SS; b++) {
-        const x = (px + (a + 0.5) / SS - size / 2) / scale + 23.5;
-        const y = (py + (b + 0.5) / SS - size / 2) / scale + 25;
-        let c = bg;
-        for (const l of layers) if (inside(l.polys, x, y)) c = l.color;
-        for (let i = 0; i < 3; i++) sum[i] += c[i];
-      }
-      for (let i = 0; i < 3; i++) raw[py * (size * 3 + 1) + 1 + px * 3 + i] = Math.round(sum[i] / (SS * SS));
-    }
-  }
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4); head[8] = 8; head[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head),
-    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
-}
-
-fs.mkdirSync(new URL('public/icons/', root), { recursive: true });
-for (const [name, size, share] of [['apple-touch-icon', 180, 0.72], ['icon-192', 192, 0.72], ['icon-512', 512, 0.72], ['maskable-512', 512, 0.58]])
-  fs.writeFileSync(new URL(`public/icons/${name}.png`, root), png(size, share));
-console.log('icons written');

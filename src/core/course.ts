@@ -8,6 +8,15 @@ import type { Profile } from './types';
 /** Which subject goes first within a level; the others take their turn in this order. */
 const SUBJECTS = ['tactics', 'endgames', 'middlegame', 'calculation', 'attack', 'strategy'];
 const OPENINGS_PER_SECTION = 2;
+/**
+ * What opens a level, in this order: short and useful first. Everything else at the level follows,
+ * the subjects taking turns, so long play-outs and rarer endings come later.
+ */
+const FIRST: Record<number, string[]> = {
+  1: ['tactics-free', 'tactics-fork', 'defence-threats', 'endgames-mates', 'defence-early'],
+  2: ['tactics-pin', 'tactics-mate', 'tactics-line', 'calculation-routine', 'middlegame-start', 'tactics-trap'],
+  3: ['tactics-defender', 'calculation-candidates', 'middlegame-breaks', 'attack-finishing', 'tactics-advanced'],
+};
 
 export interface Stop {
   key: string;
@@ -37,7 +46,7 @@ export interface Course { stops: Stop[]; next: Stop | null }
 
 interface Placing { track: Track; section: Section }
 
-/** Sections by level; within a level the subjects take turns, so one never follows itself while another is left. */
+/** Sections by level: those named above, then the subjects in turn, so one never follows itself while another is left. */
 export function orderSections(tracks: Track[]): Placing[] {
   const rank = (id: string) => (SUBJECTS.includes(id) ? SUBJECTS.indexOf(id) : SUBJECTS.length);
   const sorted = [...tracks].sort((a, b) => rank(a.id) - rank(b.id));
@@ -45,6 +54,10 @@ export function orderSections(tracks: Track[]): Placing[] {
   const out: Placing[] = [];
   for (const level of levels) {
     const queues = sorted.map((track) => track.sections.filter((s) => s.level === level).map((section) => ({ track, section })));
+    for (const id of FIRST[level] ?? []) {
+      const queue = queues.find((q) => q.some((x) => x.section.id === id));
+      if (queue) out.push(...queue.splice(queue.findIndex((x) => x.section.id === id), 1));
+    }
     let from = 0;
     while (queues.some((q) => q.length)) {
       const turn = queues.map((_, i) => (from + i) % queues.length).filter((i) => queues[i]!.length);

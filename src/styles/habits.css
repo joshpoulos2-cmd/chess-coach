@@ -1,9 +1,9 @@
 .month-head { display: flex; align-items: center; justify-content: space-between; }
 .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.month b { text-align: center; font-size: 13px; color: var(--muted); font-weight: 600; }
+.month b { text-align: center; font-size: calc(13px * var(--ts, 1)); color: var(--muted); font-weight: 600; }
 .month button {
   min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border: 0; border-radius: 10px; background: var(--raised); font-size: 15px;
+  border: 0; border-radius: 10px; background: var(--raised); font-size: calc(15px * var(--ts, 1));
 }
 .month button:disabled { background: transparent; color: var(--muted); opacity: 0.45; cursor: default; }
 .month button.solved { background: var(--accent-soft); color: var(--accent); }
@@ -11,10 +11,10 @@
 .month button i { width: 6px; height: 6px; border-radius: 3px; background: var(--warn); margin: 5px 0; }
 
 .calendar i.rest { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); }
-.rest-note { color: var(--muted); font-size: 14px; }
+.rest-note { color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
 .sheet .time-field { display: flex; flex-direction: column; gap: 6px; }
 .timer-low { color: var(--bad); }
-.timer { font-weight: 700; font-size: 17px; padding-right: 8px; }
+.timer { font-weight: 700; font-size: calc(17px * var(--ts, 1)); padding-right: 8px; }
 /* Twelve weeks fit the width, so the latest days and rest days are on screen. */
 .calendar { grid-template-rows: repeat(7, auto); grid-auto-columns: minmax(0, 1fr); }
 .calendar i { min-width: 0; width: 100%; }

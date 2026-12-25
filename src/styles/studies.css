@@ -1,8 +1,8 @@
 .study-moves { flex: none; }
 .study-moves button { min-height: 36px; }
-.study-moves .branch { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 4px; margin-left: 8px; padding-left: 6px; border-left: 2px solid var(--line); color: var(--muted); font-size: 14px; }
+.study-moves .branch { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 4px; margin-left: 8px; padding-left: 6px; border-left: 2px solid var(--line); color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
 .study-moves .noted { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
-.study-note { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.4; }
+.study-note { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
 .brushes { display: flex; gap: 8px; flex-wrap: wrap; }
 .squares { position: absolute; inset: 0; z-index: 5; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); }
 .squares button { border: 0; padding: 0; background: transparent; }

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { go, store } from '../app';
 import { readBackup } from '../core/backup';
+import { applyExtras } from '../core/extras';
 import { levelFor } from '../core/elo';
 import { puzzleMargin, RATINGS_VERSION, RD_NEW, RD_PLAY_NEW, seedRatings, START_ELO } from '../core/rating';
 import type { Experience } from '../core/types';
@@ -42,7 +43,9 @@ export function Onboarding() {
     setProblem('');
     if (!f) return;
     try {
-      await store.replace(readBackup(await f.text()).data);
+      const { data, extras } = readBackup(await f.text());
+      await store.replace(data);
+      applyExtras(extras);
       go('/home', true);
     } catch (e) { setProblem((e as Error).message); }
     if (file.current) file.current.value = '';

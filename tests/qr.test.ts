@@ -67,6 +67,7 @@ describe('the invitation as a QR code', () => {
       'A', 'https://example.github.io/chess-coach/#/friend/ABC234',
       'https://a-rather-longer-name.example.github.io/chess-coach-public/index.html#/friend/XYZ789',
       ...[60, 100, 115, 150, 180, 213].map((n) => 'q'.repeat(n)), 'ünïcode',
+      'https://somebodys-phone.github.io/chess-coach/#/friend/ABC234/ABCDEFGHJKMNPQRS',
     ]) expect(read(qrMatrix(text))).toBe(text);
   });
 

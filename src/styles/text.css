@@ -1,0 +1,14 @@
+/* Text size. Font sizes are multiplied by --ts where they are written; this holds the rest. */
+.text-size .segmented { flex-wrap: wrap; }
+.text-size .segmented button { flex: 1 1 45%; }
+/* Names and choices that fit on one line at the designed size wrap when the words are bigger. */
+:root[data-bigtext] .bot-tile b { white-space: normal; text-align: center; line-height: 1.15; }
+:root[data-bigtext] .lobby-scroll .segmented { flex-wrap: wrap; }
+:root[data-bigtext] .lobby-scroll .segmented button { flex: 1 1 auto; padding: 0 6px; }
+:root[data-bigtext] .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root[data-bigtext] .stat b { white-space: normal; }
+/* Four names across a small phone: these stay as designed and may wrap. */
+:root[data-bigtext] .bot-tile b { font-size: 12px; }
+:root[data-bigtext] .bots .chosen-bot .bot-style { -webkit-line-clamp: 3; }
+/* Three buttons across under a puzzle: "Next move" and "Next puzzle" must keep their arrows. */
+:root[data-bigtext] .ps-bar:not(:has(> :nth-child(4))):has(> :nth-child(3)) > :is(.act, .btn) { font-size: calc(13.5px * var(--ts-s, 1)); padding: 0 2px; gap: 3px; }

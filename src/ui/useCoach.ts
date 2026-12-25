@@ -96,7 +96,7 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const line = before.lines[0]?.pv ?? [before.best];
     const m = slip ? mistake({ fen: from, uci, before, after, named: !stop }) : null;
     if (m && (end || scolds(ply, winDrop(before, after, me), m.cause))) {
-      return { cls: isSlip(cls) ? cls : 'mistake', text: m.text, notable: true, stop, ...(stop ? { cause: m.cause } : {}), reply: m.reply, line, after };
+      return { cls: isSlip(cls) ? cls : 'mistake', text: m.text || (stop ? 'There was a stronger move here.' : ''), notable: true, stop, ...(stop ? { cause: m.cause } : {}), reply: m.reply, line, after };
     }
     const shown: MoveClass = slip ? 'good' : cls;
     const praised = !!praiseFor(shown, before, from, uci) && shown !== 'book';

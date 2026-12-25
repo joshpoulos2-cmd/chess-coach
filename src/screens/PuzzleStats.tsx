@@ -26,7 +26,7 @@ export function PuzzleStats() {
   return (
     <Page title="Puzzle stats" back={() => back('/puzzles')}>
       <div class="stats">
-        <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo<Sure p={p} /></span></div>
+        <div class="stat"><b>{p.elo.puzzle}<Sure p={p} /></b><span>Puzzle Elo</span></div>
         <div class="stat"><b>{streak(p.days)}</b><span>Day streak</span></div>
         <div class="stat"><b>{pathLevel(p).level}</b><span>Level</span></div>
         <div class="stat"><b>{p.pathRun ?? 0}</b><span>Clean run now</span></div>

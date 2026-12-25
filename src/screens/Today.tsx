@@ -5,7 +5,7 @@ import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
-import { firstUndone, homeCards, unreviewedLast, type HomeCard } from '../core/home';
+import { firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
 import { readFriend } from '../core/friendStore';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
@@ -71,10 +71,10 @@ export function Today() {
       }
       case 'play': return { title: 'Play', line: opponent, fen: START_FEN, to: '/play', start: 'Start: play a game' };
       case 'last': {
-        const g = unreviewedLast(games)!;
+        const g = newestGame(games)!;
         const rival = g.userColor === 'white' ? g.black : g.white;
         return {
-          title: 'Review your last game', line: `Against ${rival}`, fen: replay(g.startFen, g.moves).fens.at(-1)!,
+          title: 'Review your last game', line: c.done ? 'Reviewed' : `Against ${rival}`, fen: replay(g.startFen, g.moves).fens.at(-1)!,
           to: `/analysis/${g.id}`, start: 'Start: review your game',
         };
       }

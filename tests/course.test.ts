@@ -4,8 +4,9 @@ import { buildPlan, topUpPlan } from '../src/core/daily';
 import { backupDue, firstUndone, homeCards, unreviewedLast } from '../src/core/home';
 import { pathOpenings, unitsOf } from '../src/core/path';
 import { dayKey } from '../src/core/stats';
-import { emptyData } from '../src/core/store';
-import type { Track } from '../src/core/tracks';
+import { defaultProfile, emptyData } from '../src/core/store';
+import { levelFor } from '../src/core/elo';
+import { loadTracks, type Track } from '../src/core/tracks';
 import type { AppData, Game } from '../src/core/types';
 
 const FEN = '4k3/8/8/8/8/8/8/4K2R w K - 0 1';
@@ -114,7 +115,7 @@ describe('Home', () => {
     const d = data();
     d.profile.plan = buildPlan(d);
     expect(ids(d)).toEqual(['lesson', 'puzzles', 'play', 'daily']);
-    expect(homeCards(d)).toMatchObject({ done: 0, total: 3 });
+    expect(homeCards(d)).toMatchObject({ done: 0, total: 4 });
     expect(firstUndone(d)!.id).toBe('lesson');
   });
 
@@ -125,8 +126,12 @@ describe('Home', () => {
     steps.find((s) => s.kind === 'opening' || s.kind === 'unit')!.done = 1;
     expect(firstUndone(d)!.id).toBe('puzzles');
     for (const s of steps) s.done = s.target;
+    // The daily puzzle is one of the cards, so it is counted and is what comes next.
+    expect(firstUndone(d)!.id).toBe('daily');
+    expect(homeCards(d)).toMatchObject({ done: 3, total: 4 });
+    d.profile.daily = { date: dayKey(), done: true } as AppData['profile']['daily'];
     expect(firstUndone(d)).toBeNull();
-    expect(homeCards(d)).toMatchObject({ done: 3, total: 3 });
+    expect(homeCards(d)).toMatchObject({ done: 4, total: 4 });
   });
 
   it('never has more than five cards, with a game to resume first', () => {
@@ -149,7 +154,17 @@ describe('Home', () => {
     const d = data();
     d.profile.plan = { date: dayKey(), minutes: 20, steps: [{ kind: 'review', target: 3, done: 1, title: 't', reason: 'r' }] };
     expect(homeCards(d).cards.at(-1)).toMatchObject({ id: 'reviews', done: true });
-    expect(firstUndone(d)).toBeNull();
+    expect(firstUndone(d)!.id).not.toBe('reviews');
+  });
+
+  it('keeps a game reviewed today as a ticked card, so the count does not drop it', () => {
+    const d = data();
+    d.profile.plan = buildPlan(d);
+    d.games = { a: game('a', Date.now(), true) };
+    expect(homeCards(d).cards.find((c) => c.id === 'last')).toMatchObject({ done: true });
+    expect(homeCards(d)).toMatchObject({ done: 1, total: 5 });
+    d.games = { a: game('a', 1, true) };
+    expect(ids(d)).not.toContain('last');
   });
 
   it('points an unfinished plan at the new next lesson', () => {
@@ -171,5 +186,33 @@ describe('Home', () => {
     expect(backupDue(d)).toBe(true);
     d.profile.lastBackup = Date.now();
     expect(backupDue(d)).toBe(false);
+  });
+});
+
+describe('what a new player is offered first', () => {
+  const firstEight = async (elo: number) => {
+    const tracks = await loadTracks();
+    const p = defaultProfile();
+    p.elo = { puzzle: elo, play: elo };
+    p.roadmapStart = levelFor(elo);
+    return Array.from({ length: 8 }, () => {
+      const next = buildCourse(p, tracks).next!;
+      p.units = { ...p.units, [next.key]: { c: 1, t: 1 } };
+      return next;
+    });
+  };
+  it('has nothing with a long play-out, and nothing rare, at any starting level', async () => {
+    const tracks = await loadTracks();
+    const long = new Set(tracks.flatMap((t) => t.sections.flatMap((s) => s.units))
+      .filter((u) => u.bites.some((b) => b.k === 'play')).map((u) => u.id));
+    for (const elo of [600, 800, 1000, 1200, 1400]) {
+      const first = await firstEight(elo);
+      expect(first.filter((s) => long.has(s.ref)).map((s) => s.title), String(elo)).toEqual([]);
+    }
+  });
+  it('opens with free pieces for a beginner and pins around 1000', async () => {
+    expect((await firstEight(600))[0]!.title).toBe('Take the free piece');
+    expect((await firstEight(1000))[0]!.title).toBe('Pins against the king');
+    expect((await firstEight(1200))[0]!.title).toBe('Take the defender');
   });
 });

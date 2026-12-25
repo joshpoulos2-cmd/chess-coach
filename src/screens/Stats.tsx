@@ -2,7 +2,7 @@
 import { useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { SOURCE_NAME } from '../core/autoImport';
-import { describeRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
+import { gameRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
 import type { ImportSource } from '../core/types';
 import { activeDay, formatTime, lastDays, streak, streakRun, themeLabel } from '../core/stats';
 import { yours } from '../core/yours';
@@ -60,7 +60,7 @@ export function Stats() {
         <h2>Play ratings</h2>
         <dl class="ratings">
           {RATINGS.map(([cat, name]) => (
-            <div key={cat}><dt>{name}</dt><dd>{describeRating(ratingOf(p, cat))}{uncertainty(ratingOf(p, cat)) ? <small>provisional</small> : null}</dd></div>
+            <div key={cat}><dt>{name}</dt><dd>{gameRating(ratingOf(p, cat))}{uncertainty(ratingOf(p, cat)) ? <small>still settling</small> : null}</dd></div>
           ))}
         </dl>
         {outside.map((o) => (

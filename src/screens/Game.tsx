@@ -1,3 +1,4 @@
+import { forget, keep as keepItem } from '../core/owner';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
@@ -9,7 +10,7 @@ import { CLASS_NAME, isError, judge, praise } from '../core/classify';
 import { isUnhinged, linesOf } from '../core/banter';
 import { chatEvent, chatLine } from '../core/botChat';
 import {
-  afterResult, coachElo, demoLine, hints, takeaway, TALK, type Draw, type Lesson, type Talk,
+  afterResult, coachElo, demoLine, hints, takeaway, why, TALK, type Draw, type Lesson, type Talk,
 } from '../core/coach';
 import {
   botThink, clockCategory, flagResult, formatClock, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
@@ -19,7 +20,7 @@ import { getEngine, type Analysis } from '../core/engine';
 import { isBook, loadEco, openingName } from '../core/eco';
 import { explain } from '../core/explain';
 import { cached } from '../core/live';
-import { describeRating, ratingOf, uncertainty } from '../core/rating';
+import { gameRating, ratingOf, uncertainty } from '../core/rating';
 import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
 import { terminalEval, winDrop } from '../core/review';
 import { moveSound, play } from '../core/sound';
@@ -41,6 +42,8 @@ import { Spoken } from '../ui/Speak';
 import { usePlanStep } from '../ui/PlanNext';
 import { useCoach } from '../ui/useCoach';
 import { captures } from '../ui/PlayerRow';
+import { ConfirmBar } from '../ui/ConfirmBar';
+import { useConfirm } from '../ui/useConfirm';
 import { marks, useLive } from '../ui/useLive';
 import { useAwake } from '../ui/useAwake';
 
@@ -249,7 +252,7 @@ function Table({ game }: { game: CurrentGame }) {
   const watch = useRef(() => {});
   watch.current = () => {
     if (!running || timer.current.ply !== ply || timer.current.since === null) return;
-    localStorage.setItem(BEAT, JSON.stringify({ id: game.id, ply, used: spent(timer.current) }));
+    keepItem(BEAT, JSON.stringify({ id: game.id, ply, used: spent(timer.current) }));
     const rest = remaining(clock!, turn, used());
     if (rest <= 0) return flag();
     if (myTurn && rest <= 10_000 && clock!.base > 10_000 && !ticked.current) {
@@ -269,7 +272,7 @@ function Table({ game }: { game: CurrentGame }) {
       // Stopped without a move: bank the time so far.
       if (timer.current.ply !== at) return;
       timer.current = { ...pause(timer.current), ply: at };
-      localStorage.setItem(BEAT, JSON.stringify({ id: game.id, ply: at, used: timer.current.used }));
+      keepItem(BEAT, JSON.stringify({ id: game.id, ply: at, used: timer.current.used }));
       const c = store.data.current;
       if (c?.id === game.id && c.clock && c.moves.length === at) void save({ clock: { ...c.clock, used: timer.current.used, ply: at } });
     };
@@ -352,7 +355,7 @@ function Table({ game }: { game: CurrentGame }) {
       ply: job.ply, square: job.uci.slice(2, 4), cls, best: before.best,
       text: cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
         ? explain({ fen: job.fen, played: job.uci, before, after, bestPv: before.lines[0]?.pv ?? [before.best], replyPv: after.lines[0]?.pv ?? [] }).text
-        : praise(cls, next.sans[0]!, job.fen, before.best),
+        : praise(cls, next.sans[0]!, job.fen, before.best) || why(cls, before, job.fen, job.uci),
     });
   };
 
@@ -469,7 +472,7 @@ function Table({ game }: { game: CurrentGame }) {
     baseline.current = null;
     setWarning(null);
     setHint(null);
-    localStorage.removeItem(BEAT);
+    forget(BEAT);
     timer.current = { used: 0, since: null, ply: -1 };
     void save({ moves, rated: false, ...(clock ? { clock: { ...clock, used: 0, ply: moves.length } } : {}) });
   };
@@ -691,13 +694,14 @@ function Table({ game }: { game: CurrentGame }) {
   </>;
 
   const canMove = !ending && !warning && !checking && !demo && at === ply && (myTurn || !!clock);
+  const held = useConfirm(fen, canMove && myTurn, (u) => void onMove(u));
   // The line being shown takes over the board until it is done.
   const demoFen = demo ? (demo.i ? demo.steps[demo.i - 1]!.fen : demo.from) : null;
   const demoLast = demo?.i ? demo.steps[demo.i - 1]! : null;
   const orientation: Color = flipped ? (game.userColor === 'white' ? 'black' : 'white') : game.userColor;
   const top: Color = orientation === 'white' ? 'black' : 'white';
   const material = captures(game.startFen, game.moves.slice(0, at));
-  const myRating = describeRating(ratingOf(profile, cat));
+  const myRating = gameRating(ratingOf(profile, cat));
   const row = (side: Color) => (
     <GameBar who={side === game.userColor ? 'you' : oppFace} name={side === game.userColor ? 'You' : oppName}
       rating={side === game.userColor ? myRating : game.botElo} color={side} taken={material.taken[side]} lead={material.lead[side]}
@@ -721,17 +725,17 @@ function Table({ game }: { game: CurrentGame }) {
         top={row(top)}
         board={<>
           {aids.bar && <div class="gf-eval"><EvalBar value={evalShown} orientation={orientation} on /></div>}
-          <Board fen={demoFen ?? shownFen} orientation={orientation}
-            lastMove={demo ? (demoLast ? [demoLast.from, demoLast.to] : null) : shownLast ? [shownLast.from, shownLast.to] : null}
-            arrows={demo ? [] : hint && at === hint.ply ? [hint] : drawn as Arrow[]} movable={canMove ? game.userColor : false} premove={!!clock && at === ply}
-            onMove={(u) => void onMove(u)}>
-            <Overlay orientation={orientation} {...(demo ? {} : overlay)} badge={badge} />
+          <Board game fen={demoFen ?? held.preview ?? shownFen} orientation={orientation}
+            lastMove={demo ? (demoLast ? [demoLast.from, demoLast.to] : null) : held.uci ? [held.uci.slice(0, 2), held.uci.slice(2, 4)] : shownLast ? [shownLast.from, shownLast.to] : null}
+            arrows={demo || held.uci ? [] : hint && at === hint.ply ? [hint] : drawn as Arrow[]} movable={canMove && !held.uci ? game.userColor : false} premove={!!clock && at === ply && !held.uci}
+            onMove={held.onMove}>
+            <Overlay orientation={orientation} {...(demo || held.uci ? {} : overlay)} badge={held.uci ? null : badge} />
             {game.blind && !ending && <Blindfold />}
           </Board>
         </>}
         bottom={row(top === 'white' ? 'black' : 'white')}
         message={<>{message()}{banter?.chat && !warning ? banter.speech : game.coach && <Spoken text={lesson ? spokenText : warning?.text ?? graded?.text ?? ''} />}</>}
-        bar={bar}
+        bar={held.uci ? <ConfirmBar onConfirm={held.confirm} onUndo={held.undo} /> : bar}
         over={ending && card && (
           <GameOver over={ending} game={games[ending.gameId]} onClose={() => setCard(false)}
             me={{ who: 'you', name: 'You' }} them={{ who: oppFace, name: oppName }}

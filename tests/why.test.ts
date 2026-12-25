@@ -7,7 +7,7 @@ import { Chess } from 'chess.js';
 // Real puzzles from public/data, one per theme across the rating bands. Each sentence was checked against the board.
 const CASES: [number, string, string, string[]][] = [
   [600, '88LRO', 'fork', ['Ne7+ forks the king on g8 and the rook on c8.', 'Nxc8 takes the rook on c8.',
-    'You have taken a rook so far, though Black still has a capture that gains material.']],
+    'You win a rook.']],
   [900, 'v5heL', 'smotheredMate', ["Nd6# is mate. The knight on d6 gives check, Black's own pieces fill f8, d8, e7, f7 and d7."]],
   [1200, 'QtZic', 'skewer', ['Re5+ gives check.',
     'Rxh2+ takes the pawn on h2 and checks the king on h4 with the knight on h7 behind it. White has only one legal reply.',
@@ -20,7 +20,7 @@ const CASES: [number, string, string, string[]][] = [
     "Rd8# is mate. The rook on d8 gives check and covers g8, Black's own pieces fill h7 and g7."]],
   [600, 'p57gS', 'discoveredAttack', ['Bh7+ gives check and opens the line of the rook on d2 to the rook on d8.',
     'Rxd8 takes the rook on d8 and attacks the undefended rook on f8.', 'Rxd8 takes the rook on d8. Nothing can take back.',
-    'You have taken a rook for a bishop so far, though Black still has a capture that gains material.']],
+    "You have taken a rook for a bishop, and stay ahead even after Black's best capture."]],
   [900, 'tSewc', 'capturingDefender', ['Bxb6 takes the rook on b6.', 'Rxa6 takes the pawn on a6.',
     'You win a rook and a pawn for a bishop.']],
   [1200, 'bw1Db', 'deflection', ['Ra1+ gives check. Black has only one legal reply.', 'Rb3+ gives check. Black has only one legal reply.',
@@ -32,12 +32,12 @@ const CASES: [number, string, string, string[]][] = [
     "Rxe1# is mate. The rook on e1 gives check and covers h1 and f1, the knight on f4 covers g2, White's own pieces fill h2 and f2."]],
   [2100, 'YxD7I', 'promotion', ['Rb1+ gives check. White has only one legal reply.', 'f2 leaves the pawn one step from promotion.',
     'f1=Q+ makes a new queen and gives check.', 'You get a queen for a rook and a pawn.']],
-  [600, 'Ss7DO', 'quietMove', ['b5 is a quiet move.', 'b6 is a quiet move.', 'b7 leaves the pawn one step from promotion.',
+  [600, 'Ss7DO', 'quietMove', ['b5 pushes the passed pawn.', 'b6 pushes the passed pawn.', 'b7 leaves the pawn one step from promotion.',
     'b8=Q makes a new queen.', 'You get a queen for a pawn.']],
   [1200, 'cM21S', 'doubleCheck', ['Nh6+ checks with two pieces at once. Black has only one legal reply.',
     'Qg8+ gives check. Black has only one legal reply.', "Nf7# is mate. The knight on f7 gives check, Black's own pieces fill g8, h7 and g7."]],
   [1500, 'MOhfL', 'trappedPiece', ['R8b3 attacks the queen on c3.', 'Rxb2 takes the queen on b2. Nothing can take back.',
-    'You have taken a queen for a rook so far, though White still has a capture that gains material.']],
+    'You win a queen for a rook.']],
 ];
 
 const bands = import.meta.glob<[string, string, string][]>('../public/data/puzzles/*.json', { eager: true, import: 'default' });

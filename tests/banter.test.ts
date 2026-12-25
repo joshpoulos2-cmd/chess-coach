@@ -324,7 +324,9 @@ describe('the big pools', () => {
     bytes[96_999 >> 3] = String.fromCharCode(255 & ~(1 << (96_999 & 7)));
     expect(await loadPool('facts', btoa(bytes.join('')), '1:193', get)).toMatchObject({ at: '1:193', exhausted: false });
     forgetPool();
-    expect((await loadPool('facts', all, '1:40', get)).exhausted).toBe(true);
+    const again = await loadPool('facts', all, '1:40', get);
+    expect(again).toMatchObject({ exhausted: true, at: '1:0' });
+    expect(again.items[0]!.id).toBe(0);
     forgetPool();
     expect(await loadPool('theories', undefined, undefined, async () => { throw new Error('offline'); })).toMatchObject({ items: [], exhausted: false });
   }, 60_000);

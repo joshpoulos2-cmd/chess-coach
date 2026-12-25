@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { fetchPuzzle, loadIndex } from '../core/puzzleData';
 import { firstTry, recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
+import { lessonFirst, noteTaught } from '../core/puzzleNext';
 import { pickTheme, targetRating } from '../core/select';
 import { themeLabel } from '../core/stats';
 import { mainTheme, THEMES } from '../core/themes';
@@ -20,19 +21,20 @@ const unseen = (theme: string) => {
 /** Misses by theme since the app was opened, and what has been shown unasked. */
 const missed: Record<string, number> = {};
 const offered = new Set<string>();
-let taughtUnasked = false;
 
 /** Null when a lesson should come first. */
 async function nextPuzzle(theme: string | undefined, teach: (theme: string) => void): Promise<Puzzle | null> {
   const { profile: p, log } = store.data;
   if (!theme && p.pending) return p.pending;
   const { difficulty, side } = prefs(p);
-  const chosen = theme ?? pickTheme(p, (await loadIndex()).available);
-  if (!theme && chosen && !taughtUnasked && unseen(chosen) && THEMES[chosen]!.group !== 'Phases') {
-    taughtUnasked = true;
-    teach(chosen);
+  // The only lesson offered unasked is the one the Puzzles tab names beside its button.
+  const lesson = !theme && lessonFirst(p);
+  if (lesson) {
+    noteTaught();
+    teach(lesson);
     return null;
   }
+  const chosen = theme ?? pickTheme(p, (await loadIndex()).available);
   const opts = { target: targetRating(p.elo.puzzle) + difficulty, side, seen: seenPuzzles(log) };
   const puzzle = await fetchPuzzle({ ...opts, themes: chosen ? [chosen] : undefined })
     .catch((e) => { if (theme) throw e; return fetchPuzzle(opts); });

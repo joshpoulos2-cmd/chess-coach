@@ -4,6 +4,7 @@ import { seedPathPoints } from './pathSeed';
 import { RATINGS_VERSION, RD_START, rdAfter, seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
 import { reopening } from './idb';
+import { claimLocal, ME } from './owner';
 import type { Study } from './study';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
@@ -16,7 +17,7 @@ export const defaultProfile = (): Profile => ({
   elo: { puzzle: 800, play: 700 },
   count: { puzzle: 0, play: 0 },
   themes: {},
-  settings: { minutes: 20, board: 'wood', sound: true, haptics: true, coords: true, readAloud: false, theme: 'dark', coach: null, time: 'none', pieces: 'wood', look: 2, bot: '',
+  settings: { minutes: 20, board: 'wood', sound: true, haptics: true, coords: true, autoQueen: false, confirmMove: false, readAloud: false, textSize: 'phone', theme: 'dark', coach: null, time: 'none', pieces: 'wood', look: 2, bot: '',
       aids: { bar: false, suggest: false, threats: false, feedback: false },
       studyAids: { bar: true, suggest: true, threats: true, feedback: true } },
   days: {},
@@ -44,10 +45,9 @@ export function migrate(data: AppData, from: number): AppData {
   const p = data.profile;
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
   // Settings saved before the wood look: whoever still has the old defaults never chose.
-  if (p.settings && !p.settings.look) {
-    if (p.settings.board === 'moss') data.profile.settings.board = 'wood';
-    if (p.settings.pieces === 'staunty') data.profile.settings.pieces = 'wood';
-  }
+  if (p.settings && !p.settings.look && p.settings.board === 'moss') data.profile.settings.board = 'wood';
+  // Sets that are no longer here, Staunty among them, in old profiles and old backups alike.
+  if (!['wood', 'cburnett'].includes(data.profile.settings.pieces)) data.profile.settings.pieces = 'wood';
   // Progress from before the puzzle trail counts towards it, once: after that the points are stored.
   const earned = p.pathPoints === undefined ? seedPathPoints(data.log) : 0;
   if (earned) data.profile.pathPoints = earned;
@@ -81,13 +81,20 @@ export type Op =
 
 export interface Backend {
   load(): Promise<{ data: AppData; schema: number } | null>;
-  write(ops: Op[]): Promise<void>;
-  replace(data: AppData): Promise<void>;
+  /** Makes this the copy in use. Any that claimed before can no longer write. */
+  claim?(): Promise<void>;
+  /** False once another copy has claimed since. */
+  mine?(): Promise<boolean>;
+  /** False: another copy has claimed since, and nothing was written. */
+  write(ops: Op[]): Promise<boolean | void>;
+  replace(data: AppData): Promise<boolean | void>;
 }
 
 const STORES = ['kv', 'log', 'cards', 'games'] as const;
 
-export function idbBackend(name = 'chess-coach'): Backend {
+export function idbBackend(name = 'chess-coach', id = ME): Backend {
+  /** Until a claim or a write has gone through, there is nothing to have lost. */
+  let claimed = false;
   const use = reopening((lost) => openDB(name, 1, {
     upgrade(d) {
       d.createObjectStore('kv');
@@ -100,7 +107,32 @@ export function idbBackend(name = 'chess-coach'): Backend {
     const store = tx.objectStore(op.s) as unknown as { put(v: unknown, k?: string): Promise<unknown> };
     return op.s === 'kv' ? store.put(op.value, op.key) : store.put(op.value);
   };
+  /** The owner's name is one more record beside the profile. Read in the transaction that writes. */
+  const still = (owner: unknown) => !claimed || owner === undefined || owner === id;
+  const change = (jobs: (tx: ReturnType<IDBPDatabase['transaction']>) => Promise<unknown>[]) => use(async (d) => {
+    // One transaction: everything lands or nothing does, and no other copy can claim in the middle.
+    const tx = d.transaction([...STORES], 'readwrite');
+    if (!still(await tx.objectStore('kv').get('owner'))) { await tx.done; return false; }
+    await Promise.all([...jobs(tx), tx.objectStore('kv').put(id, 'owner'), tx.done]);
+    claimed = true;
+    return true;
+  });
   return {
+    claim: async () => {
+      try {
+        await use(async (d) => void (await d.put('kv', id, 'owner')));
+        claimed = true;
+      } finally {
+        // Only after the database has it, so that whoever hears of this and asks gets the new answer.
+        claimLocal(id);
+      }
+    },
+    mine: () => use(async (d) => {
+      const yes = still(await d.get('kv', 'owner'));
+      // Without a claim of its own this copy has no business putting its name there.
+      if (yes && claimed) claimLocal(id);
+      return yes;
+    }),
     load: () => use(async (d) => {
       const tx = d.transaction([...STORES]);
       const kv = tx.objectStore('kv');
@@ -119,17 +151,8 @@ export function idbBackend(name = 'chess-coach'): Backend {
         },
       };
     }),
-    write: (ops) => use(async (d) => {
-      const tx = d.transaction([...STORES], 'readwrite');
-      await Promise.all([...ops.map((op) => put(tx, op)), tx.done]);
-    }),
-    replace: (data) => use(async (d) => {
-      // One transaction: either the whole backup lands or nothing changes.
-      const tx = d.transaction([...STORES], 'readwrite');
-      const jobs: Promise<unknown>[] = STORES.map((s) => tx.objectStore(s).clear());
-      for (const op of allOps(data)) jobs.push(put(tx, op));
-      await Promise.all([...jobs, tx.done]);
-    }),
+    write: (ops) => change((tx) => ops.map((op) => put(tx, op))),
+    replace: (data) => change((tx) => [...STORES.map((s) => (tx.objectStore(s) as unknown as { clear(): Promise<unknown> }).clear()), ...allOps(data).map((op) => put(tx, op))]),
   };
 }
 
@@ -152,12 +175,22 @@ function latest(ops: Op[]): Op[] {
   return ops.filter((op, i) => op.s !== 'kv' || last.get(op.key) === i);
 }
 
-export function memoryBackend(): Backend {
-  let saved: { data: AppData; schema: number } | null = null;
+export interface Disk { saved: { data: AppData; schema: number } | null; owner?: symbol }
+
+/** Two of these on one disk are two copies of the app, for tests. */
+export function memoryBackend(disk: Disk = { saved: null }): Backend {
+  const id = Symbol();
+  let claimed = false;
+  const still = () => !claimed || disk.owner === undefined || disk.owner === id;
+  const take = () => { disk.owner = id; claimed = true; };
   return {
-    async load() { return saved && structuredClone(saved); },
+    async claim() { take(); },
+    async mine() { return still(); },
+    async load() { return disk.saved && structuredClone(disk.saved); },
     async write(ops) {
-      saved ??= { data: emptyData(), schema: SCHEMA };
+      if (!still()) return false;
+      take();
+      const saved = (disk.saved ??= { data: emptyData(), schema: SCHEMA });
       for (const op of structuredClone(ops)) {
         const d = saved.data;
         if (op.s === 'log') d.log = [...d.log.filter((e) => e.id !== op.value.id), op.value];
@@ -168,8 +201,14 @@ export function memoryBackend(): Backend {
         else if (op.key === 'current') d.current = op.value as CurrentGame | null;
         else if (op.key === 'studies') d.studies = op.value as Record<string, Study>;
       }
+      return true;
     },
-    async replace(data) { saved = { data: structuredClone(data), schema: SCHEMA }; },
+    async replace(data) {
+      if (!still()) return false;
+      take();
+      disk.saved = { data: structuredClone(data), schema: SCHEMA };
+      return true;
+    },
   };
 }
 
@@ -194,12 +233,17 @@ export class Store {
   private writable = true;
   /** True when what was saved could not be read at all. */
   unread = false;
+  /** Another copy of the app was opened after this one. This one writes nothing more until it is loaded again. */
+  elsewhere = false;
   /** Writes that failed, to go again with the next one. */
   private unsaved: Op[] = [];
 
   constructor(private backend: Backend) {}
 
   async init() {
+    // Before reading, so that nothing another copy saves can arrive after what is read here. A claim that
+    // fails is not a reason to stop: the first write makes it instead.
+    await this.backend.claim?.().catch(() => {});
     try {
       const saved = await this.backend.load();
       if (saved) this.data = migrate(saved.data, saved.schema);
@@ -209,6 +253,20 @@ export class Store {
       this.unread = true;
       this.error = `Your saved progress could not be opened, so nothing new will be saved. ${(e as Error).message}`;
     }
+    this.emit();
+  }
+
+  /** Asks the database whether another copy has taken over. Safe to call at any time. */
+  async check() {
+    if (this.elsewhere) return;
+    // A database that does not answer says nothing either way.
+    if (await this.backend.mine?.().catch(() => true) === false) this.lose();
+  }
+
+  private lose() {
+    this.elsewhere = true;
+    this.unsaved = [];
+    this.error = null;
     this.emit();
   }
 
@@ -247,9 +305,10 @@ export class Store {
     const snapshot = structuredClone(ops);
     this.emit();
     return this.enqueue(async () => {
+      if (this.elsewhere) return;
       const all = [...this.unsaved, ...snapshot];
       try {
-        await this.backend.write(all);
+        if (await this.backend.write(all) === false) return this.lose();
       } catch (e) {
         this.unsaved = latest(all);
         throw e;
@@ -261,7 +320,10 @@ export class Store {
 
   replace(data: AppData): Promise<void> {
     const job = this.queue.then(async () => {
-      await this.backend.replace(structuredClone(data));
+      if (this.elsewhere || await this.backend.replace(structuredClone(data)) === false) {
+        if (!this.elsewhere) this.lose();
+        throw new Error('Chess Coach is open somewhere else.');
+      }
       this.data = data;
       this.writable = true;
       this.unread = false;

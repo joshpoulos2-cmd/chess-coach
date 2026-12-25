@@ -22,7 +22,7 @@ export function Ratings() {
           <div><dt>Puzzles</dt><dd>{puzzleText(p)}</dd></div>
           {PLAY.map(([cat, label]) => <div key={cat}><dt>{label}</dt><dd>{describeRating(ratingOf(p, cat))}</dd></div>)}
         </dl>
-        <p class="muted small">A number after ± shows how unsure the app still is. 1000 ± 200 means your level on that scale is very likely between 800 and 1200. The range narrows as you solve and play, and widens after a long break.</p>
+        <p class="muted small">A number after ± shows how unsure the app still is. 1000 ± 200 means your level on that scale is very likely between 800 and 1200. The range narrows as you solve and play, and widens after a long break. In puzzles and games a question mark, as in 1000?, says the same.</p>
       </section>
 
       <section class="panel">

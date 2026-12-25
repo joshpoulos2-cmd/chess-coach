@@ -50,6 +50,17 @@ export function Row(
 
 export const List = ({ children }: { children: ComponentChildren }) => <div class="list">{children}</div>;
 
+function keepTab(e: KeyboardEvent, sheet: HTMLElement) {
+  const stops = [...sheet.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]')]
+    .filter((x) => !(x as HTMLButtonElement).disabled && x.tabIndex >= 0 && x.getClientRects().length);
+  const at = stops.indexOf(document.activeElement as HTMLElement);
+  if (!stops.length) e.preventDefault();
+  else if (e.shiftKey ? at <= 0 : at < 0 || at === stops.length - 1) {
+    e.preventDefault();
+    stops[e.shiftKey ? stops.length - 1 : 0]!.focus();
+  }
+}
+
 export function Sheet({ title, children, onClose }: { title: string; children: ComponentChildren; onClose: () => void }) {
   // Keyboard and screen reader users start inside the sheet, can leave with Escape, and return where they were.
   const el = useRef<HTMLDivElement>(null);
@@ -58,7 +69,12 @@ export function Sheet({ title, children, onClose }: { title: string; children: C
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     if (!el.current?.contains(before)) el.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    const key = (e: KeyboardEvent) => {
+      // Only the sheet on top answers, and Tab goes round inside it.
+      if ([...document.querySelectorAll('.sheet')].at(-1) !== el.current) return;
+      if (e.key === 'Escape') close.current();
+      if (e.key === 'Tab') keepTab(e, el.current!);
+    };
     addEventListener('keydown', key);
     return () => { removeEventListener('keydown', key); before?.focus(); };
   }, []);

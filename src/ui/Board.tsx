@@ -1,13 +1,17 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
+import { premove as premoveSquares } from 'chessground/premove';
 import type { Key } from 'chessground/types';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { dests } from '../core/chess';
 import { describeBoard } from '../core/describe';
+import { saidMove } from '../core/moveEntry';
 import type { Color } from '../core/types';
+import { announce } from './announce';
+import { MoveEntry } from './MoveEntry';
 import { pieceUrl } from './piece';
 
 export interface Arrow { from: string; to?: string; color?: 'green' | 'red' | 'blue' | 'yellow' }
@@ -17,7 +21,10 @@ interface Props {
   orientation: Color;
   /** Side the user may move right now. */
   movable?: Color | 'both' | false;
-  onMove?: (uci: string) => void;
+  /** `premove` is set for a queued move played the moment it became your turn. */
+  onMove?: (uci: string, premove?: boolean) => void;
+  /** A game against someone: the game settings, such as always queening, apply. */
+  game?: boolean;
   lastMove?: [string, string] | null;
   arrows?: Arrow[];
   /** Allow queueing a move on the opponent's turn. */
@@ -26,14 +33,22 @@ interface Props {
   children?: ComponentChildren;
 }
 
-export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false, children }: Props) {
+/** The position last shown on any board, so that a capture can be named, and the last move said. */
+let shown = '';
+let spoken = '';
+
+export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false, game = false, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
-  const latest = useRef({ fen, onMove });
-  latest.current = { fen, onMove };
+  // Puzzles and lessons always ask: the answer may be a knight.
+  const autoQueen = useStore().data.profile.settings.autoQueen && game;
+  const latest = useRef({ fen, onMove, autoQueen });
+  latest.current = { fen, onMove, autoQueen };
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [resync, setResync] = useState(0);
   const coords = useStore().data.profile.settings.coords;
+  /** A promotion already chosen in the move lists, so the board does not ask again. */
+  const chosen = useRef<PieceSymbol | null>(null);
 
   useLayoutEffect(() => {
     api.current = Chessground(el.current!, {
@@ -49,8 +64,13 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
             const chess = new Chess(latest.current.fen, { skipValidation: true });
             const piece = chess.get(from as Square);
             const promotes = piece?.type === 'p' && (to[1] === '8' || to[1] === '1');
+            const picked = chosen.current;
+            chosen.current = null;
             // A premoved pawn queens: there is no time to ask.
-            if (promotes && (meta as { premove?: boolean } | undefined)?.premove) latest.current.onMove?.(from + to + 'q');
+            const premoved = !!(meta as { premove?: boolean } | undefined)?.premove;
+            if (premoved) latest.current.onMove?.(from + to + (promotes ? 'q' : ''), true);
+            else if (promotes && picked) latest.current.onMove?.(from + to + picked);
+            else if (promotes && latest.current.autoQueen) latest.current.onMove?.(from + to + 'q');
             else if (promotes) setPromo({ from, to, color: piece!.color });
             else latest.current.onMove?.(from + to);
           },
@@ -89,12 +109,49 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     })));
   }, [JSON.stringify(arrows), orientation, coords]);
 
-  useEffect(() => setPromo(null), [fen]);
+  useEffect(() => { setPromo(null); chosen.current = null; }, [fen]);
+
+  // Say each move that reaches the board, with check and mate, and whose move it is if the screen does not.
+  useEffect(() => {
+    const before = shown;
+    shown = fen;
+    const key = `${fen} ${lastMove?.join()}`;
+    if (key === spoken) return;
+    spoken = key;
+    if (!lastMove) {
+      // A position set up with you in check has no move to report.
+      const chess = new Chess(fen, { skipValidation: true });
+      if (movable && chess.inCheck()) announce(`${chess.turn() === 'w' ? 'White' : 'Black'} is in check.`);
+      return;
+    }
+    const words = saidMove(fen, lastMove, before);
+    if (!words) return;
+    const turn = fen.split(' ')[1] === 'b' ? 'Black' : 'White';
+    announce((screen, last) => {
+      let out = words;
+      if (/in check|checkmate/.test(screen)) out = out.replace(/ (Check|Checkmate)\.$/, '');
+      const mine = movable === 'both' || movable === turn.toLowerCase();
+      if (last && mine && !/your move|to move/.test(screen) && !/mate\.$/.test(words)) out += movable === 'both' ? ` ${turn} to move.` : ' Your move.';
+      return out;
+    });
+  }, [fen, lastMove?.join()]);
+
+  const turn = fen.split(' ')[1] === 'b' ? 'black' : 'white';
+  const side = movable === 'both' ? turn : movable && (movable === turn || premove) ? movable : null;
+  /** The same two presses a finger makes, so premoves and promotion follow the same rules. */
+  const play = (from: string, to: string, promotion?: PieceSymbol) => {
+    chosen.current = promotion ?? null;
+    api.current?.selectSquare(null);
+    api.current?.selectSquare(from as Key);
+    api.current?.selectSquare(to as Key);
+  };
 
   return (
     <div class="board">
       <div class="cg-wrap" ref={el} aria-hidden="true" />
       <p class="sr-only">{describeBoard(fen, lastMove, arrows)}</p>
+      {onMove && <MoveEntry fen={fen} color={side && (side === 'white' ? 'w' : 'b')} onPlay={play}
+        reach={(from) => (api.current ? premoveSquares(api.current.state.pieces, from as Key, api.current.state.premovable.castle) : [])} />}
       {children}
       {promo && <Promotion {...promo} orientation={orientation}
         onCancel={() => { setPromo(null); setResync((n) => n + 1); }}

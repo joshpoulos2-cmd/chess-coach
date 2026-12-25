@@ -126,8 +126,8 @@ export function praise(cls: MoveClass, san: string, fen: string, best: string): 
   switch (cls) {
     case 'brilliant': return `${san} gives up material on purpose, and it holds up.`;
     case 'great': return `${san} was the only move that kept things this good.`;
-    case 'best': return `${san} is the best move.`;
-    case 'excellent': return `${san} is nearly as good as anything.`;
+    // These say nothing by themselves: the caller says what the move does, or shows the badge alone.
+    case 'best': case 'excellent': return '';
     case 'book': return `${san} is a known opening move.`;
     case 'miss': return `${san} lets the chance go. ${sanOf(fen, best)} would have made use of it.`;
     default: return best ? `${sanOf(fen, best)} was better.` : '';

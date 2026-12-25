@@ -20,6 +20,8 @@ import { GameOptions } from '../ui/GameOptions';
 import { GameOver } from '../ui/GameOver';
 import { Icon } from '../ui/icons';
 import { captures } from '../ui/PlayerRow';
+import { ConfirmBar } from '../ui/ConfirmBar';
+import { useConfirm } from '../ui/useConfirm';
 import { dropReview } from '../ui/reviewJob';
 import { TimeButton } from '../ui/setup';
 import '../styles/library.css';
@@ -289,6 +291,7 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
   </>;
 
   const canMove = !end && !t.paused && !busy && t.asking !== 'undo' && at === ply;
+  const held = useConfirm(fens[ply]!, canMove, (u) => set((s) => move(s, u)));
   const last = at ? t.moves[at - 1]! : null;
   const lead = captures(START_FEN, t.moves).lead.white;
   const face = (c: Color) => ({ who: `p:${nameOf(t, c)}`, name: nameOf(t, c) });
@@ -309,8 +312,9 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
         top={row(top, true)}
         board={<>
           <div class={`tg-turn${spinning ? ' spin' : ''}`}>
-            <Board fen={fens[at]!} orientation={orientation} lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
-              movable={canMove ? turn : false} onMove={(u) => set((s) => move(s, u))} />
+            <Board game fen={held.preview ?? fens[at]!} orientation={orientation}
+              lastMove={held.uci ? [held.uci.slice(0, 2), held.uci.slice(2, 4)] : last ? [last.slice(0, 2), last.slice(2, 4)] : null}
+              movable={canMove && !held.uci ? turn : false} onMove={held.onMove} />
           </div>
           {t.paused && !end && (
             <div class="tg-paused">
@@ -322,7 +326,7 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
         </>}
         bottom={row(orientation, false)}
         message={<div class={`tg-say${flat && messageFaces === 'black' && !end ? ' tg-far' : ''}`}>{message()}</div>}
-        bar={bar}
+        bar={held.uci ? <ConfirmBar onConfirm={held.confirm} onUndo={held.undo} /> : bar}
         over={end && card && record && (
           <GameOver game={saved ?? record} onClose={() => setCard(false)}
             title={end.result === '1/2-1/2' ? 'Draw' : `${nameOf(t, end.result === '1-0' ? 'white' : 'black')} wins`}

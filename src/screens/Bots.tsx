@@ -5,7 +5,6 @@ import { BOT_LEVELS } from '../core/bot';
 import { PLAIN_BOT, BOTS, eloText, MEASURED_TO, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
 import { parseControl } from '../core/clock';
 import { byLevel, levelOf } from '../core/levels';
-import { describeRating } from '../core/rating';
 import { Avatar } from '../ui/Avatar';
 import { Button, Page, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
@@ -104,7 +103,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
           </section>
         )}
         <section>
-          <h3>Near your {ratingName} rating of {describeRating(rating)}</h3>
+          <h3>Near your {ratingName} rating of {rating.elo}</h3>
           <div class="bot-grid">
             <button type="button" class={`bot-tile${bot ? '' : ' chosen'}`} aria-pressed={!bot} onClick={() => choose('')}>
               <span class="face"><Avatar id="coach" /></span><b>Any level</b><em>{freeElo}</em>

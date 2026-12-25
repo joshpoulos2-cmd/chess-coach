@@ -35,6 +35,8 @@ interface Props {
   gradeAtEnd?: boolean;
   /** One attempt only, no help (rush and placement). */
   strict?: boolean;
+  /** A timed run: nothing from the rated puzzles, such as your Elo or level, is shown. */
+  run?: boolean;
   /** Offers to pass on this puzzle without answering (streak). */
   onSkip?: () => void;
   revealTheme?: boolean;
@@ -320,6 +322,8 @@ export function PuzzleSolver(p: Props) {
   const step = walk?.steps.find((s) => s.ply === cursor);
   const playedSan = run.current.last?.san;
 
+  // A quiet move nothing certain could be said about: no general saying in its place.
+  const quiet = walk?.steps.some((s) => s.kind === 'you' && s.text.startsWith(`You play ${s.san}.`));
   const offer = p.offer && <p class="offer"><button type="button" onClick={p.offer.onClick}>{p.offer.text}</button></p>;
   const explanation = walk && (
     <div class="walk" ref={list}>
@@ -329,7 +333,7 @@ export function PuzzleSolver(p: Props) {
         </button>
       ))}
       {walk.result && <p class="note">{walk.result}</p>}
-      {theme && p.revealTheme !== false && <p class="note"><b>What to remember</b>{THEMES[theme]!.remember}</p>}
+      {theme && p.revealTheme !== false && !(quiet && (theme === 'zugzwang' || theme === 'quietMove')) && <p class="note"><b>What to remember</b>{THEMES[theme]!.remember}</p>}
       <p class="note quiet">
         Puzzle {p.puzzle.rating}{solved && solvedMs !== null && !p.study ? `, solved in ${Math.max(1, Math.round(solvedMs / 1000))} s` : ''}
       </p>
@@ -406,12 +410,12 @@ export function PuzzleSolver(p: Props) {
 
   return (
     <PuzzleShell
-      title={p.title} sub={p.sub} right={p.right} onBack={p.onBack} gear={!p.strict}
+      title={p.title} sub={p.sub} right={p.right} onBack={p.onBack} gear={!p.strict} noLevel={p.run}
       head={head} tone={tone} say={say}
       board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove}>
         <Overlay orientation={color} badge={badge} />
       </Board>}
-      card={<ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
+      card={!p.run && <ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
       actions={actions}
       onTap={status === 'wrong' && !p.strict && view.fen !== run.current.chess.fen() ? takeBack : undefined}
     />

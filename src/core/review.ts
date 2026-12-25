@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { posKey, replay, sanOf, uciOf } from './chess';
 import { isError, judge, praise, winDrop, winPercent } from './classify';
 import { mateCp, type Analysis, type Engine } from './engine';
+import { does } from './coach';
 import { explain } from './explain';
 import type { Color, Evaluation, GameReview, ReviewedMove } from './types';
 
@@ -23,6 +24,12 @@ export function terminalEval(fen: string): Evaluation | null {
   if (c.isCheckmate()) return { cp: c.turn() === 'w' ? -mateCp(1) : mateCp(1), mate: 0 };
   if (c.isStalemate() || c.isInsufficientMaterial()) return { cp: 0, mate: null };
   return null;
+}
+
+/** Every position of these moves had the same side all but won: how well they were played says little. */
+export function decided(evals: Evaluation[], plies: number[]): boolean {
+  const seen = plies.flatMap((i) => [evals[i]!, evals[i + 1]!]).map((e) => winPercent(e.cp));
+  return !!seen.length && (seen.every((w) => w >= 90) || seen.every((w) => w <= 10));
 }
 
 export const reviewMovetime = (positions: number) => Math.round(Math.min(500, Math.max(80, 34_000 / positions)));
@@ -53,7 +60,7 @@ export function buildReview(
     const note = cls === 'good' && before.best ? `${san} is fine. ${sanOf(fen, before.best)} was slightly better.`
       : cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
         ? why!.text
-        : praise(cls, san, fen, before.best);
+        : praise(cls, san, fen, before.best) || does(fen, uci);
     out.push({ san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note, ...(why ? { kind: why.kind } : {}) });
   }
 

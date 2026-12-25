@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { rememberAccount } from '../core/autoImport';
+import { keep } from '../core/owner';
 import { noteDeviation } from '../core/record';
 import {
   addGames, commonName, fetchChessCom, fetchLichess, MAX_FETCH, MAX_IMPORTED, pgnToGame, readPgnFile, splitPgn,
@@ -58,7 +59,7 @@ export function Import() {
         setBusy(`Reading ${many} games`);
         const list = await readPgnFile(pgn, name, colour);
         if (!list.length) throw new Error('None of those games could be read.');
-        if (name.trim()) localStorage.setItem('user-pgn', name.trim());
+        if (name.trim()) keep('user-pgn', name.trim());
         setGames(list);
         addAll(list);
         if (list.length < many) setError(`${many - list.length} could not be read and were left out.`);
@@ -74,7 +75,7 @@ export function Import() {
         ? fetchChessCom(who, months, (n) => setBusy(`Fetching games, ${n} so far`))
         : fetchLichess(who, months));
       setGames(found);
-      localStorage.setItem(`user-${source}`, who);
+      keep(`user-${source}`, who);
       void store.commit((tx) => rememberAccount(tx.profile, source, who, found));
     } catch (e) { setError((e as Error).message); }
     setBusy('');

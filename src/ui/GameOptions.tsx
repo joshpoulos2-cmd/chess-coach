@@ -87,10 +87,14 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
           ))}
         </div>
         <Segmented label="Pieces" value={settings.pieces} onChange={(v) => set((s) => { s.pieces = v; })}
-          options={[['wood', 'Wood'], ['staunty', 'Staunty'], ['cburnett', 'Classic']]} />
+          options={[['wood', 'Wood'], ['cburnett', 'Classic']]} />
         <div class="piece-peek" aria-hidden="true">
           {['wK', 'wQ', 'wN', 'bN', 'bQ', 'bK'].map((p) => <img key={p + settings.pieces} src={pieceUrl(p)} alt="" />)}
         </div>
+        {group(<>
+          <Switch label="Always promote to a queen" on={!!settings.autoQueen} onChange={(v) => set((s) => { s.autoQueen = v; })} />
+          <Switch label="Confirm each move" on={!!settings.confirmMove} onChange={(v) => set((s) => { s.confirmMove = v; })} />
+        </>)}
       </>}
     </Sheet>
   );

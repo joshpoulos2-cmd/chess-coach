@@ -125,5 +125,7 @@ export const describeRating = (r: Rated, now = Date.now(), cap = RD_START) => {
   const u = uncertainty(r, now, cap);
   return u ? `${r.elo} \u00b1 ${u}` : `${r.elo}`;
 };
+/** Beside a name during a game, as chess sites write it: "800?" until the rating has settled. */
+export const gameRating = (r: Rated, now = Date.now()) => `${r.elo}${uncertainty(r, now) ? '?' : ''}`;
 export const puzzleMargin = (p: Profile, now = Date.now()) => uncertainty(puzzleRated(p), now, RD_NEW);
 export const puzzleText = (p: Profile, now = Date.now()) => describeRating(puzzleRated(p), now, RD_NEW);

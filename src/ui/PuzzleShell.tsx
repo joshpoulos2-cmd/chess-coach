@@ -61,7 +61,7 @@ export function ScoreCard({ delta = 0, ms }: { delta?: number; ms?: number }) {
   return (
     <div class="score">
       <div class="score-row">
-        <b>{p.elo.puzzle}</b><Sure p={p} />
+        <b>{p.elo.puzzle}<Sure p={p} /></b>
         {delta !== 0 && <em class={delta > 0 ? 'up' : 'down'}>{delta > 0 ? '+' : ''}{delta}</em>}
         <span class="run" aria-label={`${p.pathRun ?? 0} clean solves in a row`}><Icon name="flame" size={16} />{p.pathRun ?? 0}</span>
         {ms !== undefined && <span class="time"><Icon name="clock" size={14} />{clockText(ms)}</span>}
@@ -98,6 +98,8 @@ interface Props {
   title: string; sub?: ComponentChildren; right?: ComponentChildren; onBack: () => void;
   /** Offers difficulty, sound and board settings. */
   gear?: boolean;
+  /** Leaves out your trail level beside the title. */
+  noLevel?: boolean;
   /** One line above the board. */
   head: ComponentChildren;
   tone?: 'good' | 'bad';
@@ -116,7 +118,7 @@ export function PuzzleShell(p: Props) {
       <header class="ps-head">
         <Button variant="ghost" icon="back" label="Back" onClick={p.onBack} />
         <div class="ps-title">
-          <span class="ps-level" aria-label={`Level ${level}`}>{level}</span>
+          {!p.noLevel && <span class="ps-level" aria-label={`Level ${level}`}>{level}</span>}
           <div><h1>{p.title}</h1>{p.sub && <p>{p.sub}</p>}</div>
         </div>
         <div class="ps-right">{p.right ?? (p.gear && <Button variant="ghost" icon="settings" label="Puzzle settings" onClick={() => setOpen(true)} />)}</div>

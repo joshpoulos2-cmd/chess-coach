@@ -71,7 +71,7 @@ export interface Loaded {
   items: PoolItem[];
   /** Where to start looking next time: the index's version and the file's place in it. */
   at?: string;
-  /** Everything in the pool has been heard: the caller starts the round again. */
+  /** Everything in the pool has been heard: these are from the front again, and the caller forgets what was heard. */
   exhausted: boolean;
 }
 
@@ -104,5 +104,9 @@ export async function loadPool(dir: string, bits: string | undefined, at: string
     if (next) read(`${dir}/${next}`, get).catch(() => {});
     return { items, at: `${index.version}:${i}`, exhausted: false };
   }
-  return { ...none, exhausted: names.length > 0 };
+  // Nothing unheard anywhere. The next round runs in serving order again, so what was told longest ago
+  // comes back first, as near as one bit an id can say. Nothing repeats until this round is done too.
+  if (bits === undefined) return none;
+  const again = await loadPool(dir, undefined, undefined, get);
+  return again.items.length ? { ...again, exhausted: true } : none;
 }

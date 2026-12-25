@@ -245,7 +245,7 @@ describe('what the coach says after a slip, on real positions', () => {
     expect(m.text).toBe('Ke7 allows Qxd5, which takes your queen. You can take back, but they are now winning.');
   });
   test('an inaccuracy also says what was better; a stop does not name it', () => {
-    expect(mistake({ ...slow, named: true }).text).toBe('After a3 they have d5, attacking your pawn on e4, and you had something better. A better move was Bb5, which brings your bishop into the game.');
+    expect(mistake({ ...slow, named: true }).text).toBe('After a3 they have d5, attacking your pawn on e4. A better move was Bb5, which brings your bishop into the game.');
     expect(mistake(slow).text).not.toMatch(/Bb5/);
   });
   test('a weakness is named without an unrelated reply', () => {
@@ -260,7 +260,7 @@ describe('what the coach says after a slip, on real positions', () => {
     expect(scolds(12, 12, 'opening')).toBe(true);
   });
   test('a pawn in front of its rook on a file is not called pinned, but one on a diagonal to the king is', () => {
-    expect(does(at('e4 e5'), 'd1h5')).toBe('Qh5 pins their pawn on f7 to their king on e8.');
+    expect(does(at('e4 e5'), 'd1h5')).toBe('Qh5 pins their pawn on f7 to their king on e8 and attacks the undefended pawn on e5.');
     expect(does(at('e4 e5 Nf3 Nc6 Bc4 Nf6'), 'f3g5')).not.toMatch(/pins/);
   });
   test('a loose piece is not worth a word in the first five moves', () => {

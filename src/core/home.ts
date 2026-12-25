@@ -11,11 +11,17 @@ const FORTNIGHT = 14 * 86_400_000;
 export const backupDue = (data: AppData, now = Date.now()) =>
   data.log.length >= 20 && now - (data.profile.lastBackup || data.profile.created) > FORTNIGHT;
 
-/** Your newest game, if it has not been reviewed. */
-export function unreviewedLast(games: Record<string, Game>): Game | null {
+/** Your newest game with more than a first move. */
+export function newestGame(games: Record<string, Game>): Game | null {
   let last: Game | null = null;
   for (const g of Object.values(games).filter(yours)) if (!last || g.t > last.t) last = g;
-  return last && !last.review && last.moves.length > 1 ? last : null;
+  return last && last.moves.length > 1 ? last : null;
+}
+
+/** Your newest game, if it has not been reviewed. */
+export function unreviewedLast(games: Record<string, Game>): Game | null {
+  const last = newestGame(games);
+  return last && !last.review ? last : null;
 }
 
 export type CardId = 'resume' | 'lesson' | 'puzzles' | 'play' | 'last' | 'reviews' | 'daily';
@@ -36,17 +42,21 @@ export function homeCards(data: AppData, now = Date.now()): { cards: HomeCard[];
   const card = (id: CardId, step?: PlanStep, done = full(step)): HomeCard => ({ id, done, ...(step ? { step } : {}) });
   const review = of('review');
   const game = of('game');
-  const last = !data.current && unreviewedLast(data.games);
+  // Once reviewed, today's game stays as a ticked card, so that the count does not lose it.
+  const newest = data.current ? null : newestGame(data.games);
+  const last = newest && (!newest.review || dayKey(newest.t) === dayKey(now)) ? newest : null;
   const cards = [
     ...(data.current ? [card('resume')] : []),
     card('lesson', of('unit')),
     card('puzzles', of('puzzles')),
     card('play', game, game ? full(game) : !!p.days[dayKey(now)]?.games),
-    ...(last ? [card('last')] : []),
+    ...(last ? [card('last', undefined, !!last.review)] : []),
     review || due ? card('reviews', review, review ? finished(review) : false)
       : card('daily', undefined, p.daily?.date === dayKey(now) && !!p.daily.done),
   ];
-  return { cards, done: steps.filter(finished).length, total: steps.length };
+  // The count is of the cards on show, so the two always agree. A game to resume is not one of the day's tasks.
+  const counted = steps.length ? cards.filter((c) => c.id !== 'resume') : [];
+  return { cards, done: counted.filter((c) => c.done).length, total: counted.length };
 }
 
 /** The first thing still to do today, or null when the plan is finished. */
@@ -55,5 +65,5 @@ export function firstUndone(data: AppData, now = Date.now()): HomeCard | null {
   if (cards[0]!.id === 'resume') return cards[0]!;
   // Before today's plan is made there is still the next lesson.
   if (!total) return cards.find((c) => c.id === 'lesson') ?? null;
-  return done >= total ? null : (cards.find((c) => c.step && !c.done) ?? null);
+  return done >= total ? null : (cards.find((c) => !c.done) ?? null);
 }

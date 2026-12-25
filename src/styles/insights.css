@@ -1,20 +1,20 @@
 .insights .finding { gap: 8px; }
-.insights .panel p { font-size: 15px; }
-.ins-bar { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(52px, auto); gap: 10px; align-items: center; font-size: 15px; }
-.ins-bar small { display: block; color: var(--muted); font-size: 13px; }
+.insights .panel p { font-size: calc(15px * var(--ts, 1)); }
+.ins-bar { display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(52px, auto); gap: 10px; align-items: center; font-size: calc(15px * var(--ts, 1)); }
+.ins-bar small { display: block; color: var(--muted); font-size: calc(13px * var(--ts, 1)); }
 .ins-bar > i { display: block; height: 8px; border-radius: 9px; background: var(--raised-2); overflow: hidden; }
 .ins-bar > i i { display: block; height: 100%; background: var(--accent); }
-.ins-bar b { text-align: right; font-size: 14px; }
+.ins-bar b { text-align: right; font-size: calc(14px * var(--ts, 1)); }
 .milestone .row-lead { width: 20px; background: none; color: var(--accent); }
 .sheet-games { max-height: 55dvh; overflow-y: auto; }
 
 .story { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.story h2 { font-size: 17px; }
-.story > p { font-size: 15px; }
+.story h2 { font-size: calc(17px * var(--ts, 1)); }
+.story > p { font-size: calc(15px * var(--ts, 1)); }
 .moment { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; }
-.moment b { font-size: 15px; }
-.moment em { font-style: normal; font-size: 13px; font-weight: 650; color: var(--warn); }
-.moment span { width: 100%; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.moment b { font-size: calc(15px * var(--ts, 1)); }
+.moment em { font-style: normal; font-size: calc(13px * var(--ts, 1)); font-weight: 650; color: var(--warn); }
+.moment span { width: 100%; color: var(--muted); font-size: calc(14px * var(--ts, 1)); line-height: 1.35; }
 
-.week { display: flex; flex-direction: column; gap: 6px; max-height: 55dvh; overflow-y: auto; font-size: 15px; }
+.week { display: flex; flex-direction: column; gap: 6px; max-height: 55dvh; overflow-y: auto; font-size: calc(15px * var(--ts, 1)); }
 .week ul { padding-left: 20px; }

@@ -68,7 +68,7 @@ export function Rush() {
   if (phase === 'run' && puzzle) {
     return (
       <PuzzleSolver
-        key={puzzle.id} puzzle={puzzle} strict revealTheme={false} title={`Score ${score}`}
+        key={puzzle.id} puzzle={puzzle} strict run revealTheme={false} title={`Score ${score}`}
         sub={`${3 - strikes} ${strikes === 2 ? 'life' : 'lives'} left`} right={clock} onBack={() => back('/puzzles')}
         onResult={(r) => {
           if (r.wrong) { missed.current.push(puzzle); setStrikes(++tally.current.strikes); }
