@@ -6,6 +6,7 @@ import { today } from '../core/record';
 import { snapshots, takeSnapshot } from '../core/snapshots';
 import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
+import { BoardLab } from '../screens/BoardLab';
 import { Analysis } from '../screens/Analysis';
 import { Endgame } from '../screens/Endgame';
 import { Game } from '../screens/Game';
@@ -105,6 +106,7 @@ function screen(route: string[]) {
     case 'game': return <Game />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
     case 'import': return <Import />;
+    case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
     case 'you': return <You />;
     case 'settings': return <Settings />;
     case 'backup': return <Backup />;

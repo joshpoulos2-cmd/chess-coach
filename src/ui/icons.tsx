@@ -24,6 +24,10 @@ const PATHS = {
   import: 'M12 3v12M7 10l5 5 5-5M5 15v5h14v-5',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   plus: 'M12 5v14M5 12h14',
+  aids: 'M12 4l9 5-9 5-9-5zM3 14l9 5 9-5',
+  flip: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
+  search: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500L21 21',
+  menu: 'M4 7h16M4 12h16M4 17h16',
   refresh: 'M20 11a8 8 0 1 0-2 6.500M20 5v6h-6',
 };
 export type IconName = keyof typeof PATHS;

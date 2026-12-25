@@ -79,3 +79,20 @@ describe('why not', () => {
     expect(whyNot(fen, 'g2g3', solution, found(0, ['a8a1'])).arrow).toBeUndefined();
   });
 });
+
+describe('what falls next', () => {
+  const run = (fen: string, moves: string) => whyLine(fen, moves.split(' '));
+
+  it('names the piece that cannot be saved once the line stops short of taking it', () => {
+    const why = run('6k1/ppp3pp/5q2/2PRP3/3p4/P5PP/6BK/8 b - - 0 1', 'f6e6 d5d8 g8f7 g2d5');
+    expect(why.result).toBe('The queen on e6 cannot be saved.');
+  });
+  it('says only that material must go when the target depends on the reply', () => {
+    // Pawn to d5 forks two knights: whichever steps away, the other goes.
+    const why = run('6k1/8/2n1n3/8/3P4/8/8/6K1 b - - 0 1', 'g8g7 d4d5');
+    expect(why.result).toBe('Black cannot avoid losing material.');
+  });
+  it('makes no material claim when nothing further is proven', () => {
+    expect(run('4k3/8/8/8/8/8/4P3/4K3 b - - 0 1', 'e8d7 e2e4').result).toBeNull();
+  });
+});

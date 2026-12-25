@@ -191,13 +191,40 @@ const things = (types: PieceSymbol[]) => {
 };
 const worth = (types: PieceSymbol[]) => types.reduce((s, t) => s + VALUE[t], 0);
 
-/** The net of the whole line, including the opponent's move that set it up. */
-function result(moves: Move[], me: Color): string {
+/**
+ * What falls next, when it can be proven: after every legal reply you still have a capture that
+ * comes out at least two points ahead, counting what the reply itself took.
+ */
+function mustFall(end: Chess, me: Color): string | null {
+  const replies = end.moves({ verbose: true });
+  if (!replies.length) return null;
+  let targets = men(end, OTHER[me]).filter((t) => t.type !== 'k');
+  for (const r of replies) {
+    const next = new Chess(r.after);
+    const given = r.captured ? VALUE[r.captured] : 0;
+    const falls = new Set(next.moves({ verbose: true })
+      .filter((m) => m.captured && captureGain(next, m) - given >= 2).map((m) => m.to));
+    if (!falls.size) return null;
+    targets = targets.filter((t) => falls.has(t.square === r.from ? r.to : t.square));
+  }
+  const piece = targets.sort((x, y) => VALUE[y.type] - VALUE[x.type])[0];
+  return piece ? `The ${NAME[piece.type]} on ${piece.square} cannot be saved.` : `${COLOR_NAME[OTHER[me]]} cannot avoid losing material.`;
+}
+
+/**
+ * The net of the whole line, including the opponent's move that set it up. Null when the line
+ * ends level and nothing further can be proven, so no claim is made.
+ */
+function result(moves: Move[], me: Color): string | null {
   const { got, lost } = tally(moves, me);
   const end = new Chess(moves.at(-1)!.after);
   // Can the opponent still win something straight back?
   const open = end.moves({ verbose: true }).some((m) => m.captured && captureGain(end, m) > 0);
-  if (!got.length && !lost.length) return 'Material ends level.';
+  if (worth(got) <= worth(lost)) {
+    const next = end.turn() === me ? null : mustFall(end, me);
+    if (next) return next;
+    if (worth(got) === worth(lost)) return null;
+  }
   const trade = lost.length ? `${got.length ? things(got) : 'nothing'} for ${things(lost)}` : things(got);
   if (worth(got) > worth(lost)) {
     const queened = moves.some((m) => m.color === me && m.promotion);
@@ -205,7 +232,6 @@ function result(moves: Move[], me: Color): string {
     return open ? `${have} so far, though ${COLOR_NAME[OTHER[me]]} still has a capture that gains material.`
       : queened ? `${have}.` : `You win ${trade}.`;
   }
-  if (worth(got) === worth(lost)) return `Material ends level: you have ${trade}.`;
   return got.length ? `In this line you give up ${things(lost)} for ${things(got)}.` : `In this line you give up ${things(lost)}.`;
 }
 

@@ -196,7 +196,11 @@ describe('version 1 data', () => {
     const seeded = { elo: 1100, n: 0 };
     expect(data.profile).toEqual({
       ...profile, endgames: {}, models: {}, roadmapStart: 3,
-      settings: { ...profile.settings, time: 'none' }, tc: { bullet: seeded, blitz: seeded, rapid: seeded },
+      settings: {
+        ...profile.settings, time: 'none',
+        aids: { bar: false, suggest: false, threats: false, feedback: false },
+        studyAids: { bar: true, suggest: true, threats: true, feedback: true },
+      }, tc: { bullet: seeded, blitz: seeded, rapid: seeded },
     });
     const store = new Store(memoryBackend());
     await store.init();

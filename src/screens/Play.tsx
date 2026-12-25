@@ -7,6 +7,7 @@ import { category, CLASSICAL, controlKey, controlLabel, newClock, parseControl, 
 import { buildLine } from '../core/pgn';
 import { describeRating, ratingOf } from '../core/rating';
 import { abandonGame, lossOnAbandon, newId } from '../core/record';
+import { AID_NAMES, AidsSheet, anyAid } from '../ui/AidsSheet';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
 
@@ -35,6 +36,8 @@ export function Play() {
   const [coachChoice, setCoach] = useState<boolean | null>(null);
   const coach = coachChoice ?? (control ? false : coachOn());
   const [confirm, setConfirm] = useState(false);
+  const [aidsOpen, setAidsOpen] = useState(false);
+  const aidsOn = AID_NAMES.filter(([k]) => p.settings.aids[k]).map(([, name]) => name);
   const mine = openings.filter((o) => p.repertoire.includes(o.id));
   const current = s.data.current;
 
@@ -59,7 +62,7 @@ export function Play() {
       if (!control && coachChoice !== null)
         tx.profile.settings.coach = coach === (tx.profile.elo.play < 1200) ? null : coach;
       tx.current({
-        id: newId(), startedAt: Date.now(), userColor, botElo: elo, coach, rated: !opening, startFen: START_FEN, moves,
+        id: newId(), startedAt: Date.now(), userColor, botElo: elo, coach, rated: !opening && !anyAid(tx.profile.settings.aids), startFen: START_FEN, moves, from: moves.length,
         ...(control ? { clock: newClock(control, moves.length) } : {}),
       });
     });
@@ -146,11 +149,18 @@ export function Play() {
         </div>
       </section>
       <List>
+        <Row title={`Aids: ${aidsOn.length ? `${aidsOn.length} on` : 'off'}`} sub={aidsOn.length ? `${aidsOn.join(', ')}. The next game is unrated.` : 'Evaluation, arrows and move feedback'}
+          lead={<Icon name="aids" />} onClick={() => setAidsOpen(true)} />
+        <Row title="Analysis board" sub="Any position, FEN or PGN" lead={<Icon name="search" />} onClick={() => go('/board')} />
         <Row title="Review your own games" sub="Import from chess.com, Lichess or PGN" lead={<Icon name="import" />} onClick={() => go('/import')} />
       </List>
       <div class="play-go">
         <Button variant="primary" block onClick={startNew}>{`${current ? 'New game' : 'Play'}${control ? ` ${controlLabel(time)}` : ''}`}</Button>
       </div>
+      {aidsOpen && (
+        <AidsSheet aids={p.settings.aids} onClose={() => setAidsOpen(false)}
+          onChange={(next) => void store.commit((tx) => { tx.profile.settings.aids = next; })} />
+      )}
       {confirm && (
         <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>
           <p class="muted">It is rated and under way, so it counts as a loss.</p>

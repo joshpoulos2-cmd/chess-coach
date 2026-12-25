@@ -1,26 +1,13 @@
 import { Chess } from 'chess.js';
 import { posKey, replay, sanOf, uciOf } from './chess';
+import { isError, judge, praise, winDrop, winPercent } from './classify';
 import { mateCp, type Analysis, type Engine } from './engine';
 import { explain } from './explain';
-import type { Color, Evaluation, GameReview, MoveClass, ReviewedMove } from './types';
+import type { Color, Evaluation, GameReview, ReviewedMove } from './types';
 
-export const winPercent = (cp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+export { winDrop, winPercent };
 export const moveAccuracy = (drop: number) =>
   Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * Math.max(0, drop)) - 3.1669));
-
-export function classify(drop: number, book: boolean): MoveClass {
-  if (book && drop <= 10) return 'book';
-  if (drop <= 2) return 'best';
-  if (drop <= 5) return 'good';
-  if (drop <= 10) return 'inaccuracy';
-  return drop <= 20 ? 'mistake' : 'blunder';
-}
-
-/** Win% lost by the side that moved. */
-export function winDrop(before: Evaluation, after: Evaluation, mover: 'w' | 'b'): number {
-  const sign = mover === 'w' ? 1 : -1;
-  return Math.max(0, winPercent(before.cp * sign) - winPercent(after.cp * sign));
-}
 
 /** Finished positions never go to the engine. */
 export function terminalEval(fen: string): Evaluation | null {
@@ -40,22 +27,24 @@ export function buildReview(
   let bookUntil = 0;
   for (let i = 1; i < Math.min(fens.length, 31); i++) if (isBook(posKey(fens[i]!))) bookUntil = i;
 
-  const out: ReviewedMove[] = sans.map((san, i) => {
+  const out: ReviewedMove[] = [];
+  for (const [i, san] of sans.entries()) {
     const fen = fens[i]!;
     const before = positions[i]!;
     const after = positions[i + 1]!;
     const uci = moves[i]!;
-    const mover = fen.split(' ')[1] as 'w' | 'b';
-    const drop = uci === before.best ? 0 : winDrop(before, after, mover);
-    const cls = classify(drop, i < bookUntil);
+    const last = out[i - 1];
+    const { cls, drop } = judge({
+      fen, uci, before, after, book: i < bookUntil,
+      prev: last && { uci: last.uci, captured: last.san.includes('x'), drop: last.drop },
+    });
     const bestPv = before.lines[0]?.pv ?? [before.best];
-    let note = '';
-    if (cls === 'book') note = `${san} is a known opening move.`;
-    else if (cls === 'best') note = uci === before.best ? `${san} is the best move.` : `${san} is excellent.`;
-    else if (cls === 'good') note = `${san} is fine. ${sanOf(fen, before.best)} was slightly better.`;
-    else note = explain({ fen, played: uci, before, after, bestPv, replyPv: after.lines[0]?.pv ?? [] }).text;
-    return { san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note };
-  });
+    const note = cls === 'good' && before.best ? `${san} is fine. ${sanOf(fen, before.best)} was slightly better.`
+      : cls === 'inaccuracy' || cls === 'mistake' || cls === 'blunder'
+        ? explain({ fen, played: uci, before, after, bestPv, replyPv: after.lines[0]?.pv ?? [] }).text
+        : praise(cls, san, fen, before.best);
+    out.push({ san, uci, best: before.best, bestSan: before.best ? sanOf(fen, before.best) : '', cls, drop, accuracy: moveAccuracy(drop), note });
+  }
 
   const average = (side: 'w' | 'b') => {
     const mine = out.filter((_, i) => fens[i]!.split(' ')[1] === side);
@@ -74,7 +63,7 @@ export async function analyseGame(
   for (const [i, fen] of fens.entries()) {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const end = terminalEval(fen);
-    positions.push(end ? { ...end, best: '', lines: [] } : await engine.analyse(fen, { movetime, signal }));
+    positions.push(end ? { ...end, best: '', lines: [] } : await engine.analyse(fen, { movetime, multipv: 2, signal }));
     onProgress(i + 1, fens.length);
   }
   return buildReview(startFen, moves.slice(0, fens.length - 1), positions, isBook);
@@ -86,7 +75,7 @@ export function biggestMistakes(review: GameReview, startFen: string, user: Colo
   return review.moves
     .map((m, i) => ({ m, i }))
     .filter(({ m, i }) => (i % 2 === 0 ? first : first === 'white' ? 'black' : 'white') === user
-      && (m.cls === 'mistake' || m.cls === 'blunder'))
+      && isError(m.cls))
     .sort((a, b) => b.m.drop - a.m.drop)
     .slice(0, max)
     .map((x) => x.i);

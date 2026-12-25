@@ -1,6 +1,7 @@
 import endgames, { type Endgame as EndgameData } from '#endgames';
 import { useRef, useState } from 'preact/hooks';
 import { back, go, store } from '../app';
+import { analyseLink } from '../core/position';
 import { nextAt, roadmap } from '../core/roadmap';
 import { recordEndgame, recordReview } from '../core/record';
 import type { Card } from '../core/types';
@@ -34,6 +35,7 @@ export function EndgamePlay({ endgame, sub, onBack, onNext, nextLabel, card }: P
     <PlayStep step={{ k: 'play', fen: endgame.fen, goal: endgame.goal, text: endgame.idea }} title={endgame.title} sub={sub}
       tip={endgame.tip} maxMoves={endgame.maxMoves} onBack={onBack} onNext={onNext} onResult={onResult}
       finished={(ok, retry) => <>
+        <Button icon="search" label="Analyse" onClick={() => go(analyseLink(endgame.fen))} />
         <Button icon="refresh" onClick={() => { setDone(false); retry(); }}>Again</Button>
         {done && plan.complete
           ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>

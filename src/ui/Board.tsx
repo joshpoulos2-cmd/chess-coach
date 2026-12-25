@@ -2,6 +2,7 @@ import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { Key } from 'chessground/types';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { dests } from '../core/chess';
@@ -13,15 +14,17 @@ interface Props {
   fen: string;
   orientation: Color;
   /** Side the user may move right now. */
-  movable?: Color | false;
+  movable?: Color | 'both' | false;
   onMove?: (uci: string) => void;
   lastMove?: [string, string] | null;
   arrows?: Arrow[];
   /** Allow queueing a move on the opponent's turn. */
   premove?: boolean;
+  /** Drawn over the squares: arrows, rings, badges. */
+  children?: ComponentChildren;
 }
 
-export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false }: Props) {
+export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const latest = useRef({ fen, onMove });
@@ -68,7 +71,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       turnColor: turn,
       check: chess.inCheck() ? turn : false,
       lastMove: (lastMove ?? undefined) as Key[] | undefined,
-      movable: { color: movable || undefined, dests: movable === turn ? (dests(chess) as Map<Key, Key[]>) : new Map() },
+      movable: { color: movable || undefined, dests: movable === turn || movable === 'both' ? (dests(chess) as Map<Key, Key[]>) : new Map() },
     });
     // A queued move plays the moment it is your turn; an illegal one is dropped.
     if (!premove || !movable) api.current?.cancelPremove();
@@ -86,6 +89,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   return (
     <div class="board">
       <div class="cg-wrap" ref={el} />
+      {children}
       {promo && (
         <div class="promo" onClick={() => { setPromo(null); setResync((n) => n + 1); }}>
           <div class="promo-box" role="dialog" aria-label="Choose a piece">

@@ -141,7 +141,7 @@ export function recordGame(store: Store, game: Game, score: number | null, cat: 
 
 /** Moves you have made in this sitting; with two or more, abandoning the game is a loss. */
 export function movesMade(g: CurrentGame): number {
-  const start = g.clock?.from ?? (g.rated ? 0 : g.moves.length);
+  const start = g.clock?.from ?? g.from ?? 0;
   const first = g.startFen.split(' ')[1] === g.userColor[0] ? 0 : 1;
   return g.moves.reduce((n, _, i) => n + (i >= start && i % 2 === first ? 1 : 0), 0);
 }

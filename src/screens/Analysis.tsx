@@ -5,7 +5,14 @@ import { loadEco, openingName } from '../core/eco';
 import { getEngine } from '../core/engine';
 import { newCard } from '../core/srs';
 import { acceptedMoves, analyseGame, biggestMistakes } from '../core/review';
-import type { Card, Game, GameReview } from '../core/types';
+import { CLASS_NAME, CLASS_ORDER, isError, isSlip, performance, phaseOf, PHASES } from '../core/classify';
+import type { Card, Color, Game, GameReview } from '../core/types';
+import { AidsSheet } from '../ui/AidsSheet';
+import { ClassIcon } from '../ui/badges';
+import { EvalBar } from '../ui/EvalBar';
+import { Overlay } from '../ui/Overlay';
+import { captures, PlayerRow } from '../ui/PlayerRow';
+import { marks, useLive } from '../ui/useLive';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Progress } from '../ui/common';
 import { EvalGraph } from '../ui/EvalGraph';
@@ -33,10 +40,43 @@ async function runReview(game: Game, progress: (f: number) => void, signal: Abor
   });
 }
 
+/** Counts of each grade, accuracy and an estimate by phase, for both players. */
+function Summary({ game, review, fens }: { game: Game; review: GameReview; fens: string[] }) {
+  const sides = game.userColor === 'white' ? (['w', 'b'] as const) : (['b', 'w'] as const);
+  const movesOf = (side: 'w' | 'b', phase?: string) => review.moves.filter((_, i) =>
+    fens[i]!.split(' ')[1] === side && (!phase || phaseOf(fens[i]!) === phase));
+  const estimate = (side: 'w' | 'b', phase: string) => {
+    const mine = movesOf(side, phase);
+    return mine.length < 5 ? 'Short' : performance(mine.reduce((s, m) => s + m.accuracy, 0) / mine.length);
+  };
+  return (
+    <>
+      <table class="counts">
+        <thead><tr><th>{game.white} vs {game.black}</th><th>You</th><th>Them</th></tr></thead>
+        <tbody>
+          <tr><th>Accuracy</th>{sides.map((s) => <td key={s}>{review.accuracy[s === 'w' ? 'white' : 'black']}%</td>)}</tr>
+          {CLASS_ORDER.filter((c) => review.moves.some((m) => m.cls === c)).map((c) => (
+            <tr key={c}>
+              <th><span><ClassIcon cls={c} size={16} />{CLASS_NAME[c]}</span></th>
+              {sides.map((s) => <td key={s}>{movesOf(s).filter((m) => m.cls === c).length}</td>)}
+            </tr>
+          ))}
+          {PHASES.filter((ph) => review.moves.some((_, i) => phaseOf(fens[i]!) === ph)).map((ph) => (
+            <tr key={ph}><th>{ph[0]!.toUpperCase() + ph.slice(1)} play</th>{sides.map((s) => <td key={s}>{estimate(s, ph)}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="muted small">Phase figures are a rough Elo estimate from how accurate those moves were.</p>
+    </>
+  );
+}
+
 function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const { fens, sans } = useMemo(() => replay(game.startFen, game.moves), [game.id]);
   const [at, setAt] = useState(0);
   const [showBest, setShowBest] = useState(false);
+  const [aidsOpen, setAidsOpen] = useState(false);
+  const aids = useStore().data.profile.settings.studyAids;
   const list = useRef<HTMLDivElement>(null);
   const move = at > 0 ? review.moves[at - 1] : null;
   const pick = (i: number) => { setAt(Math.max(0, Math.min(sans.length, i))); setShowBest(false); };
@@ -45,34 +85,37 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const better = move && move.uci !== move.best && move.best;
   const viewingBest = showBest && better;
   const uci = at > 0 ? game.moves[at - 1]! : null;
+  const shown = viewingBest ? fens[at - 1]! : fens[at]!;
+  const live = useLive(viewingBest ? null : shown, aids);
   const acc = review.accuracy[game.userColor];
-  const count = review.moves.filter((m, i) => (m.cls === 'mistake' || m.cls === 'blunder')
-    && fens[i]!.split(' ')[1] === game.userColor[0]).length;
+  const count = review.moves.filter((m, i) => isError(m.cls) && fens[i]!.split(' ')[1] === game.userColor[0]).length;
 
   // Your slips worth a second look, in the order they happened.
-  const slips = review.moves.flatMap((m, i) => (['inaccuracy', 'mistake', 'blunder'].includes(m.cls)
-    && fens[i]!.split(' ')[1] === game.userColor[0] ? [i + 1] : []));
+  const slips = review.moves.flatMap((m, i) => (isSlip(m.cls) && fens[i]!.split(' ')[1] === game.userColor[0] ? [i + 1] : []));
   const nextSlip = slips.find((i) => i > at) ?? slips[0];
+  const top: Color = game.userColor === 'white' ? 'black' : 'white';
+  const material = captures(game.startFen, game.moves.slice(0, viewingBest ? at - 1 : at));
+  const row = (side: Color) => (
+    <PlayerRow name={side === 'white' ? game.white : game.black} color={side} taken={material.taken[side]} lead={material.lead[side]} />
+  );
 
   return (
+    <>
     <BoardScreen
       title={game.opening ?? 'Game review'} sub={`Your accuracy ${acc}%, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
       onBack={() => back('/you')}
+      above={<><EvalBar value={live.a ?? review.evals[at]!} orientation={game.userColor} on={aids.bar} />{row(top)}</>}
       board={<Board
-        fen={viewingBest ? fens[at - 1]! : fens[at]!} orientation={game.userColor}
+        fen={shown} orientation={game.userColor}
         lastMove={!viewingBest && uci ? [uci.slice(0, 2), uci.slice(2, 4)] : null}
-        arrows={viewingBest ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }] : []} />}
+        arrows={viewingBest ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }] : []}>
+        {!viewingBest && <Overlay orientation={game.userColor} {...marks(shown, game.userColor, aids, live.a, live.threat)}
+          badge={aids.feedback && move && uci ? { square: uci.slice(2, 4), cls: move.cls } : null} />}
+      </Board>}
+      below={row(game.userColor)}
       panel={<>
         <EvalGraph evals={review.evals} at={at} onPick={pick} />
-        {move
-          ? <Feedback tone={move.cls === 'blunder' || move.cls === 'mistake' ? 'bad' : move.cls === 'inaccuracy' ? 'warn' : 'info'}
-              title={`${sans[at - 1]}: ${move.cls}`}>
-              {move.note}
-              {better && <> <button type="button" class="chip good" onClick={() => setShowBest(!showBest)}>
-                {showBest ? 'Back to the game' : `Show ${move.bestSan}`}</button></>}
-            </Feedback>
-          : <Feedback title={`${game.white} vs ${game.black}`}>Step through the moves. Dots mark how good each one was.</Feedback>}
-        <div class="moves" ref={list}>
+        {sans.length > 0 && <div class="movestrip" ref={list}>
           {sans.map((san, i) => (
             <>
               {i % 2 === 0 && <span>{i / 2 + 1}.</span>}
@@ -81,16 +124,27 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
               </button>
             </>
           ))}
-        </div>
+        </div>}
+        {move
+          ? <Feedback tone={move.cls === 'blunder' || move.cls === 'mistake' || move.cls === 'miss' ? 'bad' : move.cls === 'inaccuracy' ? 'warn' : 'info'}
+              title={`${sans[at - 1]}: ${CLASS_NAME[move.cls]}`}>
+              {move.note}
+              {better && <> <button type="button" class="chip good" onClick={() => setShowBest(!showBest)}>
+                {showBest ? 'Back to the game' : `Show ${move.bestSan}`}</button></>}
+            </Feedback>
+          : <Summary game={game} review={review} fens={fens} />}
       </>}
       actions={<>
-        <Button icon="first" label="Start" onClick={() => pick(0)} />
-        <Button icon="back" label="Previous move" onClick={() => pick(at - 1)} />
-        <Button icon="next" label="Next move" onClick={() => pick(at + 1)} />
-        <Button icon="last" label="End" onClick={() => pick(sans.length)} />
+        <Button icon="aids" label="Aids" onClick={() => setAidsOpen(true)} />
+        <Button icon="back" label="Previous move" disabled={at === 0} onClick={() => pick(at - 1)} />
+        <Button icon="next" label="Next move" disabled={at === sans.length} onClick={() => pick(at + 1)} />
+        <Button icon="search" label="Analyse" onClick={() => go(`/board/game/${encodeURIComponent(game.id)}/${at}`)} />
         {nextSlip && <Button variant="primary" onClick={() => pick(nextSlip)}>Next slip</Button>}
       </>}
     />
+    {aidsOpen && <AidsSheet aids={aids} onClose={() => setAidsOpen(false)}
+      onChange={(next) => void store.commit((tx) => { tx.profile.settings.studyAids = next; })} />}
+    </>
   );
 }
 

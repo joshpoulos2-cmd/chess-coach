@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { explain } from '../src/core/explain';
 import { parseInfo } from '../src/core/engine';
-import { biggestMistakes, buildReview, classify, moveAccuracy, terminalEval, winDrop, winPercent } from '../src/core/review';
+import { biggestMistakes, buildReview, moveAccuracy, terminalEval, winDrop, winPercent } from '../src/core/review';
 import { START_FEN } from '../src/core/chess';
 import { chooseWeak } from '../src/core/bot';
 
@@ -18,9 +18,7 @@ describe('review maths', () => {
     expect(moveAccuracy(10)).toBeCloseTo(63.6, 1);
     expect(moveAccuracy(100)).toBe(0);
   });
-  it('classifies by win percentage lost', () => {
-    expect([0, 2, 5, 10, 20, 21].map((d) => classify(d, false))).toEqual(['best', 'best', 'good', 'inaccuracy', 'mistake', 'blunder']);
-    expect(classify(4, true)).toBe('book');
+  it('measures the win percentage lost by the mover', () => {
     expect(winDrop(ev(0), ev(300), 'b')).toBeGreaterThan(20);
     expect(winDrop(ev(0), ev(300), 'w')).toBe(0);
   });

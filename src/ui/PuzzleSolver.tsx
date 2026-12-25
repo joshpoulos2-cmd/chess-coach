@@ -3,6 +3,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { exchange, NAME, replay, sanOf, tryMove, uciOf, VALUE } from '../core/chess';
 import { getEngine } from '../core/engine';
+import { go } from '../app';
+import { analyseLink } from '../core/position';
 import { whyLine, whyNot, type Refutation } from '../core/why';
 import { PuzzleRun } from '../core/puzzle';
 import { play } from '../core/sound';
@@ -250,6 +252,7 @@ export function PuzzleSolver(p: Props) {
     <>
       <Button icon="back" label="Previous move" disabled={shown === 0} onClick={() => step(shown - 1)} />
       <Button icon="next" label="Next move" disabled={shown === played.length} onClick={() => step(shown + 1)} />
+      <Button icon="search" label="Analyse" onClick={() => go(analyseLink(p.puzzle.fen, played))} />
       {p.doneActions}
       <Button variant="primary" onClick={p.onNext}>{p.nextLabel ?? 'Next puzzle'}</Button>
     </>

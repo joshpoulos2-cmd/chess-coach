@@ -6,6 +6,7 @@ import { START_FEN, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
 import { acceptedMoves, equallyGood, scoreMove } from '../core/models';
 import { buildLine } from '../core/pgn';
+import { analyseLink } from '../core/position';
 import { recordModel, recordQuestion } from '../core/record';
 import { play } from '../core/sound';
 import { Board, type Arrow } from '../ui/Board';
@@ -191,6 +192,7 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
       </>}
       actions={end ? <>
         <Button icon="back" label="Previous move" onClick={() => show(pos - 1)} />
+        <Button icon="search" label="Analyse" onClick={() => go(analyseLink(START_FEN, line.map((m) => m.uci)))} />
         <Button icon="refresh" onClick={onRestart}>Again</Button>
         {plan.complete
           ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>

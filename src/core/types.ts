@@ -15,6 +15,9 @@ export interface Settings {
   coach: boolean | null; // null = automatic (on under 1200)
   /** Last chosen time control, "180+2" or "none". */
   time: string;
+  /** Board help in bot games (off keeps them rated) and in review and analysis. */
+  aids: Aids;
+  studyAids: Aids;
 }
 
 /** A rating with its uncertainty: rd is Glicko's deviation, t the last rated game. */
@@ -85,7 +88,8 @@ export interface Card { id: string; created: number; fsrs: FsrsState; data: Card
 
 export interface Evaluation { cp: number; mate: number | null }
 
-export type MoveClass = 'book' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+export type MoveClass = 'book' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder' | 'brilliant' | 'great' | 'excellent' | 'miss';
+export interface Aids { bar: boolean; suggest: boolean; threats: boolean; feedback: boolean }
 
 export interface ReviewedMove {
   san: string; uci: string; best: string; bestSan: string; cls: MoveClass;
@@ -133,6 +137,8 @@ export interface CurrentGame {
   startFen: string;
   moves: string[];
   clock?: Clock;
+  /** Moves already on the board when the game began, from a repertoire line. */
+  from?: number;
 }
 
 export interface AppData {
