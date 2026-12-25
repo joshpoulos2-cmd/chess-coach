@@ -7,11 +7,14 @@ import { snapshots, takeSnapshot } from '../core/snapshots';
 import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
 import { BoardLab } from '../screens/BoardLab';
+import { Bots } from '../screens/Bots';
 import { Analysis } from '../screens/Analysis';
 import { Endgame } from '../screens/Endgame';
 import { Game } from '../screens/Game';
 import { Import } from '../screens/Import';
 import { Learn } from '../screens/Learn';
+import { Library } from '../screens/Library';
+import { Coords, Daily, Streak } from '../screens/Practice';
 import { Lesson } from '../screens/Lesson';
 import { Model } from '../screens/Model';
 import { InstallHint, Onboarding } from '../screens/Onboarding';
@@ -63,7 +66,7 @@ function useTrainingTime(training: boolean) {
 }
 
 function useTheme() {
-  const { theme, board, sound, haptics } = store.data.profile.settings;
+  const { theme, board, pieces, sound, haptics } = store.data.profile.settings;
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: light)');
     const apply = () => {
@@ -76,6 +79,7 @@ function useTheme() {
     return () => media.removeEventListener('change', apply);
   }, [theme]);
   useEffect(() => { document.documentElement.dataset.board = board; }, [board]);
+  useEffect(() => { document.documentElement.dataset.pieces = pieces; }, [pieces]);
   useEffect(() => configureFeedback(sound, haptics), [sound, haptics]);
 }
 
@@ -91,6 +95,9 @@ function screen(route: string[]) {
     case 'puzzles':
       if (b === 'train') return <Train key={c ?? 'mixed'} theme={c} />;
       if (b === 'rush') return <Rush />;
+      if (b === 'streak') return <Streak />;
+      if (b === 'daily') return <Daily />;
+      if (b === 'coords') return <Coords />;
       return <Puzzles />;
     case 'review': return <Review />;
     case 'learn': return <Learn tab={b ?? 'lessons'} />;
@@ -101,13 +108,14 @@ function screen(route: string[]) {
       if (c === 'learn') return <OpeningTrain key="learn" id={b!} line={Number(d ?? 0)} />;
       if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} focus={d === undefined ? undefined : Number(d)} />;
       return <Opening id={b ?? ''} />;
-    case 'play': return <Play />;
+    case 'play': return b === 'bots' ? <Bots /> : <Play />;
     case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
     case 'import': return <Import />;
     case 'board': return <BoardLab key={route.join('/')} args={route.slice(1)} />;
     case 'you': return <You />;
+    case 'games': return <Library />;
     case 'settings': return <Settings />;
     case 'backup': return <Backup />;
     case 'about': return <About />;

@@ -2,8 +2,7 @@ import { Chess, type PieceSymbol } from 'chess.js';
 import { material, replay, VALUE } from '../core/chess';
 import { formatClock } from '../core/clock';
 import type { Color } from '../core/types';
-
-const BASE = `${import.meta.env.BASE_URL}pieces/staunty/`;
+import { pieceUrl } from './piece';
 
 /** What each side has taken over these moves, and who is ahead on the board. */
 export function captures(startFen: string, moves: string[]) {
@@ -25,7 +24,7 @@ export function PlayerRow({ name, color, taken, lead, ms, active }: {
     <div class={`player-row${active ? ' active' : ''}${ms !== undefined && ms < 20_000 ? ' low' : ''}`}>
       <span class="name">{name}</span>
       <span class="taken" aria-label={`Captured: ${taken.length}`}>
-        {taken.map((t, i) => <img key={i} src={`${BASE}${theirs}${t.toUpperCase()}.svg`} alt="" />)}
+        {taken.map((t, i) => <img key={i} src={pieceUrl(theirs + t.toUpperCase())} alt="" />)}
         {lead > 0 && <em>+{lead}</em>}
       </span>
       {ms !== undefined && <time>{formatClock(ms)}</time>}

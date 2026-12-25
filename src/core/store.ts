@@ -12,7 +12,7 @@ export const defaultProfile = (): Profile => ({
   elo: { puzzle: 800, play: 700 },
   count: { puzzle: 0, play: 0 },
   themes: {},
-  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, theme: 'dark', coach: null, time: 'none',
+  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, theme: 'dark', coach: null, time: 'none', pieces: 'staunty', bot: '',
       aids: { bar: false, suggest: false, threats: false, feedback: false },
       studyAids: { bar: true, suggest: true, threats: true, feedback: true } },
   days: {},

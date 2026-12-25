@@ -7,7 +7,7 @@ const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export default defineConfig({
   base: './',
-  resolve: { alias: { '#openings': at('./content/openings.mjs'), '#lessons': at('./content/lessons.mjs'), '#endgames': at('./content/endgames.mjs'), '#games': at('./content/games.mjs') } },
+  resolve: { alias: { '#openings': at('./content/openings.mjs'), '#lessons': at('./content/lessons.mjs'), '#endgames': at('./content/endgames.mjs'), '#games': at('./content/games.mjs'), '#bots': at('./content/bots.mjs') } },
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   plugins: [
     preact(),
@@ -40,5 +40,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], exclude: ['tests/style-strength/**', '**/node_modules/**'] },
 } as never);

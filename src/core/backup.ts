@@ -38,6 +38,9 @@ function validate(d: unknown): string | null {
   if (p.accounts !== undefined && !every(p.accounts, (x) => str(x.name) && typeof x.check === 'boolean' && num(x.last) && num(x.seen))) return 'saved accounts';
   if (p.external !== undefined && !every(p.external, (x) => num(x.elo) && num(x.t))) return 'outside ratings';
   if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
+  if (p.best !== undefined && !(isObj(p.best) && Object.values(p.best).every(num))) return 'best scores';
+  if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
+  if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';
   const logOk = Array.isArray(d.log) && d.log.every((e) => isObj(e) && str(e.id) && num(e.t) && num(e.elo)
     && (e.k === 'play' || (e.k === 'puzzle' && str(e.pid) && strs(e.themes))));

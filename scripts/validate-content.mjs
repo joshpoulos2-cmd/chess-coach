@@ -1,5 +1,8 @@
 import {Chess} from 'chess.js'; import {spawn} from 'child_process'; import fs from 'fs';
-import O from '../content/openings.mjs'; import L from '../content/lessons.mjs';
+import {pathToFileURL} from 'url';
+// OPENINGS=file or LESSONS=file checks another content file instead.
+const load=async(e,d)=>process.env.OPENINGS||process.env.LESSONS?(process.env[e]?(await import(pathToFileURL(process.env[e]).href)).default:[]):(await import(d)).default;
+const O=await load('OPENINGS','../content/openings.mjs'), L=await load('LESSONS','../content/lessons.mjs');
 const [shard,of]=(process.argv[2]||'0/1').split('/').map(Number);let job=0;const ONLY=process.argv[3]?.split(',');const mineJob=()=>job++%of===shard;
 const sf=spawn('node',['node_modules/stockfish/bin/stockfish-19-lite-single.js']); let cb,buf='',last;
 sf.stdout.on('data',d=>{buf+=d;const x=buf.split('\n');buf=x.pop();for(const l of x){if(l.includes(' score '))last=l;if(l.startsWith('bestmove'))cb(l.split(' ')[1].trim())}});

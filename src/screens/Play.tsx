@@ -2,12 +2,14 @@ import { useState } from 'preact/hooks';
 import openings from '#openings';
 import { go, store, useStore } from '../app';
 import { BOT_LEVELS, nearestLevel } from '../core/bot';
+import { eloText, findBot, opponentName, STYLES } from '../core/bots';
 import { START_FEN } from '../core/chess';
 import { category, CLASSICAL, controlKey, controlLabel, newClock, parseControl, PRESETS } from '../core/clock';
 import { buildLine } from '../core/pgn';
 import { describeRating, ratingOf } from '../core/rating';
 import { abandonGame, lossOnAbandon, newId } from '../core/record';
 import { AID_NAMES, AidsSheet, anyAid } from '../ui/AidsSheet';
+import { Avatar } from '../ui/Avatar';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
 
@@ -29,7 +31,9 @@ export function Play() {
   const rating = ratingOf(p, cat);
   const matched = nearestLevel(rating.elo);
   const [chosen, setElo] = useState<number | null>(null);
-  const elo = chosen ?? matched;
+  const bot = findBot(p.settings.bot);
+  const elo = bot?.elo ?? chosen ?? matched;
+  const [sheet, setSheet] = useState<'person' | null>(null);
   const [colour, setColour] = useState<'white' | 'random' | 'black'>('random');
   const [start, setStart] = useState('');
   // Coach mode stops the game, so it starts off whenever there is a clock.
@@ -62,7 +66,7 @@ export function Play() {
       if (!control && coachChoice !== null)
         tx.profile.settings.coach = coach === (tx.profile.elo.play < 1200) ? null : coach;
       tx.current({
-        id: newId(), startedAt: Date.now(), userColor, botElo: elo, coach, rated: !opening && !anyAid(tx.profile.settings.aids), startFen: START_FEN, moves, from: moves.length,
+        id: newId(), startedAt: Date.now(), userColor, botElo: elo, ...(bot ? { bot: bot.id } : {}), coach, rated: !opening && !anyAid(tx.profile.settings.aids), startFen: START_FEN, moves, from: moves.length,
         ...(control ? { clock: newClock(control, moves.length) } : {}),
       });
     });
@@ -84,7 +88,7 @@ export function Play() {
       {current && (
         <section class="hero">
           <h2>Game in progress</h2>
-          <p>You have {current.userColor} against {current.botElo}. {current.moves.length} half moves played.</p>
+          <p>You have {current.userColor} against {opponentName(current)}. {current.moves.length} half moves played.</p>
           <Button variant="primary" block onClick={() => go('/game')}>Resume game</Button>
         </section>
       )}
@@ -122,12 +126,16 @@ export function Play() {
       </section>
       <section class="panel">
         <div class="setting">
-          <h2>Opponent: {elo}</h2>
+          <button type="button" class="opponent" onClick={() => go('/play/bots')}>
+            {bot && <Avatar id={bot.id} />}
+            <span><b>{bot?.name ?? 'Coach'}, {eloText(elo)}</b><small>{bot ? `${STYLES[bot.style].label}. ${bot.blurb}` : 'Any strength you like, with no particular habits.'}</small></span>
+            <em>Change</em>
+          </button>
           <p class="muted small">
             {elo === matched ? 'Matched to you' : elo > matched ? 'Stronger than you' : 'Easier than you'}. Your {CATEGORY_NAME[cat]} rating is {describeRating(rating)}.
           </p>
-          <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
-            onInput={(e) => setElo(Number(e.currentTarget.value))} />
+          {!bot && <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
+            onInput={(e) => setElo(Number(e.currentTarget.value))} />}
         </div>
         <div class="setting">
           <h3>Your colour</h3>
@@ -153,10 +161,18 @@ export function Play() {
           lead={<Icon name="aids" />} onClick={() => setAidsOpen(true)} />
         <Row title="Analysis board" sub="Any position, FEN or PGN" lead={<Icon name="search" />} onClick={() => go('/board')} />
         <Row title="Review your own games" sub="Import from chess.com, Lichess or PGN" lead={<Icon name="import" />} onClick={() => go('/import')} />
+        <Row title="Play a person" sub="On chess.com or Lichess" lead={<Icon name="you" />} onClick={() => setSheet('person')} />
       </List>
       <div class="play-go">
         <Button variant="primary" block onClick={startNew}>{`${current ? 'New game' : 'Play'}${control ? ` ${controlLabel(time)}` : ''}`}</Button>
       </div>
+      {sheet === 'person' && (
+        <Sheet title="Play a person" onClose={() => setSheet(null)}>
+          <p class="muted">Play there, then import the game here to review it.</p>
+          <Button onClick={() => window.open('https://www.chess.com/play/online', '_blank', 'noopener')}>Open chess.com</Button>
+          <Button onClick={() => window.open('https://lichess.org/', '_blank', 'noopener')}>Open Lichess</Button>
+        </Sheet>
+      )}
       {aidsOpen && (
         <AidsSheet aids={p.settings.aids} onClose={() => setAidsOpen(false)}
           onChange={(next) => void store.commit((tx) => { tx.profile.settings.aids = next; })} />

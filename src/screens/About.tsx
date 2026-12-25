@@ -7,12 +7,15 @@ const CREDITS: [string, string, string][] = [
   ['chess.js', 'BSD-2-Clause, by Jeff Hlywa', 'https://github.com/jhlywa/chess.js'],
   ['Lichess puzzle database', 'CC0', 'https://database.lichess.org/#puzzles'],
   ['Lichess opening names', 'CC0', 'https://github.com/lichess-org/chess-openings'],
+  ['Classic pieces by Colin M.L. Burnett', 'GPL, as shipped with chessground', 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces'],
   ['Staunty pieces by sadsnake1', 'CC BY-NC-SA 4.0', 'https://github.com/lichess-org/lila/tree/master/public/piece/staunty'],
 ];
 
 export function About() {
   return (
     <Page title="About" back={() => back('/you')}>
+      <p class="muted">Lessons, puzzles, openings, endgames and model games, a review queue, and games against computer opponents with analysis. It works offline, and your progress stays on this device.</p>
+      <p class="muted">Elo here is an in-app estimate. It is not an official rating of any federation or website.</p>
       <p class="muted">Chess Coach is free software under the GPL, version 3 or later. It comes with no warranty.</p>
       <List>
         {CREDITS.map(([name, sub, url]) => (

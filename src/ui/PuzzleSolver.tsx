@@ -69,6 +69,8 @@ interface Props {
   gradeAtEnd?: boolean;
   /** One attempt only, no help (rush and placement). */
   strict?: boolean;
+  /** Offers to pass on this puzzle without answering (streak). */
+  onSkip?: () => void;
   revealTheme?: boolean;
   /** Explain this theme first when the puzzle has several. */
   focusTheme?: string;
@@ -246,7 +248,9 @@ export function PuzzleSolver(p: Props) {
       <Feedback title={`${side} to move`}>{status === 'waiting' ? 'Watch the last move.' : 'Find the best move.'}</Feedback>
     );
 
-  const actions = p.strict ? null : refuted ? (
+  const actions = p.strict ? (
+    p.onSkip && !solved && status !== 'wrong' ? <Button onClick={p.onSkip}>Skip this one</Button> : null
+  ) : refuted ? (
     <Button variant="primary" onClick={backToPuzzle}>Back to puzzle</Button>
   ) : status === 'solved' ? (
     <>

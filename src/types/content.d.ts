@@ -35,3 +35,20 @@ declare module '#games' {
   const games: ModelGame[];
   export default games;
 }
+
+declare module '#bots' {
+  export type Style = 'attacker' | 'trader' | 'solid' | 'gambit' | 'endgame' | 'positional' | 'trapper' | 'wild' | 'counter'
+    | 'defender' | 'pawnstorm' | 'knights' | 'bishops' | 'queen' | 'rush' | 'balanced';
+  export interface Bot {
+    id: string; name: string; elo: number; style: Style;
+    /** Section heading in the picker. */
+    group: string;
+    blurb: string;
+    /** Ids in content/openings. */
+    openings: { white: string[]; black: string[] };
+    /** Said once: at the start, after the bot wins and after it loses. */
+    lines: { start: string; win: string; lose: string };
+  }
+  const bots: Bot[];
+  export default bots;
+}

@@ -6,6 +6,7 @@ import type { ImportSource } from '../core/types';
 import { activeDay, formatTime, lastDays, streak, themeLabel } from '../core/stats';
 import { Button, List, Page, Progress, Row, Segmented } from '../ui/common';
 import { EloChart } from '../ui/EloChart';
+import { gameRow } from './Library';
 import { Icon } from '../ui/icons';
 
 const RATINGS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'Untimed']] as const;
@@ -14,7 +15,6 @@ export function You() {
   const { profile: p, log, games } = useStore().data;
   const [range, setRange] = useState<30 | 90 | 0>(30);
   const [series, setSeries] = useState<'puzzle' | 'none' | 'bullet' | 'blitz' | 'rapid'>('puzzle');
-  const [all, setAll] = useState(false);
   const since = range ? Date.now() - range * 86_400_000 : 0;
   const points = log.filter((e) => e.t >= since && (series === 'puzzle'
     ? e.k === 'puzzle' && e.mode !== 'review' && e.mode !== 'rush'
@@ -100,12 +100,8 @@ export function You() {
       <section class="section">
         <h3>Games</h3>
         <List>
-          {(all ? list : list.slice(0, 5)).map((g) => (
-            <Row key={g.id} title={`${g.white} vs ${g.black}`} onClick={() => go(`/analysis/${g.id}`)}
-              sub={`${new Date(g.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${g.opening ? `, ${g.opening}` : ''}`}
-              trail={g.result === '1/2-1/2' ? '½-½' : g.result} />
-          ))}
-          {!all && list.length > 5 && <Row title={`Show all ${list.length} games`} onClick={() => setAll(true)} />}
+          {list.slice(0, 3).map(gameRow)}
+          {list.length > 0 && <Row title="All games" sub="Search, filter and your openings" trail={`${list.length}`} onClick={() => go('/games')} />}
           <Row title="Import games" lead={<Icon name="import" />} onClick={() => go('/import')} />
         </List>
       </section>

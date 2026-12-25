@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { dests } from '../core/chess';
 import type { Color } from '../core/types';
+import { pieceUrl } from './piece';
 
 export interface Arrow { from: string; to?: string; color?: 'green' | 'red' | 'blue' | 'yellow' }
 
@@ -96,7 +97,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
             {(['q', 'r', 'b', 'n'] as PieceSymbol[]).map((p) => (
               <button type="button" key={p} aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p as 'q']}
                 onClick={(e) => { e.stopPropagation(); setPromo(null); onMove?.(promo.from + promo.to + p); }}>
-                <img src={`${import.meta.env.BASE_URL}pieces/staunty/${promo.color}${p.toUpperCase()}.svg`} alt="" />
+                <img src={pieceUrl(promo.color + p.toUpperCase())} alt="" />
               </button>
             ))}
           </div>

@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { bookMove, restyle, type Bot } from './bots';
 import { uciOf } from './chess';
 import type { Engine, PvLine } from './engine';
 
@@ -30,7 +31,9 @@ export function weakParams(elo: number): WeakParams {
 export const WEAK_MULTIPV = 16;
 
 /** Softmax over centipawn loss, with a chance of overlooking a tactic or a mate in one. */
-export function chooseWeak(fen: string, lines: PvLine[], elo: number, rng: () => number = Math.random): string {
+export function chooseWeak(
+  fen: string, lines: PvLine[], elo: number, rng: () => number = Math.random, bot?: Bot,
+): string {
   const chess = new Chess(fen);
   const sign = chess.turn() === 'w' ? 1 : -1;
   const p = weakParams(elo);
@@ -46,8 +49,9 @@ export function chooseWeak(fen: string, lines: PvLine[], elo: number, rng: () =>
   const allowed = pool.filter((l) => top - score(l) <= p.maxLoss);
   const weights = allowed.map((l) => Math.exp(-(top - score(l)) / p.temperature));
   let r = rng() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < allowed.length; i++) if ((r -= weights[i]!) <= 0) return allowed[i]!.pv[0]!;
-  return allowed[0]!.pv[0]!;
+  let chosen = allowed[0]!.pv[0]!;
+  for (let i = 0; i < allowed.length; i++) if ((r -= weights[i]!) <= 0) { chosen = allowed[i]!.pv[0]!; break; }
+  return bot ? restyle(bot.style, fen, chosen, allowed.map((l) => ({ uci: l.pv[0]!, loss: top - score(l) }))) : chosen;
 }
 
 /** Node limit above the depth-limited range, so strength does not depend on the device. */
@@ -55,14 +59,18 @@ export const STRONG_NODES = 200_000;
 
 /** The choice of move never depends on the clock; only `delay`, how long it appears to take, does. */
 export async function botMove(
-  engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 400 + Math.random() * 800,
+  engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 400 + Math.random() * 800, bot?: Bot,
 ): Promise<string> {
   const started = Date.now();
+  const book = bot && bookMove(bot, fen);
   let move: string;
-  if (elo < 1400) {
+  if (book) {
+    move = book;
+  } else if (elo < 1400) {
     const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
-    move = chooseWeak(fen, a.lines, elo);
+    move = chooseWeak(fen, a.lines, elo, Math.random, bot);
   } else {
+    // Strong bots show their style in their openings only; after that the engine plays unbiased.
     move = (await engine.analyse(fen, { nodes: STRONG_NODES, elo, fresh: true, signal })).best;
   }
   await new Promise((r) => setTimeout(r, Math.max(0, delay - (Date.now() - started))));

@@ -7,7 +7,10 @@ export interface ThemeStat { elo: number; n: number; ok: number }
 
 export interface Settings {
   minutes: 10 | 20 | 30;
-  board: 'moss' | 'walnut' | 'slate' | 'sand';
+  board: 'moss' | 'walnut' | 'slate' | 'sand' | 'ocean' | 'plum' | 'graphite' | 'cherry';
+  pieces: 'staunty' | 'cburnett';
+  /** Chosen opponent id; empty for the plain Coach. */
+  bot: string;
   sound: boolean;
   haptics: boolean;
   coords: boolean;
@@ -51,6 +54,12 @@ export interface Profile {
   endgames: Record<string, EndgameStat>;
   models: Record<string, ModelStat>;
   rushBest: number;
+  /** Best scores of the other practice modes, keyed "rush5", "streak", "coords-white". */
+  best?: Record<string, number>;
+  /** Results against each named opponent. */
+  botRecord?: Record<string, { w: number; d: number; l: number }>;
+  /** Today's puzzle, fixed once shown. */
+  daily?: { date: string; puzzle: Puzzle; done?: boolean };
   plan: Plan | null;
   pending: Puzzle | null;
   lastBackup: number;
@@ -67,7 +76,7 @@ export interface Profile {
   external?: Partial<Record<`${ImportSource}:${'bullet' | 'blitz' | 'rapid'}`, { elo: number; t: number }>>;
 }
 
-export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement';
+export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily';
 
 export type LogEntry =
   | { id: string; t: number; k: 'puzzle'; pid: string; rating: number; themes: string[]; ok: boolean; ms: number; mode: PuzzleMode; elo: number }
@@ -115,6 +124,7 @@ export interface Game {
   startFen: string;
   moves: string[]; // UCI
   botElo?: number;
+  bot?: string;
   rated?: boolean;
   opening?: string;
   /** Imported games: your rating there and the clock category. */
@@ -132,6 +142,7 @@ export interface CurrentGame {
   startedAt: number;
   userColor: Color;
   botElo: number;
+  bot?: string;
   coach: boolean;
   rated: boolean;
   startFen: string;

@@ -7,6 +7,10 @@ cg-board { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%,
 [data-board='walnut'] { --sq-light: #ead9bd; --sq-dark: #a47c58; }
 [data-board='slate'] { --sq-light: #dbe0e3; --sq-dark: #71859a; }
 [data-board='sand'] { --sq-light: #f1e7cf; --sq-dark: #bfa274; }
+[data-board='ocean'] { --sq-light: #d8e8e4; --sq-dark: #4f8f8a; }
+[data-board='plum'] { --sq-light: #e8dfe9; --sq-dark: #8b6f96; }
+[data-board='graphite'] { --sq-light: #cfd0cc; --sq-dark: #6d6f6a; }
+[data-board='cherry'] { --sq-light: #f0ddd3; --sq-dark: #a8605a; }
 cg-board square.last-move { background: rgba(232, 201, 58, 0.45); }
 cg-board square.selected { background: rgba(38, 66, 18, 0.45); }
 cg-board square.check { background: radial-gradient(ellipse at center, rgba(228, 58, 40, 0.95) 0%, rgba(228, 58, 40, 0.55) 40%, rgba(228, 58, 40, 0) 75%); }
@@ -42,3 +46,15 @@ cg-board square.move-dest:hover { background: rgba(24, 40, 14, 0.28); }
 cg-board square.premove-dest { background: radial-gradient(rgba(20, 60, 110, 0.4) 19%, transparent 20%); }
 cg-board square.premove-dest.oc { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 60, 110, 0.4) 80%); }
 cg-board square.current-premove { background: rgba(32, 100, 180, 0.55); }
+[data-pieces='cburnett'] .cg-wrap piece.pawn.white { background-image: url('/pieces/cburnett/wP.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.pawn.black { background-image: url('/pieces/cburnett/bP.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.knight.white { background-image: url('/pieces/cburnett/wN.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.knight.black { background-image: url('/pieces/cburnett/bN.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.bishop.white { background-image: url('/pieces/cburnett/wB.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.bishop.black { background-image: url('/pieces/cburnett/bB.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.rook.white { background-image: url('/pieces/cburnett/wR.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.rook.black { background-image: url('/pieces/cburnett/bR.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.queen.white { background-image: url('/pieces/cburnett/wQ.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.queen.black { background-image: url('/pieces/cburnett/bQ.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.king.white { background-image: url('/pieces/cburnett/wK.svg'); }
+[data-pieces='cburnett'] .cg-wrap piece.king.black { background-image: url('/pieces/cburnett/bK.svg'); }

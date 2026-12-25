@@ -39,11 +39,15 @@ export function Settings() {
       <div class="setting">
         <h3>Board</h3>
         <div class="swatches">
-          {(['moss', 'walnut', 'slate', 'sand'] as const).map((b) => (
+          {(['moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'] as const).map((b) => (
             <button type="button" key={b} data-board={b} class={s.board === b ? 'on' : ''} aria-label={`${b} board`} aria-pressed={s.board === b}
               onClick={() => set('board', b)} />
           ))}
         </div>
+      </div>
+      <div class="setting">
+        <h3>Pieces</h3>
+        <Segmented label="Pieces" value={s.pieces} onChange={(v) => set('pieces', v)} options={[['staunty', 'Staunty'], ['cburnett', 'Classic']]} />
       </div>
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />

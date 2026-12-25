@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
+import { findBot, opponentName } from '../core/bots';
 import { posKey, replay, START_FEN, tryMove, uciOf } from '../core/chess';
 import { CLASS_NAME, judge, praise } from '../core/classify';
 import {
@@ -26,7 +27,7 @@ import { MoveStrip } from '../ui/MoveStrip';
 import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useLive } from '../ui/useLive';
 
-interface Ending { title: string; text: string; tone: 'good' | 'bad' | 'info'; gameId: string }
+interface Ending { title: string; text: string; tone: 'good' | 'bad' | 'info'; gameId: string; /** The opponent's parting line. */ said?: string }
 
 const CATEGORY_NAME = { none: 'Play', bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
 
@@ -142,16 +143,18 @@ function Table({ game }: { game: CurrentGame }) {
     const before = ratingOf(store.data.profile, cat).elo;
     const record: GameRecord = {
       id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves,
-      white: g.userColor === 'white' ? 'You' : `Coach ${g.botElo}`,
-      black: g.userColor === 'black' ? 'You' : `Coach ${g.botElo}`,
-      result, botElo: g.botElo, rated: g.rated,
+      white: g.userColor === 'white' ? 'You' : opponentName(g),
+      black: g.userColor === 'black' ? 'You' : opponentName(g),
+      result, botElo: g.botElo, rated: g.rated, ...(g.bot ? { bot: g.bot } : {}),
       ...(g.clock ? { control: `${g.clock.base / 1000}+${g.clock.inc / 1000}` } : {}),
     };
     void recordGame(store, record, g.rated ? score : null, cat);
     const now = ratingOf(store.data.profile, cat).elo;
     const delta = now - before;
+    const said = score === 0 ? findBot(g.bot)?.lines.win : score === 1 ? findBot(g.bot)?.lines.lose : undefined;
     setEnding({
       gameId: g.id,
+      said,
       tone: score === 1 ? 'good' : score === 0 ? 'bad' : 'info',
       title: score === 1 ? 'You won' : score === 0 ? 'You lost' : 'Draw',
       text: `${text} ${g.rated ? `${CATEGORY_NAME[cat]} Elo ${now} (${delta >= 0 ? '+' : ''}${delta}).` : 'Unrated game.'}`,
@@ -231,7 +234,7 @@ function Table({ game }: { game: CurrentGame }) {
     const stop = () => thinking.abort();
     signal.addEventListener('abort', stop);
     const delay = clock ? Math.max(0, think.current.ms - spent(timer.current)) : undefined;
-    botMove(getEngine(), fen, game.botElo, thinking.signal, delay).then(
+    botMove(getEngine(), fen, game.botElo, thinking.signal, delay, findBot(game.bot)).then(
       (uci) => {
         if (thinking.signal.aborted) return;
         const m = tryMove(replay(game.startFen, game.moves).chess, uci);
@@ -367,7 +370,7 @@ function Table({ game }: { game: CurrentGame }) {
       // How the position looks from the bot's side.
       const botCp = a.cp * (me === 'w' ? -1 : 1);
       if (botCp <= -150 || (sans.length >= 40 && botCp <= 30)) void finish('1/2-1/2', 'Draw agreed.');
-      else setNotice(`Coach ${game.botElo} declines the draw.`);
+      else setNotice(`${opponentName(game)} declines the draw.`);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
     } finally {
@@ -377,7 +380,7 @@ function Table({ game }: { game: CurrentGame }) {
   const rematch = () => {
     void store.commit((tx) => {
       tx.current({
-        id: newId(), startedAt: Date.now(), userColor: game.userColor === 'white' ? 'black' : 'white', botElo: game.botElo,
+        id: newId(), startedAt: Date.now(), userColor: game.userColor === 'white' ? 'black' : 'white', botElo: game.botElo, ...(game.bot ? { bot: game.bot } : {}),
         coach: game.coach, rated: !anyAid(tx.profile.settings.aids), startFen: START_FEN, moves: [],
         ...(clock ? { clock: newClock({ base: clock.base / 1000, inc: clock.inc / 1000 }, 0) } : {}),
       });
@@ -395,7 +398,11 @@ function Table({ game }: { game: CurrentGame }) {
     }
   };
 
-  const status = ending ? <Feedback tone={ending.tone} title={ending.title}>{ending.text}</Feedback>
+  // The opponent greets you once, on your first turn.
+  const greeting = myTurn && game.moves.length - (game.from ?? 0) <= 1 ? findBot(game.bot)?.lines.start : undefined;
+  const status = ending ? (
+    <Feedback tone={ending.tone} title={ending.title}>{ending.text}{ending.said && <q class="said">{ending.said}</q>}</Feedback>
+  )
     : error ? <Feedback tone="warn" title="Engine problem">{error}</Feedback>
     : warning ? <Feedback tone="warn" title="Take it back?">{warning}</Feedback>
     : view !== null && view < ply ? <Feedback title="Looking back">Tap the latest move or the arrow to return to the game.</Feedback>
@@ -406,7 +413,7 @@ function Table({ game }: { game: CurrentGame }) {
       </div>
     )
     : <Feedback title={notice || (checking ? 'Checking your move' : myTurn ? (chess.inCheck() ? 'You are in check' : 'Your move') : 'Thinking')}>
-      {sans.length ? '' : 'Start by taking the centre.'}
+      {greeting ? <q class="said">{greeting}</q> : sans.length ? '' : 'Start by taking the centre.'}
     </Feedback>;
   const look = (n: number) => setView(n >= ply ? null : Math.max(0, n));
 
@@ -432,7 +439,7 @@ function Table({ game }: { game: CurrentGame }) {
   const top: Color = orientation === 'white' ? 'black' : 'white';
   const material = captures(game.startFen, game.moves.slice(0, at));
   const row = (side: Color) => (
-    <PlayerRow name={side === game.userColor ? 'You' : `Coach ${game.botElo}`} color={side} taken={material.taken[side]} lead={material.lead[side]}
+    <PlayerRow name={side === game.userColor ? 'You' : opponentName(game)} color={side} taken={material.taken[side]} lead={material.lead[side]}
       ms={clock ? left(side) : undefined} active={running && turn === side} />
   );
   const shownLast = gameMoves[at - 1];
@@ -441,7 +448,7 @@ function Table({ game }: { game: CurrentGame }) {
   return (
     <>
       <BoardScreen
-        title={`Coach ${game.botElo}`} sub={`${game.rated ? 'Rated' : 'Unrated'}${game.coach ? ', coach mode' : ''}`}
+        title={opponentName(game)} sub={`${game.rated ? 'Rated' : 'Unrated'}${game.coach ? ', coach mode' : ''}`}
         onBack={() => back('/play')}
         above={<><EvalBar value={evalShown} orientation={orientation} on={aids.bar} />{row(top)}</>}
         board={<Board fen={shownFen} orientation={orientation} lastMove={shownLast ? [shownLast.from, shownLast.to] : null}

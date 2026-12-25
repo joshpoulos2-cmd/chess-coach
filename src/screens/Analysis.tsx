@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Mistakes } from '../ui/Mistakes';
 import { back, go, store, useStore } from '../app';
 import { replay } from '../core/chess';
 import { loadEco, openingName } from '../core/eco';
@@ -72,6 +73,7 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
 }
 
 function Viewer({ game, review }: { game: Game; review: GameReview }) {
+  const [practice, setPractice] = useState(false);
   const { fens, sans } = useMemo(() => replay(game.startFen, game.moves), [game.id]);
   const [at, setAt] = useState(0);
   const [showBest, setShowBest] = useState(false);
@@ -98,6 +100,8 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const row = (side: Color) => (
     <PlayerRow name={side === 'white' ? game.white : game.black} color={side} taken={material.taken[side]} lead={material.lead[side]} />
   );
+
+  if (practice) return <Mistakes game={game} review={review} onBack={() => setPractice(false)} />;
 
   return (
     <>
@@ -132,7 +136,10 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
               {better && <> <button type="button" class="chip good" onClick={() => setShowBest(!showBest)}>
                 {showBest ? 'Back to the game' : `Show ${move.bestSan}`}</button></>}
             </Feedback>
-          : <Summary game={game} review={review} fens={fens} />}
+          : <>
+              {count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
+              <Summary game={game} review={review} fens={fens} />
+            </>}
       </>}
       actions={<>
         <Button icon="aids" label="Aids" onClick={() => setAidsOpen(true)} />

@@ -1,3 +1,4 @@
+import { opponentName } from './bots';
 import { bumpPlan } from './daily';
 import { clockCategory, type Category } from './clock';
 import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
@@ -128,6 +129,11 @@ function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
     const { elo } = applyResult(p, cat, game.botElo, score);
     tx.log({ id: newId(), t: Date.now(), k: 'play', elo, opp: game.botElo, score, ...(cat === 'none' ? {} : { tc: cat }) });
   }
+  if (game.bot && game.result !== '*') {
+    const key = game.result === '1/2-1/2' ? 'd' : (game.result === '1-0') === (game.userColor === 'white') ? 'w' : 'l';
+    const old = p.botRecord?.[game.bot] ?? { w: 0, d: 0, l: 0 };
+    p.botRecord = { ...p.botRecord, [game.bot]: { ...old, [key]: old[key] + 1 } };
+  }
   tx.game(game);
   tx.current(null);
   today(p).games++;
@@ -153,12 +159,12 @@ export function abandonGame(store: Store) {
     const g = tx.data.current;
     if (!g) return;
     if (!lossOnAbandon(g)) return tx.current(null);
-    const coach = `Coach ${g.botElo}`;
+    const coach = opponentName(g);
     const moves = replay(g.startFen, g.moves).sans.length;
     fileGame(tx, {
       id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves.slice(0, moves),
       white: g.userColor === 'white' ? 'You' : coach, black: g.userColor === 'black' ? 'You' : coach,
-      result: g.userColor === 'white' ? '0-1' : '1-0', botElo: g.botElo, rated: true,
+      result: g.userColor === 'white' ? '0-1' : '1-0', botElo: g.botElo, rated: true, ...(g.bot ? { bot: g.bot } : {}),
     }, 0, clockCategory(g.clock));
   });
 }

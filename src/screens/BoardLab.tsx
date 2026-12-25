@@ -14,6 +14,7 @@ import { BoardScreen, Button, Feedback, Page, Segmented, Sheet } from '../ui/com
 import { EvalBar, evalText } from '../ui/EvalBar';
 import { MoveStrip } from '../ui/MoveStrip';
 import { Overlay } from '../ui/Overlay';
+import { pieceUrl } from '../ui/piece';
 import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useGrade, useLive } from '../ui/useLive';
 
@@ -34,7 +35,6 @@ function load(args: string[]): Tree {
 }
 
 const PIECE_NAMES: Record<PieceSymbol, string> = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
-const image = (code: string) => `${import.meta.env.BASE_URL}pieces/staunty/${code}.svg`;
 
 function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) => void; onCancel: () => void }) {
   const [pieces, setPieces] = useState(() => new Map(new Chess(fen, { skipValidation: true }).board().flat()
@@ -70,7 +70,7 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
         {squares.map((sq) => (
           <button type="button" key={sq} aria-label={sq} onClick={() => tap(sq)}
             class={(sq.charCodeAt(0) + Number(sq[1])) % 2 ? 'light' : 'dark'}>
-            {pieces.has(sq) && <img src={image(pieces.get(sq)!)} alt={pieces.get(sq)} />}
+            {pieces.has(sq) && <img src={pieceUrl(pieces.get(sq)!)} alt={pieces.get(sq)} />}
           </button>
         ))}
       </div>
@@ -80,7 +80,7 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
           return (
             <button type="button" key={code} class={brush === code ? 'on' : ''} aria-pressed={brush === code}
               aria-label={`${c === 'w' ? 'White' : 'Black'} ${PIECE_NAMES[t]}`} onClick={() => setBrush(code)}>
-              <img src={image(code)} alt="" />
+              <img src={pieceUrl(code)} alt="" />
             </button>
           );
         }))}
