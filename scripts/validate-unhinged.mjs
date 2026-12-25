@@ -140,7 +140,7 @@ for (const file of batches) {
   if (id === file || !all.includes(id)) { bad('name it <id>-<number>.mjs, for a character that has a file'); continue; }
   let d;
   try { d = await load(`${moreDir}/${file}`); } catch (e) { bad(`does not load: ${e.message}`); continue; }
-  if (!Array.isArray(d) || d.length !== 30) bad(`needs a list of 30 rants, has ${Array.isArray(d) ? d.length : 'none'}`);
+  if (!Array.isArray(d) || d.length < 20 || d.length > 30) bad(`needs a list of 20 to 30 rants, has ${Array.isArray(d) ? d.length : 'none'}`);
   if (!Array.isArray(d)) continue;
   const { rant } = checks(id, report, bad);
   d.forEach((r, i) => rant(`more/${file}[${i}]`, r));

@@ -328,7 +328,7 @@ export default {
     "My eye has started doing the thing.",
     "Ponder while losing.",
     "There is no refund for knowing that.",
-    "You're welcome, taxpayer.",
+    "That one's free. The next one costs you a rook.",
     "Now blink. You haven't blinked.",
     "Sleep on it. Someone should sleep.",
     "End of slide. There are no more slides.",
