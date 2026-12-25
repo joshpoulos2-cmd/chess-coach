@@ -24,9 +24,10 @@ import { EvalGraph } from '../ui/EvalGraph';
 import { BarButton, Bubble, GameFrame, Portrait, useOpening } from '../ui/GameFrame';
 import { analyseOnly, dropReview, reviewJob, saveReview } from '../ui/reviewJob';
 import { Spoken } from '../ui/Speak';
+import { useReviewTools } from '../ui/reviewTools';
 
-export async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal) {
-  await saveReview(game, await analyseOnly(game, progress, signal), progress, signal);
+export async function runReview(game: Game, progress: (f: number) => void, signal: AbortSignal, deepMs?: number) {
+  await saveReview(game, await analyseOnly(game, progress, signal, deepMs), progress, signal);
 }
 
 /** Counts of each grade, accuracy and an estimate by phase, for both players. */
@@ -103,7 +104,11 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const uci = at > 0 ? game.moves[at - 1]! : null;
   const tried = trying && retry.ok ? replay(fens[at - 1]!, [retry.uci!]).fens[1] : undefined;
   const shown = trying ? tried ?? fens[at - 1]! : viewingBest ? fens[at - 1]! : fens[at]!;
-  const live = useLive(viewingBest || trying || mode === 'summary' ? null : shown, aids);
+  // Lines, follow-up, time and drawing belong to every move and the summary, never the walk.
+  const tools = useReviewTools({ game, review, fens, at, shown, mode, run: runReview,
+    pick: (ply) => { pick(ply); setMode('all'); setExplore(false); } });
+  const live = useLive((viewingBest && !tools.lines) || trying || mode === 'summary' || tools.busy || tools.player.line ? null : shown,
+    tools.lines ? { ...aids, bar: true } : aids);
   // The walk shows the move and the better one, nothing else.
   const extras = mode === 'all';
   const opening = useOpening(fens);
@@ -153,6 +158,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         </div>
         <Button variant="primary" block onClick={() => { pick(keys[0] ?? 0); setMode(keys.length ? 'key' : 'all'); }}>Start review</Button>
         <Summary game={game} review={review} fens={fens} />
+        {tools.summary}
         <Story game={game} review={review} fens={fens} onPick={(ply) => { pick(ply); setMode('key'); }} />
         {count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
         <Button onClick={() => { pick(0); setMode('all'); }}>Every move</Button>
@@ -176,7 +182,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         <>
           {((i + black) % 2 === 0 || i === 0) && <span>{Math.floor((i + black) / 2) + 1}{(i + black) % 2 ? '...' : '.'}</span>}
           <button type="button" class={at === i + 1 ? 'on' : ''} onClick={() => pick(i + 1)}>
-            <i class={`dot ${review.moves[i]!.cls}`} />{san}
+            <i class={`dot ${review.moves[i]!.cls}`} />{san}{mode === 'all' && tools.time(i)}
           </button>
         </>
       ))}
@@ -193,25 +199,27 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
     : <Bubble who="coach" tone={toneOf(move.cls)} title={<><ClassIcon cls={move.cls} />{number}{sans[at - 1]}: {CLASS_NAME[move.cls]}</>}
         action={mode === 'all' && better
           ? <Button onClick={() => setShowBest(!showBest)}>{showBest ? 'Back to the game' : `Show ${move.bestSan}`}</Button> : undefined}>
-        {viewingBest ? `${move.bestSan} from the position before.` : note()}
+        {viewingBest ? `${move.bestSan} from the position before.` : <>{note()}{mode === 'all' ? tools.took : ''}</>}
       </Bubble>;
   const canRetry = !!move && isSlip(move.cls) && mineAt(at) && !!better;
 
   return (
     <>
       <GameFrame compact
-        title={opening || 'Game review'} sub={`Your accuracy ${acc}%, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
+        title={opening || 'Game review'} sub={`${mode === 'all' ? `${acc}% accuracy` : `Your accuracy ${acc}%`}, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
         onBack={() => { stopRetry(); setMode('summary'); }}
-        right={<span class={explore ? 'head-on' : ''}><Button variant="ghost" icon="learn" label="Explorer" onClick={() => { setExplore(!explore); setMode('all'); stopRetry(); }} /></span>}
+        right={<><span class={explore ? 'head-on' : ''}><Button variant="ghost" icon="learn" label="Explorer" onClick={() => { setExplore(!explore); setMode('all'); stopRetry(); tools.close(); }} /></span>
+          {mode === 'all' && tools.buttons(() => setExplore(false))}</>}
         strip={stripMoves}
         top={<div class="review-graph"><EvalGraph evals={review.evals} at={at} onPick={pick} /></div>}
         board={<>
-          {aids.bar && <div class="gf-eval"><EvalBar value={live.a ?? review.evals[at]!} orientation={game.userColor} on /></div>}
-          <Board key={retry ? retry.n : 'view'} fen={shown} orientation={game.userColor}
-            lastMove={!viewingBest && !trying && uci ? [uci.slice(0, 2), uci.slice(2, 4)] : null}
-            arrows={arrows} movable={trying && !retry.ok && !retry.checking ? game.userColor : false} onMove={(u) => void onTry(u)}>
-            {!viewingBest && !trying && <Overlay orientation={game.userColor} {...(extras ? marks(shown, game.userColor, aids, live.a, live.threat) : {})}
+          {aids.bar && <div class="gf-eval"><EvalBar value={tools.player.line ?? live.a ?? review.evals[at]!} orientation={game.userColor} on /></div>}
+          <Board key={retry ? retry.n : 'view'} fen={tools.player.fen ?? shown} orientation={game.userColor}
+            lastMove={tools.player.line ? tools.player.lastMove : !viewingBest && !trying && uci ? [uci.slice(0, 2), uci.slice(2, 4)] : null}
+            arrows={tools.player.line ? [] : arrows} movable={trying && !retry.ok && !retry.checking ? game.userColor : false} onMove={(u) => void onTry(u)}>
+            {!viewingBest && !trying && !tools.player.line && <Overlay orientation={game.userColor} {...(extras ? marks(shown, game.userColor, aids, live.a, live.threat) : {})}
               badge={(mode === 'key' || aids.feedback) && move && uci ? { square: uci.slice(2, 4), cls: move.cls } : null} />}
+            {mode === 'all' && tools.layer}
           </Board>
         </>}
         message={explore ? <Explorer startFen={game.startFen} moves={game.moves.slice(0, viewingBest ? at - 1 : at)}
@@ -220,7 +228,8 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
             const after = new Chess(shown);
             tryMove(after, u);
             go(analyseLink(after.fen()));
-          }} /> : <>{bubble}<Spoken text={move ? `${sans[at - 1]}. ${note()}` : ''} /></>}
+          }} /> : (mode === 'all' && tools.panel(live.a)) || <>{bubble}<Spoken text={move ? `${sans[at - 1]}. ${note()}` : ''} />
+          {mode === 'all' && <>{tools.follow}{tools.underGraph}</>}</>}
         bar={mode === 'key' ? <>
           <BarButton icon="info" label="Summary" onClick={() => { stopRetry(); setMode('summary'); }} />
           <BarButton icon="back" label="Previous" disabled={!keys.some((k) => k < at)} onClick={() => pick([...keys].reverse().find((k) => k < at)!)} />

@@ -7,6 +7,8 @@ import { List, Page, Row } from '../ui/common';
 import { CoachTip } from '../ui/CoachTip';
 import { EloChart } from '../ui/EloChart';
 import { Icon, type IconName } from '../ui/icons';
+import { HabitRows } from '../ui/Habits';
+import { MyGamesLinks } from '../ui/MyGamesLinks';
 import { WeeklyReport } from '../ui/WeeklyReport';
 import '../styles/simple.css';
 
@@ -50,6 +52,7 @@ export function You() {
             {row('Game library', 'menu', '/games', count ? `${count} ${count === 1 ? 'game' : 'games'}` : 'No games yet')}
             {row('Import games', 'import', '/import')}
             {row('Insights', 'target', '/insights', 'What your games say to work on')}
+            <MyGamesLinks />
           </List>
         </section>
 
@@ -67,6 +70,7 @@ export function You() {
           <h3>Training tools</h3>
           <List>
             {row('Trainers', 'bolt', '/practice')}
+            <HabitRows />
             {row('Board editor', 'plus', '/board/edit', 'Set up any position')}
             {row('Analysis board', 'search', '/board', 'Try moves with the engine')}
           </List>

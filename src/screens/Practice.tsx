@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { back, store, useStore } from '../app';
-import { dayFraction, nextSquare, streakTarget } from '../core/practice';
-import { fetchPuzzle } from '../core/puzzleData';
-import { recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
+import { back, go, store, useStore } from '../app';
+import { dailyBand, dailyFraction, validDate } from '../core/dailyPuzzle';
+import { nextSquare, streakTarget } from '../core/practice';
+import { fetchPuzzle, puzzleAt, puzzleById } from '../core/puzzleData';
+import { recordDaily, recordPuzzle, recordSolved, seenPuzzles } from '../core/record';
 import { play } from '../core/sound';
 import { dayKey } from '../core/stats';
 import type { Color, Puzzle } from '../core/types';
@@ -70,36 +71,60 @@ export function Streak() {
   );
 }
 
-export function Daily() {
+/** The puzzle for one date: the one already kept for it, else the one the date picks. */
+async function dailyFor(date: string): Promise<Puzzle> {
+  const p = store.data.profile;
+  if (p.daily?.date === date) return p.daily.puzzle;
+  const kept = p.dailies?.[date];
+  const found = (kept && await puzzleById(kept.id, kept.rating)) ?? await puzzleAt(dailyBand(date), dailyFraction(date));
+  if (!found) throw new Error('No puzzles are available for this day.');
+  return found;
+}
+
+export function Daily({ date: asked }: { date?: string }) {
   const p = useStore().data.profile;
-  const [date] = useState(() => dayKey());
-  const daily = p.daily?.date === date ? p.daily : null;
+  const [today] = useState(() => dayKey());
+  const date = asked ?? today;
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState('');
+  const allowed = date === today || !!p.dailies?.[date] || validDate(date, today);
 
   useEffect(() => {
-    if (daily) return;
-    const fraction = dayFraction(date);
-    fetchPuzzle({ target: store.data.profile.elo.puzzle, seen: seenPuzzles(store.data.log), rng: () => fraction }).then(
-      (puzzle) => void store.commit((tx) => { if (tx.profile.daily?.date !== date) tx.profile.daily = { date, puzzle }; }),
-      (e: Error) => setError(e.message));
-  }, [date, !!daily]);
+    if (!allowed) return;
+    dailyFor(date).then((found) => {
+      setPuzzle(found);
+      // Today's puzzle is fixed once shown.
+      if (date === today && store.data.profile.daily?.date !== date)
+        void store.commit((tx) => { tx.profile.daily = { date, puzzle: found, done: !!tx.profile.dailies?.[date] }; });
+    }, (e: Error) => setError(e.message));
+  }, [date]);
 
-  if (!daily) {
+  if (!allowed) { go('/puzzles/daily/calendar', true); return null; }
+  const leave = () => back('/puzzles');
+  const days = () => go('/puzzles/daily/calendar');
+  const title = date === today ? 'Daily puzzle' : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  if (!puzzle) {
     return (
-      <BoardScreen title="Daily puzzle" onBack={() => back('/puzzles')} board={<div class="board" />}
+      <BoardScreen title={title} onBack={leave} board={<div class="board" />}
         panel={error ? <Feedback tone="warn" title="Could not load">{error}</Feedback> : <Loading />} actions={null} />
     );
   }
+  const record = p.dailies?.[date];
   return (
     <PuzzleSolver
-      key={daily.puzzle.id} puzzle={daily.puzzle} title="Daily puzzle" sub={daily.done ? 'Done for today' : undefined}
-      onBack={() => back('/puzzles')} nextLabel="Done" onNext={() => back('/puzzles')}
+      key={puzzle.id} puzzle={puzzle} title={title} sub={record?.solved ? 'Solved' : undefined}
+      right={<Button variant="ghost" icon="today" label="Past days" onClick={days} />}
+      onBack={leave} nextLabel="Calendar" onNext={days}
       onResult={(r) => {
-        if (store.data.profile.daily?.done) return;
-        void recordPuzzle(store, daily.puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'daily' });
-        void store.commit((tx) => { if (tx.profile.daily) tx.profile.daily = { ...tx.profile.daily, done: true }; });
+        // Only the first try of a date is recorded.
+        if (store.data.profile.dailies?.[date]) return;
+        void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'daily' });
+        void recordDaily(store, date, puzzle, false);
       }}
-      onSolved={(clean) => void recordSolved(store, daily.puzzle.id, clean)}
+      onSolved={(clean) => {
+        void recordDaily(store, date, puzzle, true);
+        void recordSolved(store, puzzle.id, clean);
+      }}
     />
   );
 }

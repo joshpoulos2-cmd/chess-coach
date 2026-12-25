@@ -4,7 +4,7 @@ import { back, go, store, useStore } from '../app';
 import { analyseLink } from '../core/position';
 import {
   addMove, clampPath, cleanText, countNodes, fenAt, MAX, movesTo, nodeAt, promote, removeAt, setComment, toggleShape, trainLines,
-  type Branch, type Brush, type Chapter, type Path, type Study,
+  type Branch, type Chapter, type Path, type Study,
 } from '../core/study';
 import { chapterPgn } from '../core/studyPgn';
 import { saveChapter } from '../core/studyStore';
@@ -13,12 +13,12 @@ import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Segmented, Sheet } from '../ui/common';
 import { PgnShare } from '../ui/PgnShare';
+import { DrawBar, DrawLayer, useDraw } from '../ui/Draw';
 
 /** Where you were in each chapter, kept while the app is open. */
 const places: Record<string, Path> = {};
 
 const GLYPHS = ['', '!', '?', '!!', '??', '!?', '?!'];
-const BRUSHES: [Brush, string][] = [['green', 'Green'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow']];
 
 function Tree({ chapter, path, onPick }: { chapter: Chapter; path: Path; onPick: (p: Path) => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -61,24 +61,10 @@ function Tree({ chapter, path, onPick }: { chapter: Chapter; path: Path; onPick:
   return <div class="moves study-moves" ref={box}>{line(chapter.root, [], true)}</div>;
 }
 
-/** An invisible board of buttons, for drawing. */
-function Squares({ orientation, from, onTap }: { orientation: Color; from: string; onTap: (square: string) => void }) {
-  const ranks = orientation === 'white' ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
-  const files = orientation === 'white' ? 'abcdefgh' : 'hgfedcba';
-  return (
-    <div class="squares">
-      {ranks.flatMap((r) => [...files].map((f) => (
-        <button type="button" key={f + r} aria-label={f + r} class={from === f + r ? 'on' : ''} onClick={() => onTap(f + r)} />
-      )))}
-    </div>
-  );
-}
-
 export function StudyChapter({ study, chapter }: { study: Study; chapter: Chapter }) {
   useStore();
   const [path, setPath] = useState<Path>(() => places[chapter.id] ?? []);
   const [flipped, setFlipped] = useState(false);
-  const [draw, setDraw] = useState<{ brush: Brush; from: string } | null>(null);
   const [sheet, setSheet] = useState<'menu' | 'note' | 'rename' | 'delete' | 'share' | null>(null);
   const [text, setText] = useState('');
   const at = clampPath(chapter, path);
@@ -89,6 +75,12 @@ export function StudyChapter({ study, chapter }: { study: Study; chapter: Chapte
   const last = played.at(-1);
   const orientation: Color = flipped ? (chapter.side === 'white' ? 'black' : 'white') : chapter.side;
   const save = (next: Chapter) => void saveChapter(store, study.id, next);
+  const draw = useDraw(at.join(), {
+    shapes: node.shapes ?? [],
+    add: (s) => save(toggleShape(chapter, at, s)),
+    // Toggling a shape in its own colour removes it.
+    clear: () => save((node.shapes ?? []).reduce((c, s) => toggleShape(c, at, s), chapter)),
+  });
 
   const onMove = (uci: string) => {
     const r = addMove(chapter, at, uci);
@@ -97,32 +89,18 @@ export function StudyChapter({ study, chapter }: { study: Study; chapter: Chapte
     if (r.chapter !== chapter) save(r.chapter);
     setPath(r.path);
   };
-  const tap = (square: string) => {
-    if (!draw) return;
-    if (!draw.from) return setDraw({ ...draw, from: square });
-    save(toggleShape(chapter, at, { from: draw.from, ...(draw.from === square ? {} : { to: square }), color: draw.brush }));
-    setDraw({ ...draw, from: '' });
-  };
   const doomed = last ? countNodes(node) : 0;
 
   return (
     <>
       <BoardScreen
         title={chapter.name} sub={study.name} onBack={() => back(`/studies/${study.id}`)}
-        board={<Board fen={fen} orientation={orientation} movable={draw ? false : 'both'} onMove={onMove}
-          lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : null} arrows={node.shapes ?? []}>
-          {draw && <Squares orientation={orientation} from={draw.from} onTap={tap} />}
+        board={<Board fen={fen} orientation={orientation} movable={draw.on ? false : 'both'} onMove={onMove}
+          lastMove={last ? [last.uci.slice(0, 2), last.uci.slice(2, 4)] : null}>
+          <DrawLayer draw={draw} orientation={orientation} fen={fen} />
         </Board>}
-        panel={draw
-          ? <>
-            <p class="muted">Tap two squares for an arrow, or one square twice for a circle. Draw it again to remove it.</p>
-            <div class="brushes">
-              {BRUSHES.map(([b, name]) => (
-                <button type="button" key={b} class={`pick${draw.brush === b ? ' on' : ''}`} aria-pressed={draw.brush === b}
-                  onClick={() => setDraw({ brush: b, from: '' })}>{name}</button>
-              ))}
-            </div>
-          </>
+        panel={draw.on
+          ? <DrawBar draw={draw} />
           : <>
             {node.comment && <p class="study-note">{node.comment}</p>}
             {node.children.length > 1 && (
@@ -134,15 +112,13 @@ export function StudyChapter({ study, chapter }: { study: Study; chapter: Chapte
               ? <Tree chapter={chapter} path={at} onPick={setPath} />
               : <p class="muted">Move the pieces to build your line. Go back and play another move to add a variation.</p>}
           </>}
-        actions={draw
-          ? <Button variant="primary" onClick={() => setDraw(null)}>Done drawing</Button>
-          : <>
-            <Button icon="back" label="Previous move" disabled={!at.length} onClick={() => setPath(at.slice(0, -1))} />
-            <Button icon="next" label="Next move" disabled={!node.children.length} onClick={() => setPath([...at, 0])} />
-            <Button onClick={() => { setText(node.comment ?? ''); setSheet('note'); }}>Note</Button>
-            <Button onClick={() => setDraw({ brush: 'green', from: '' })}>Draw</Button>
-            <Button icon="menu" label="Chapter menu" onClick={() => setSheet('menu')} />
-          </>}
+        actions={<>
+          <Button icon="back" label="Previous move" disabled={!at.length} onClick={() => setPath(at.slice(0, -1))} />
+          <Button icon="next" label="Next move" disabled={!node.children.length} onClick={() => setPath([...at, 0])} />
+          <Button onClick={() => { setText(node.comment ?? ''); setSheet('note'); }}>Note</Button>
+          <Button variant={draw.on ? 'primary' : 'secondary'} onClick={() => draw.set(!draw.on)}>Draw</Button>
+          <Button icon="menu" label="Chapter menu" onClick={() => setSheet('menu')} />
+        </>}
       />
       {sheet === 'note' && (
         <Sheet title={last ? `Note on ${last.san}` : 'Note on the start'} onClose={() => setSheet(null)}>

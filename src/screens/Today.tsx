@@ -10,6 +10,7 @@ import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
 import { Icon } from '../ui/icons';
+import { RestNote } from '../ui/Habits';
 import { ResetCard } from '../ui/ResetCard';
 import { MiniBoard } from '../ui/MiniBoard';
 import { useStrength } from '../ui/setup';
@@ -104,6 +105,7 @@ export function Today() {
           <span class={`flame${days ? '' : ' cold'}`} role="img" aria-label={`${days} day streak`}><Icon name="flame" size={24} />{days}</span>
         </div>
         <p class="home-done">{home.total ? `${home.done} of ${home.total} done today` : 'Getting today ready'}</p>
+        <RestNote />
         <ResetCard />
         <div class="home-cards">
           {home.cards.map((c) => {

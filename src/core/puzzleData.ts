@@ -51,6 +51,12 @@ export async function findPuzzle(
   return null;
 }
 
+/** The puzzle a given fraction of the way through one rating band. */
+export async function puzzleAt(band: number, fraction: number): Promise<Puzzle | null> {
+  const list = await loadBand(band);
+  return list[Math.floor(fraction * list.length)] ?? null;
+}
+
 /** A puzzle you have met before, found again in the file for its rating. */
 export async function puzzleById(id: string, rating: number): Promise<Puzzle | null> {
   const { bands } = await loadIndex();

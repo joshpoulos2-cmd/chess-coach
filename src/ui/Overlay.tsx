@@ -21,7 +21,7 @@ export function looseSquares(fen: string, side: Color): string[] {
     && c.attackers(p.square as Square, me === 'w' ? 'b' : 'w').length && !c.attackers(p.square as Square, me).length ? [p.square] : []));
 }
 
-function Arrow({ from, to, o, width, head, cls }: { from: string; to: string; o: Color; width: number; head: number; cls: string }) {
+export function Arrow({ from, to, o, width, head, cls }: { from: string; to: string; o: Color; width: number; head: number; cls: string }) {
   const [x1, y1] = at(from, o);
   const [x2, y2] = at(to, o);
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;

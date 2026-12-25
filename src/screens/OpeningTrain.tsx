@@ -3,12 +3,14 @@ import openings, { type Opening } from '#openings';
 import { back, go, store } from '../app';
 import { posKey, START_FEN } from '../core/chess';
 import { lineKey } from '../core/daily';
+import { MOVE_SECONDS, pickReply, weakLines } from '../core/openingPractice';
 import { buildLine, buildTree, type LineMove } from '../core/pgn';
 import { recordLine, recordPosition } from '../core/record';
 import { play } from '../core/sound';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
 import { usePlanStep } from '../ui/PlanNext';
+import '../styles/habits.css';
 
 interface Props {
   opening: Opening;
@@ -35,15 +37,25 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   const [hinted, setHinted] = useState(false);
   const [rev, setRev] = useState(0);
   const [note, setNote] = useState('');
+  const [timedOut, setTimedOut] = useState(false);
   const flawless = useRef(true);
   const shownAt = useRef(Date.now());
   const saved = useRef(false);
   const plan = usePlanStep('opening');
+  const drill = store.data.profile.openingDrill;
+  const timed = !learning && !!drill?.timed;
+  const [left, setLeft] = useState(MOVE_SECONDS);
+  // With weak lines only, the opponent steers towards the lines not yet mastered.
+  const weakTree = useMemo(() => {
+    if (learning || focus !== undefined || !drill?.weak) return null;
+    const weak = weakLines(store.data.profile, opening);
+    return weak.length ? buildTree(weak.map((i) => lines[i]!)) : null;
+  }, [lines]);
 
   const fen = path.length ? path[path.length - 1]!.after : START_FEN;
   const side = opening.side === 'white' ? 'w' : 'b';
   const mine = fen.split(' ')[1] === side;
-  const options = learning ? (lines[line]![path.length] ? [lines[line]![path.length]!] : []) : (focusTree?.get(posKey(fen)) ?? learnedTree.get(posKey(fen)) ?? []);
+  const options = learning ? (lines[line]![path.length] ? [lines[line]![path.length]!] : []) : (focusTree?.get(posKey(fen)) ?? weakTree?.get(posKey(fen)) ?? learnedTree.get(posKey(fen)) ?? []);
   const done = options.length === 0;
   const main = options[0];
   const cardId = `o:${opening.id}:${posKey(fen)}`;
@@ -58,13 +70,14 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
     setPath((p) => [...p, m]);
     setMissed(false);
     setHinted(false);
+    setTimedOut(false);
     shownAt.current = Date.now();
   };
 
   // The opponent replies on its own, choosing among known lines when practising.
   useEffect(() => {
     if (done || mine) return;
-    const t = setTimeout(() => advance(options[Math.floor(Math.random() * options.length)]!), learning ? 1100 : 500);
+    const t = setTimeout(() => advance(pickReply(options, fen)), learning ? 1100 : 500);
     return () => clearTimeout(t);
   }, [path.length]);
 
@@ -85,16 +98,40 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
     for (const { i } of matched) void recordLine(store, lineKey(opening.id, i), flawless.current ? 'clean' : 'missed');
   }, [done]);
 
+  /** A wrong move, or in timed practice no move in time. */
+  const miss = () => {
+    play('fail');
+    setRev((n) => n + 1);
+    if (!learning && !missed) {
+      flawless.current = false;
+      void recordPosition(store, cardId, data(), { wrong: true, hint: hinted, ms: Date.now() - shownAt.current });
+    }
+    setMissed(true);
+  };
+  const missRef = useRef(miss);
+  missRef.current = miss;
+
+  const running = timed && mine && !done && !missed;
+  useEffect(() => {
+    if (!running) return;
+    setLeft(MOVE_SECONDS);
+    const tick = () => {
+      const s = Math.ceil(MOVE_SECONDS - (Date.now() - shownAt.current) / 1000);
+      setLeft(Math.max(0, s));
+      if (s <= 0 && !document.hidden) { setTimedOut(true); missRef.current(); }
+    };
+    // Time away from the app does not count.
+    const resume = () => { if (!document.hidden) shownAt.current = Date.now(); };
+    const t = setInterval(tick, 200);
+    document.addEventListener('visibilitychange', resume);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', resume); };
+  }, [running, path.length]);
+
   const onMove = (uci: string) => {
     const hit = missed || learning ? (main!.uci === uci ? main : undefined) : (options.find((m) => m.uci === uci) ?? (tree.get(posKey(fen)) ?? []).find((m) => m.uci === uci));
     if (!hit) {
-      play('fail');
-      setRev((n) => n + 1);
-      if (!learning && !missed) {
-        flawless.current = false;
-        void recordPosition(store, cardId, data(), { wrong: true, hint: hinted, ms: Date.now() - shownAt.current });
-      }
-      setMissed(true);
+      setTimedOut(false);
+      miss();
       return;
     }
     if (learning) void recordPosition(store, cardId, data(), null);
@@ -123,7 +160,7 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
       {learning ? 'Now play it from memory to lock it in.' : flawless.current ? 'Every move from memory.' : 'The moves you missed will come back in your reviews.'}
     </Feedback>;
   } else if (missed) {
-    panel = <Feedback tone="bad" title={`Play ${main!.san}`}>{main!.comment || 'That is the move in your line.'}</Feedback>;
+    panel = <Feedback tone="bad" title={timedOut ? `Time ran out. Play ${main!.san}` : `Play ${main!.san}`}>{main!.comment || 'That is the move in your line.'}</Feedback>;
   } else if (learning) {
     panel = <Feedback title={mine ? `Play ${main!.san}` : 'Opponent replies'}>{mine ? main!.comment || note : note}</Feedback>;
   } else {
@@ -132,7 +169,8 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
 
   return (
     <BoardScreen
-      title={opening.name} sub={learning ? `Learn: ${opening.lines[line]!.name}` : 'Practise'}
+      title={opening.name} sub={learning ? `Learn: ${opening.lines[line]!.name}` : weakTree ? 'Practise weak lines' : 'Practise'}
+      right={running ? <span class={`timer${left <= 3 ? ' timer-low' : ''}`} role="timer">{left} s</span> : undefined}
       onBack={() => back(`/opening/${opening.id}`)}
       board={<Board key={rev} fen={fen} orientation={opening.side} lastMove={last ? [last.from, last.to] : null}
         movable={!done && mine ? opening.side : false} onMove={onMove} arrows={arrows} />}

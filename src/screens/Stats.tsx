@@ -4,7 +4,7 @@ import { back, go, store, useStore } from '../app';
 import { SOURCE_NAME } from '../core/autoImport';
 import { describeRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
 import type { ImportSource } from '../core/types';
-import { activeDay, formatTime, lastDays, streak, themeLabel } from '../core/stats';
+import { activeDay, formatTime, lastDays, streak, streakRun, themeLabel } from '../core/stats';
 import { Button, Page, Progress, Segmented, Sheet } from '../ui/common';
 import { EloChart } from '../ui/EloChart';
 import { Icon } from '../ui/icons';
@@ -37,6 +37,7 @@ export function Stats() {
   const accuracy = reviewed.length ? Math.round(reviewed.reduce((s, g) => s + g.review!.accuracy[g.userColor], 0) / reviewed.length) : null;
 
   const calendar = lastDays(84);
+  const { rest } = streakRun(p.days);
   const total = Object.values(p.days).reduce((s, d) => s + d.sec, 0);
   const week = lastDays(7).reduce((s, k) => s + (p.days[k]?.sec ?? 0), 0);
   const themes = Object.entries(p.themes).filter(([, s]) => s.n >= 5).sort((a, b) => b[1].elo - a[1].elo);
@@ -81,9 +82,10 @@ export function Stats() {
         <div class="calendar">
           {calendar.map((k) => {
             const d = p.days[k];
-            return <i key={k} title={k} class={activeDay(d) ? (d!.puzzles + d!.reviews >= 10 ? 'on more' : 'on') : ''} />;
+            return <i key={k} title={rest.has(k) ? `${k}, rest day` : k} class={activeDay(d) ? (d!.puzzles + d!.reviews >= 10 ? 'on more' : 'on') : rest.has(k) ? 'rest' : ''} />;
           })}
         </div>
+        <p class="muted small">Outlined days are rest days. One missed day in any seven does not end your streak.</p>
         <p class="muted small">{formatTime(total)} trained in total.</p>
       </section>
 

@@ -9,6 +9,8 @@ import { snapshots, takeSnapshot } from '../core/snapshots';
 import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
 import { BoardLab } from '../screens/BoardLab';
+import { CardDetail, Cards } from '../screens/Cards';
+import { DailyCalendar } from '../screens/DailyCalendar';
 import { Bots } from '../screens/Bots';
 import { Coach } from '../screens/Coach';
 import { Analysis } from '../screens/Analysis';
@@ -119,7 +121,7 @@ function screen(route: string[]) {
       if (b === 'train') return <Train key={c ?? 'mixed'} theme={c} />;
       if (b === 'rush') return <Rush />;
       if (b === 'streak') return <Streak />;
-      if (b === 'daily') return <Daily />;
+      if (b === 'daily') return c === 'calendar' ? <DailyCalendar /> : <Daily key={c ?? 'today'} date={c} />;
       if (b === 'coords') return <Coords />;
       if (b === 'sets') return <Sets />;
       if (b === 'history') return <PuzzleHistory />;
@@ -127,6 +129,7 @@ function screen(route: string[]) {
       if (b === 'theme') return <Theme key={route.join('/')} theme={c ?? ''} how={d} />;
       return <Puzzles />;
     case 'review': return <Review />;
+    case 'cards': return b ? <CardDetail key={b} id={b} /> : <Cards />;
     case 'practice': return <PracticeRoute key={b} id={b ?? ''} />;
     case 'learn': return <Learn tab={b ?? ''} />;
     case 'track': return <TrackScreen key={b} id={b ?? ''} show={c} />;
@@ -166,7 +169,7 @@ export function App() {
   const [update, setUpdate] = useState<(() => void) | null>(null);
   const p = store.data.profile;
   useTheme();
-  useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime((route[0] === 'cards' && route.length > 1) || ['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {

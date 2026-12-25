@@ -19,6 +19,8 @@ import { Overlay } from '../ui/Overlay';
 import { pieceUrl } from '../ui/piece';
 import { captures, PlayerRow } from '../ui/PlayerRow';
 import { marks, useGrade, useLive } from '../ui/useLive';
+import { useLabTools } from '../ui/labTools';
+import { DrawButton, DrawLayer, useDraw, DrawBar } from '../ui/Draw';
 
 /** A route's position, or the starting one if it makes no sense. */
 function load(args: string[]): Tree {
@@ -44,6 +46,7 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
   const [brush, setBrush] = useState('');
   const [turn, setTurn] = useState(fen.split(' ')[1] as 'w' | 'b');
   const [problem, setProblem] = useState('');
+  const draw = useDraw('setup');
   const squares = [8, 7, 6, 5, 4, 3, 2, 1].flatMap((r) => [...'abcdefgh'].map((f) => f + r));
   const tap = (sq: string) => {
     const next = new Map(pieces);
@@ -67,15 +70,16 @@ function Editor({ fen, onDone, onCancel }: { fen: string; onDone: (fen: string) 
     else onDone(out);
   };
   return (
-    <Page title="Set up a position" back={onCancel}>
-      <div class="editor">
+    <Page title="Set up a position" back={onCancel} right={<DrawButton draw={draw} />}>
+      <div class="editor-wrap"><div class="editor">
         {squares.map((sq) => (
           <button type="button" key={sq} aria-label={sq} onClick={() => tap(sq)}
             class={(sq.charCodeAt(0) + Number(sq[1])) % 2 ? 'light' : 'dark'}>
             {pieces.has(sq) && <img src={pieceUrl(pieces.get(sq)!)} alt={pieces.get(sq)} />}
           </button>
         ))}
-      </div>
+      </div><DrawLayer draw={draw} orientation="white" /></div>
+      {draw.on && <DrawBar draw={draw} />}
       <div class="palette">
         {(['w', 'b'] as const).flatMap((c) => (Object.keys(PIECE_NAMES) as PieceSymbol[]).map((t) => {
           const code = c + t.toUpperCase();
@@ -118,7 +122,8 @@ export function BoardLab({ args }: { args: string[] }) {
   const turn: Color = fen.split(' ')[1] === 'w' ? 'white' : 'black';
   const orientation: Color = flipped ? 'black' : 'white';
   const top: Color = flipped ? 'white' : 'black';
-  const live = useLive(editing ? null : fen, aids);
+  const tools = useLabTools(fen, orientation);
+  const live = useLive(editing ? null : fen, tools.lines ? { ...aids, bar: true } : aids);
   const grade = useGrade(aids.feedback && last ? fens[at - 1]! : null, aids.feedback ? last : null);
   const here = new Chess(fen);
   const over = here.isGameOver();
@@ -159,16 +164,17 @@ export function BoardLab({ args }: { args: string[] }) {
       <BoardScreen
         title="Analysis" sub={result || `${turn === 'white' ? 'White' : 'Black'} to move${aids.bar && live.a ? `, ${evalText(live.a)}` : ''}`}
         onBack={() => back('/play')}
-        right={<Button variant={explore ? 'primary' : 'ghost'} icon="learn" label="Explorer" onClick={() => setExplore(!explore)} />}
+        right={<><Button variant={explore ? 'primary' : 'ghost'} icon="learn" label="Explorer" onClick={() => { tools.close(); setExplore(!explore); }} />{tools.buttons(() => setExplore(false))}</>}
         above={<><EvalBar value={live.a} orientation={orientation} on={aids.bar} />{row(top)}</>}
-        board={<Board fen={fen} orientation={orientation} movable={over ? false : 'both'} onMove={move}
-          lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}>
-          <Overlay orientation={orientation} {...marks(fen, turn, aids, live.a, live.threat)}
-            badge={grade && last ? { square: last.slice(2, 4), cls: grade } : null} />
+        board={<Board fen={tools.player.fen ?? fen} orientation={orientation} movable={over || tools.player.line ? false : 'both'} onMove={move}
+          lastMove={tools.player.line ? tools.player.lastMove : last ? [last.slice(0, 2), last.slice(2, 4)] : null}>
+          {!tools.player.line && <Overlay orientation={orientation} {...marks(fen, turn, aids, live.a, live.threat)}
+            badge={grade && last ? { square: last.slice(2, 4), cls: grade } : null} />}
+          {tools.layer}
         </Board>}
         below={explore ? null : row(top === 'white' ? 'black' : 'white')}
         panel={explore ? <Explorer startFen={tree.start} moves={line.slice(0, at)} onPlay={move}
-          onGame={(moves, ply) => setTree(fresh(START_FEN, moves, ply))} /> : <>
+          onGame={(moves, ply) => setTree(fresh(START_FEN, moves, ply))} /> : tools.panel(live.a) ?? <>
           {tree.side && (
             <div class="chips">
               <button type="button" class={`chip${tree.inSide ? '' : ' good'}`} onClick={() => setTree({ ...tree, inSide: false, cursor: tree.side!.at })}>Main line</button>

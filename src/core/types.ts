@@ -77,6 +77,12 @@ export interface Profile {
   units?: Record<string, { c: number; t: number }>;
   /** Results against each named opponent. */
   botRecord?: Record<string, { w: number; d: number; l: number }>;
+  /** Daily puzzles tried, by date, so that a date keeps its puzzle. */
+  dailies?: Record<string, DailyRecord>;
+  /** How opening practice runs. */
+  openingDrill?: { weak: boolean; timed: boolean };
+  /** Time of the daily calendar reminder last made, "18:00". */
+  reminder?: string;
   /** Today's puzzle, fixed once shown. */
   daily?: { date: string; puzzle: Puzzle; done?: boolean };
   plan: Plan | null;
@@ -115,6 +121,10 @@ export interface Profile {
   /** Monday of the last weekly report that was read. */
   reportSeen?: string;
   tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
+  /** "Review all my games": on until paused or finished; done of total since it was started. */
+  reviewAll?: { on: boolean; done: number; total: number };
+  /** Your mistakes you have tried again, by card id: when, and whether you found a better move. */
+  mistakeTries?: Record<string, { t: number; ok: boolean }>;
   /** Saved usernames for checking for new games. */
   accounts?: Partial<Record<ImportSource, Account>>;
   /** Ratings read from imported games, keyed "chesscom:rapid". */
@@ -128,6 +138,7 @@ export interface Reset {
   tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
   themes: Record<string, { elo: number; n: number }>;
 }
+export interface DailyRecord { id: string; rating: number; solved: boolean }
 
 export interface SetPass { t: number; ms: number; ok: number }
 /** A custom set, with its puzzles kept so that it repeats exactly. `theme` is '' for mixed. */
@@ -169,6 +180,8 @@ export interface GameReview {
   evals: Evaluation[]; // one per position, white relative
   moves: ReviewedMove[];
   accuracy: { white: number; black: number };
+  /** Made by the slower pass. */
+  deep?: boolean;
 }
 
 export type Result = '1-0' | '0-1' | '1/2-1/2' | '*';
@@ -194,6 +207,8 @@ export interface Game {
   category?: 'bullet' | 'blitz' | 'rapid';
   /** "180+2", when the game had a clock. */
   control?: string;
+  /** A PGN game you named yourself in, so it counts as yours. */
+  mine?: boolean;
   /** Arrived by itself and not reviewed yet. */
   fresh?: boolean;
   review?: GameReview;

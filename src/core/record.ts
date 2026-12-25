@@ -97,6 +97,22 @@ export function recordReview(store: Store, card: Card, attempt: Attempt) {
   });
 }
 
+/** A card practised before it is due: it counts as training today and the schedule is left alone. */
+export function recordPractice(store: Store) {
+  return store.commit((tx) => { today(tx.profile).reviews++; });
+}
+
+/** The daily puzzle of one date. The puzzle is kept from the first try; a solve ticks the date. */
+export function recordDaily(store: Store, date: string, puzzle: Puzzle, solved: boolean) {
+  return store.commit((tx) => {
+    const p = tx.profile;
+    const old = p.dailies?.[date];
+    const ticked = solved || (old?.solved ?? false);
+    p.dailies = { ...p.dailies, [date]: { id: puzzle.id, rating: puzzle.rating, solved: ticked } };
+    if (p.daily?.date === date) p.daily = { ...p.daily, done: true };
+  });
+}
+
 /** An opening position where it was the user's move. attempt = null when only shown in Learn mode. */
 export function recordPosition(
   store: Store, id: string, data: Extract<CardData, { kind: 'opening' }>, attempt: Attempt | null,

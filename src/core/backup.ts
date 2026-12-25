@@ -53,6 +53,8 @@ function validate(d: unknown): string | null {
   if (p.best !== undefined && !(isObj(p.best) && Object.values(p.best).every(num))) return 'best scores';
   if (p.units !== undefined && !every(p.units, (x) => num(x.c) && num(x.t))) return 'opening path';
   if (p.trainers !== undefined && !every(p.trainers, (x) => num(x.level) && Array.isArray(x.recent))) return 'practice results';
+  if (p.reviewAll !== undefined && !(isObj(p.reviewAll) && typeof p.reviewAll.on === 'boolean' && num(p.reviewAll.done) && num(p.reviewAll.total))) return 'review progress';
+  if (p.mistakeTries !== undefined && !every(p.mistakeTries, (x) => num(x.t) && typeof x.ok === 'boolean')) return 'mistake practice';
   if (p.seenThemes !== undefined && !strs(p.seenThemes)) return 'puzzle lessons';
   if (p.tips !== undefined && !strs(p.tips)) return 'coach notes';
   if (p.friendName !== undefined && !str(p.friendName)) return 'your name';
@@ -61,12 +63,16 @@ function validate(d: unknown): string | null {
     && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
+  if (p.dailies !== undefined && !every(p.dailies, (x) => str(x.id) && num(x.rating) && typeof x.solved === 'boolean')) return 'daily puzzles';
+  if (p.openingDrill !== undefined && !(isObj(p.openingDrill) && typeof p.openingDrill.weak === 'boolean' && typeof p.openingDrill.timed === 'boolean')) return 'opening practice';
+  if (p.reminder !== undefined && !str(p.reminder)) return 'reminder';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';
   const logOk = Array.isArray(d.log) && d.log.every((e) => isObj(e) && str(e.id) && num(e.t) && num(e.elo)
     && (e.k === 'play' || (e.k === 'puzzle' && str(e.pid) && strs(e.themes))));
   if (!logOk) return 'history';
   if (!every(d.cards, (c) => str(c.id) && isObj(c.fsrs) && num(c.fsrs.due) && isCardData(c.data))) return 'review cards';
-  if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen))) return 'games';
+  if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen)
+    && (!isObj(g.review) || g.review.deep === undefined || typeof g.review.deep === 'boolean'))) return 'games';
   if (d.studies !== undefined && !validStudies(d.studies)) return 'studies';
   const c = d.current;
   if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';

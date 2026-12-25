@@ -28,12 +28,36 @@ const daysAgo = (now: number, n: number) => {
 
 export const activeDay = (d?: DayStat) => !!d && d.puzzles + d.reviews + d.lessons + d.lines + d.games > 0;
 
-/** Consecutive active days. Today not yet done does not break it. */
-export function streak(days: Record<string, DayStat>, now = Date.now()): number {
+const dayAfter = (key: string) => {
+  const d = new Date(`${key}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return dayKey(d.getTime());
+};
+
+/**
+ * The current streak: days with training, where one missed day in any seven is a rest day and does
+ * not end it. A rest day adds nothing to the count. Today is never counted as missed. Worked out
+ * forwards from the first day, so what a past day counted as does not change later.
+ */
+export function streakRun(days: Record<string, DayStat>, now = Date.now()): { days: number; rest: Set<string> } {
+  const trained = Object.keys(days).filter((k) => activeDay(days[k])).sort();
+  const rest = new Set<string>();
   let n = 0;
-  for (let i = activeDay(days[dayKey(now)]) ? 0 : 1; activeDay(days[dayKey(daysAgo(now, i))]); i++) n++;
-  return n;
+  if (!trained.length) return { days: 0, rest };
+  // After flying west, the last day trained can be later than today.
+  const last = trained[trained.length - 1]!;
+  const end = last > dayKey(now) ? last : dayKey(now);
+  let rested = -7;
+  for (let k = trained[0]!, i = 0; k <= end; k = dayAfter(k), i++) {
+    if (activeDay(days[k])) n++;
+    else if (k === end) break;
+    else if (n && i - rested >= 7) { rested = i; rest.add(k); }
+    else { n = 0; rested = -7; }
+  }
+  return { days: n, rest };
 }
+
+export const streak = (days: Record<string, DayStat>, now = Date.now()) => streakRun(days, now).days;
 
 export function lastDays(n: number, now = Date.now()): string[] {
   return Array.from({ length: n }, (_, i) => dayKey(daysAgo(now, n - 1 - i)));

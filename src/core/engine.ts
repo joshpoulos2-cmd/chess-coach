@@ -11,6 +11,8 @@ export interface AnalyseOptions {
   signal?: AbortSignal;
   /** Forget earlier analysis first, so a bot is not helped by the coach's deep search. */
   fresh?: boolean;
+  /** Spare-time work: it waits for a quiet engine and is stopped and started again around anyone else. */
+  background?: boolean;
 }
 export interface WorkerLike {
   postMessage(msg: string): void;
@@ -36,6 +38,8 @@ export function parseInfo(line: string, whiteToMove: boolean): { idx: number; li
 }
 
 const aborted = () => new DOMException('Cancelled', 'AbortError');
+/** How long the engine must have been unwanted before spare-time work starts. */
+const QUIET = 400;
 
 /** One worker, one job at a time. */
 export class Engine {
@@ -44,12 +48,46 @@ export class Engine {
   private onCrash: ((e: Error) => void) | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
+  /** Ordinary jobs waiting or running, and when the last one finished. */
+  private wanted = 0;
+  private freeSince = 0;
+  private cut: AbortController | null = null;
+  /** While true, spare-time work does not start. */
+  hold: () => boolean = () => false;
+
   constructor(private spawn: () => WorkerLike) {}
 
   analyse(fen: string, opts: AnalyseOptions = {}): Promise<Analysis> {
+    if (opts.background) return this.spare(fen, opts);
+    this.wanted++;
+    this.cut?.abort();
     const job = this.queue.then(() => this.run(fen, opts));
-    this.queue = job.catch(() => {});
+    this.queue = job.catch(() => {}).then(() => { if (!--this.wanted) this.freeSince = Date.now(); });
     return job;
+  }
+
+  private async spare(fen: string, opts: AnalyseOptions): Promise<Analysis> {
+    for (;;) {
+      while (this.cut || this.wanted || this.hold() || Date.now() - this.freeSince < QUIET) {
+        if (opts.signal?.aborted) throw aborted();
+        await new Promise((r) => setTimeout(r, QUIET / 2));
+      }
+      if (opts.signal?.aborted) throw aborted();
+      const cut = (this.cut = new AbortController());
+      const stop = () => cut.abort();
+      opts.signal?.addEventListener('abort', stop);
+      const job = this.queue.then(() => this.run(fen, { ...opts, signal: cut.signal }));
+      this.queue = job.catch(() => {});
+      try {
+        return await job;
+      } catch (e) {
+        // Stopped for someone else: take the same position again later.
+        if (!cut.signal.aborted || opts.signal?.aborted) throw e;
+      } finally {
+        this.cut = null;
+        opts.signal?.removeEventListener('abort', stop);
+      }
+    }
   }
 
   private kill() {

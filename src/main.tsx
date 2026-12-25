@@ -10,6 +10,7 @@ import { App } from './ui/App';
 import { store } from './app';
 import { getEngine } from './core/engine';
 import { preloadLook } from './ui/piece';
+import { reviewing } from './ui/reviewing';
 
 if (import.meta.env.DEV) Object.assign(window, { __coach: { store, engine: getEngine } });
 
@@ -20,4 +21,5 @@ void store.init().then(() => {
   Object.assign(document.documentElement.dataset, { board, pieces });
   preloadLook(pieces);
   render(<App />, document.getElementById('app')!);
+  reviewing.resume();
 });

@@ -5,7 +5,9 @@ import { replay } from '../core/chess';
 import { loadEco, openingName, type Eco } from '../core/eco';
 import { filterGames, NO_FILTERS, openingStats, outcome, PAGE, type Filters } from '../core/library';
 import type { Game } from '../core/types';
+import { Backfill } from '../ui/Backfill';
 import { Button, List, Page, Row, Segmented } from '../ui/common';
+import { MyGamesLinks } from '../ui/MyGamesLinks';
 import { Icon } from '../ui/icons';
 
 export const gameRow = (g: Game) => (
@@ -38,6 +40,8 @@ export function Library() {
 
   return (
     <Page title="Games" back={() => back('/you')}>
+      <Backfill />
+      <MyGamesLinks />
       <Segmented label="View" value={view} onChange={(v) => set({ view: v })} options={[['games', 'All games'], ['openings', 'Openings you play']]} />
       {view === 'games' ? (
         <>

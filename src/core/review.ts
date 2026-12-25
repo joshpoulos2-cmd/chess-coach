@@ -59,17 +59,19 @@ export function buildReview(
 export async function analyseGame(
   engine: Engine, startFen: string, moves: string[], isBook: (key: string) => boolean,
   onProgress: (done: number, total: number) => void, signal: AbortSignal,
+  { deepMs, background }: { deepMs?: number; background?: boolean } = {},
 ): Promise<GameReview> {
   const { fens } = replay(startFen, moves);
-  const movetime = reviewMovetime(fens.length);
+  const movetime = deepMs ?? reviewMovetime(fens.length);
   const positions: Analysis[] = [];
   for (const [i, fen] of fens.entries()) {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const end = terminalEval(fen);
-    positions.push(end ? { ...end, best: '', lines: [] } : await engine.analyse(fen, { movetime, multipv: 2, signal }));
+    positions.push(end ? { ...end, best: '', lines: [] } : await engine.analyse(fen, { movetime, multipv: 2, signal, background }));
     onProgress(i + 1, fens.length);
   }
-  return buildReview(startFen, moves.slice(0, fens.length - 1), positions, isBook);
+  const review = buildReview(startFen, moves.slice(0, fens.length - 1), positions, isBook);
+  return deepMs ? { ...review, deep: true } : review;
 }
 
 /** Indices of the user's biggest mistakes, worst first. */

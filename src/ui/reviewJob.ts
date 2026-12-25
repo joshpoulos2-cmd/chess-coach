@@ -4,16 +4,17 @@
  */
 import { store } from '../app';
 import { replay } from '../core/chess';
-import { loadEco, openingName } from '../core/eco';
+import { loadEco } from '../core/eco';
 import { getEngine } from '../core/engine';
 import { acceptedMoves, analyseGame, biggestMistakes } from '../core/review';
+import { storeReview } from '../core/saveReview';
 import { newCard } from '../core/srs';
 import type { Card, Game, GameReview } from '../core/types';
 
-export async function analyseOnly(game: Game, progress: (f: number) => void, signal: AbortSignal) {
+export async function analyseOnly(game: Game, progress: (f: number) => void, signal: AbortSignal, deepMs?: number) {
   const eco = await loadEco();
   return analyseGame(getEngine(), game.startFen, game.moves, (k) => !!eco[k],
-    (done, total) => progress((done / total) * 0.92), signal);
+    (done, total) => progress((done / total) * 0.92), signal, { deepMs });
 }
 
 /** Saves the review and turns the biggest mistakes into review cards. */
@@ -31,11 +32,7 @@ export async function saveReview(game: Game, review: GameReview, progress: (f: n
     cards.push(newCard(`m:${game.id}:${i}`, { kind: 'mistake', fen: fens[i]!, accept, best, note: move.note, gameId: game.id }));
     progress(0.92 + (0.08 * (n + 1)) / worst.length);
   }
-  const opening = openingName(eco, fens);
-  await store.commit((tx) => {
-    tx.game({ ...(tx.data.games[game.id] ?? game), review, ...(opening ? { opening } : {}) });
-    for (const c of cards) if (!tx.data.cards[c.id]) tx.card(c);
-  });
+  await storeReview(store, game, review, eco, cards);
 }
 
 export interface Job {
