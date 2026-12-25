@@ -5,7 +5,7 @@ export default [
   "kind": "theory",
   "say": "A Kentucky family says they fought off little goblins with GUNS for nearly four hours.",
   "more": "August 1955. Five adults and seven kids roll into the Hopkinsville police station saying small creatures from a spaceship had been attacking the farmhouse, and they'd been holding them off with gunfire. Ufologists call it one of the best documented cases going. What gets me is twelve people drove to a POLICE station. Nobody does that for fun. I've been to that building type voluntarily zero times.",
-  "known": "Police found no physical evidence of visitors. Proposed explanations include great horned owls and excitement.",
+  "known": "Police found no physical evidence of visitors beyond broken windows and holes in screens. Skeptics blame excitement, meteors and owls, and Project Blue Book filed it as a hoax.",
   "source": {
    "name": "Wikipedia: Kelly-Hopkinsville encounter",
    "url": "https://en.wikipedia.org/wiki/Kelly%E2%80%93Hopkinsville_encounter"
@@ -15,8 +15,8 @@ export default [
   "id": "duct-tape-dale-mad-gasser",
   "kind": "theory",
   "say": "An Illinois town says a mystery man was spraying GAS in people's windows at night.",
-  "more": "Mattoon, 1944. A woman smells something strong and sweet, starts losing the feeling in her legs, and it's off: two dozen or more reports in about two weeks, plus sightings of a prowler. The papers ran it like gospel. Some folks still say there was a real gasser and the cops fumbled him. I sleep with the windows cracked for the raccoon. You see my position.",
-  "known": "The widely accepted explanation is mass hysteria. Police found ordinary sources like spilled nail polish and factory odors.",
+  "more": "Mattoon, 1944. A woman smells something strong and sweet, starts losing the feeling in her legs, and it's off: more than two dozen reports in about two weeks, plus sightings of a prowler. The papers ran it like gospel. Some folks still say there was a real gasser and the cops fumbled it. I sleep with the windows cracked for the raccoon. You see my position.",
+  "known": "The widely accepted explanation is mass hysteria. Police found ordinary sources such as spilled nail polish and factory odors, and nobody was seriously harmed.",
   "source": {
    "name": "Wikipedia: Mad Gasser of Mattoon",
    "url": "https://en.wikipedia.org/wiki/Mad_Gasser_of_Mattoon"
@@ -26,30 +26,30 @@ export default [
   "id": "duct-tape-dale-shaver",
   "kind": "theory",
   "say": "A welder said his welding gun let him hear thoughts, and mean freaks live in caves under us.",
-  "more": "Richard Shaver. Wrote to Amazing Stories in the 1940s about a lost ancient language, then about a rotten civilization down in caverns with fancy machines, tormenting us up here. He called the bad ones deros. The editor, Ray Palmer, ran it as TRUE, and circulation of weird mail went nuts. Later Shaver said certain rocks had ancient pictures inside. I've checked my gravel. Inconclusive.",
-  "known": "There is no evidence of the caverns. Shaver had a history of psychiatric treatment.",
+  "more": "Richard Shaver. Wrote to Amazing Stories in 1943 about a lost ancient language, then about a rotten civilization down in caverns with fancy machines, tormenting us up here. He called the bad ones deros. The editor, Ray Palmer, ran it as TRUE, and the magazine's circulation shot up. Later Shaver said certain rocks had ancient pictures inside. I've checked my gravel. Inconclusive.",
+  "known": "There is no evidence for the caverns. Shaver had been committed to a state hospital for mental health disorders, and critics of the time saw symptoms of paranoid schizophrenia.",
   "source": {
    "name": "Wikipedia: Richard Sharpe Shaver",
    "url": "https://en.wikipedia.org/wiki/Richard_Sharpe_Shaver"
   }
  },
  {
-  "id": "duct-tape-dale-walton",
+  "id": "duct-tape-dale-pascagoula",
   "kind": "theory",
-  "say": "A logger vanished after his crew saw a saucer. He came back saying he'd been aboard.",
-  "more": "Arizona, November 1975. Travis Walton's logging crew tells police he's missing and they drove off scared. Search parties, helicopter, the works. Then he turns up with the story, and it became the movie Fire in the Sky. Believers say a whole crew saw it, so what are you gonna do, call six guys liars? I can't get six guys to agree on lunch.",
-  "known": "Skeptics argue it was a hoax, possibly to get out of a logging contract penalty. No physical evidence supports an abduction.",
+  "say": "Two Mississippi fishermen said a craft grabbed them off a pier, and the sheriff secretly taped them.",
+  "more": "October 1973, Pascagoula. Charles Hickson and Calvin Parker say they were fishing off a pier when a whirring oval craft showed up and creatures took them aboard to be examined. The sheriff left them alone in a room with a hidden recorder, hoping they'd slip up. They kept their story straight. Believers love that. A polygraph man said Hickson told the truth about what he BELIEVED. That's a hell of a careful sentence. I use it on my landlord.",
+  "known": "There is no physical evidence. The polygraph examiner said he did not claim a spaceship landed, and skeptics such as Philip Klass called it a hoax while Joe Nickell suggested a hypnagogic state and suggestibility.",
   "source": {
-   "name": "Wikipedia: Travis Walton incident",
-   "url": "https://en.wikipedia.org/wiki/Travis_Walton_UFO_incident"
+   "name": "Wikipedia: Pascagoula Abduction",
+   "url": "https://en.wikipedia.org/wiki/Pascagoula_Abduction"
   }
  },
  {
   "id": "duct-tape-dale-westall",
   "kind": "theory",
   "say": "A whole bunch of SCHOOLKIDS in Australia say a saucer came down behind the school.",
-  "more": "Melbourne, April 1966. Students and a teacher at Westall High say they saw a round thing with a domed top, white or silver, and some say it went down in the paddock next door. Kids ran over and described grass burnt or pressed flat in circles. Believers say you can't get that many teenagers to keep one story. You can't get one teenager to keep one SOCK.",
-  "known": "Accounts varied; air force visitors reported nothing of interest, and a weather balloon or light aircraft have been suggested.",
+  "more": "Melbourne, April 1966. Students and a teacher at Westall High say they saw a round thing with a domed top, white or silver, and it went down in the open paddock next door. Kids ran over and described grass burnt or pressed flat in circles. Believers say you can't get that many teenagers to keep one story. You can't get one teenager to keep one SOCK.",
+  "known": "Accounts varied a lot. A weather balloon released that morning, or a runaway high-altitude test balloon, and planes chasing a towed target have been suggested, and memories were collected decades later.",
   "source": {
    "name": "Wikipedia: Westall UFO",
    "url": "https://en.wikipedia.org/wiki/Westall_UFO"
@@ -59,8 +59,8 @@ export default [
   "id": "duct-tape-dale-mantell",
   "kind": "theory",
   "say": "A fighter pilot CHASED a flying saucer over Kentucky and crashed. They blamed Venus. VENUS.",
-  "more": "January 1948. Captain Thomas Mantell, Air National Guard, gets sent after a big round thing people reported. He climbs and climbs after it, and the plane goes down. Rumors said the saucer shot him down. The first explanation was Venus, and even the astronomer on the case, Hynek, later took that back as wrong. When the cover story retires, I perk up like a meerkat.",
-  "known": "He likely blacked out from lack of oxygen chasing what was probably a large secret Skyhook balloon.",
+  "more": "January 1948. Captain Thomas Mantell, Kentucky Air National Guard, gets sent after a big round thing people reported. He climbs and climbs after it, and the plane goes down. Rumors said the saucer shot him down. The first explanation was Venus, and even the Air Force consultant on the case, J. Allen Hynek, later took that back as wrong. When the cover story retires, I perk up like a meerkat.",
+  "known": "He likely passed out from lack of oxygen climbing past 20,000 feet after what Project Blue Book later identified as a top-secret Skyhook balloon. Rumors of bullets, rays or a missing body were never substantiated.",
   "source": {
    "name": "Wikipedia: Mantell UFO incident",
    "url": "https://en.wikipedia.org/wiki/Mantell_UFO_incident"
@@ -70,10 +70,10 @@ export default [
   "id": "duct-tape-dale-washington-1952",
   "kind": "theory",
   "say": "In 1952 unknown blips showed up on RADAR over Washington, D.C. Two weekends running.",
-  "more": "July nineteenth, late at night, an air traffic controller at National Airport spots seven objects on his scope, no known aircraft there, not following flight paths. Then it happens again the next weekend. The papers lost their minds. Believers say radar don't hallucinate, and it was right over the Capitol, so somebody was window shopping. I'd window shop the Capitol.",
-  "known": "The accepted explanation is temperature inversions bending radar and light, plus stars and other ordinary objects.",
+  "more": "July nineteenth, late at night, an air traffic controller at National Airport spots seven objects on his scope, no known aircraft there, not following flight paths. Then it happens again the next weekend. The papers lost their minds. Believers say radar don't hallucinate, and the blips moved over the White House and the Capitol, so somebody was window shopping. I'd window shop the Capitol.",
+  "known": "A Civil Aeronautics Administration analysis found a temperature inversion in almost every case, and Project Blue Book labelled the radar blips false images and the sightings meteors, stars and city lights. Some radar staff disputed it.",
   "source": {
-   "name": "Wikipedia: 1952 Washington, D.C. UFO incident",
+   "name": "Wikipedia: 1952 Washington, D.C., UFO incident",
    "url": "https://en.wikipedia.org/wiki/1952_Washington,_D.C.,_UFO_incident"
   }
  },
@@ -81,8 +81,8 @@ export default [
   "id": "duct-tape-dale-lubbock",
   "kind": "theory",
   "say": "Three Texas PROFESSORS saw a formation of glowing lights and could not explain it.",
-  "more": "Lubbock, August 1951. The professors are out in a backyard when twenty or thirty lights sail over, and they see it again later. A student, Carl Hart, photographs a V of lights. Believers say: professors! Photos! The Air Force man said the photos were never proven fake OR real. That's my favorite category. That's where I keep my whole life.",
-  "known": "The Air Force investigator concluded at the time that they were plovers reflecting the city's new street lights.",
+  "more": "Lubbock, August 1951. The professors are out in a backyard when twenty or thirty lights sail over, and they see them again later. A student, Carl Hart, photographs a V of lights. Believers say: professors! Photos! The Air Force's Captain Ruppelt said the photos were never proven a hoax, but neither were they proven genuine. That's my favorite category. That's where I keep my whole life.",
+  "known": "Ruppelt's conclusion at the time was that the professors saw plovers lit by the city's new street lights, though the professors disputed it. He later said the lights were identified as a common natural phenomenon.",
   "source": {
    "name": "Wikipedia: Lubbock Lights",
    "url": "https://en.wikipedia.org/wiki/Lubbock_Lights"
@@ -91,9 +91,9 @@ export default [
  {
   "id": "duct-tape-dale-arnold",
   "kind": "theory",
-  "say": "The man who started flying saucers never saw a saucer shape the way you think.",
-  "more": "June 1947, private pilot Kenneth Arnold sees nine shiny things zipping past Mount Rainier, faster than any jet of the day. Newspapers cook up 'flying saucer' and 'flying disc'. He later said one of them was shaped differently, more like a crescent. Believers say he was a solid pilot who clocked them against the mountains. I clock things against mountains all the time. No jets yet.",
-  "known": "Suggested explanations include mirage, birds or aircraft, with misjudged distance. Nothing confirms unknown craft.",
+  "say": "The man who started the flying saucer craze said they got his words wrong. He meant how they MOVED.",
+  "more": "June 1947, private pilot Kenneth Arnold sees nine shiny things zipping past Mount Rainier, which he judged faster than any jet. The newspapers ran with 'flying saucer'. Years later Arnold said he'd told a reporter they flew like a saucer skipped across water, which was about the motion, not the shape. He also said one of the nine was crescent shaped. Believers say he was a solid pilot. Skeptics suggest pelicans. Pelicans! I'm thrilled for them.",
+  "known": "Skeptics have suggested misjudged distance, mirages or white pelicans, and there is no confirmation of any unknown craft. The press coined the term 'flying saucer' after his report.",
   "source": {
    "name": "Wikipedia: Kenneth Arnold UFO sighting",
    "url": "https://en.wikipedia.org/wiki/Kenneth_Arnold_UFO_sighting"
@@ -103,8 +103,8 @@ export default [
   "id": "duct-tape-dale-cash-landrum",
   "kind": "theory",
   "say": "Two women and a kid say a flaming DIAMOND hung over a Texas road, escorted by helicopters.",
-  "more": "December 1980, driving home from dinner near Dayton, Texas. A huge upright diamond, spitting fire, hot enough to worry them, then helicopters they said were marked Air Force. Betty Cash and Vickie Landrum said it left them ill and they took it to COURT. You don't sue a hallucination. Well. I tried. The diamond was about the size of a water tower, which is a very Texas way to measure.",
-  "known": "The case was dismissed; officials denied having such a craft or the helicopters, and skeptics doubt the account.",
+  "more": "December 1980, driving home to Dayton, Texas. A huge diamond shaped object, belching flame, about the size of a water tower by one telling, then twenty three helicopters they said were Chinooks. Betty Cash and Vickie Landrum said it left them ill and sued the US government for twenty million dollars. A judge threw it out in 1986 after officials said they had no such craft. I'm not saying they lied. I'm saying a water tower is a hell of a unit.",
+  "known": "The case was dismissed after the government said it had no such craft or helicopters. Skeptics point to a mirage of a star, a lack of medical records and no radiation found in the car.",
   "source": {
    "name": "Wikipedia: Cash-Landrum incident",
    "url": "https://en.wikipedia.org/wiki/Cash%E2%80%93Landrum_incident"
@@ -113,33 +113,22 @@ export default [
  {
   "id": "duct-tape-dale-falcon-lake",
   "kind": "theory",
-  "say": "A Canadian prospector had BURNS in a pattern on his gut and said a saucer exhaust did it.",
-  "more": "May 1967, Manitoba. Steve Michalak flags down the highway patrol, says he got burned by a spaceship, gets treated that night. And here's the twist I love: he said he heard human voices and figured it was man made. Stuff he brought back tested a bit radioactive. His family swears a factory mechanic couldn't fake that. CBC called it Canada's best documented UFO case.",
-  "known": "It has never been verified; a psychiatrist judged later wounds likely self-inflicted, and his conduct at the site raised doubts.",
+  "say": "A Canadian prospector had BURNS on his stomach and said a saucer's exhaust did it.",
+  "more": "May 1967, Manitoba. Steve Michalak says he saw two craft, went up to one, and got blasted with hot air from a grille. He had burns on his chest and belly, and said he'd heard voices that were definitely human and tried talking back in several languages. Soil near the spot was highly radioactive. CBC called it Canada's best documented UFO case. His son said that if his father staged it, he was a freakin' genius. I'd have said that about my father too, different reason.",
+  "known": "It has never been verified. A Mayo Clinic psychiatrist called the lesions 'factitial', meaning self-inflicted, though other skeptics blamed an allergic reaction, and radium paint was suggested for the radioactivity.",
   "source": {
    "name": "Wikipedia: Falcon Lake incident",
-   "url": "https://en.wikipedia.org/wiki/Falcon_Lake_Incident"
-  }
- },
- {
-  "id": "duct-tape-dale-hill-abduction",
-  "kind": "theory",
-  "say": "A New Hampshire couple drove home, lost track, and later described an ABDUCTION.",
-  "more": "September 1961. Betty spots a bright light moving near the moon; Barney gets out the binoculars and says he sees figures looking out of windows. They get home around dawn with things that don't add up. Later, under hypnosis, the story of being taken aboard comes out. It's the granddaddy of all of 'em. I once got home at dawn with things that didn't add up. It was a buffet.",
-  "known": "There is no physical evidence; memories recovered under hypnosis are unreliable and skeptics point to dreams and suggestion.",
-  "source": {
-   "name": "Wikipedia: Barney and Betty Hill incident",
-   "url": "https://en.wikipedia.org/wiki/Barney_and_Betty_Hill_incident"
+   "url": "https://en.wikipedia.org/wiki/Falcon_Lake_incident"
   }
  },
  {
   "id": "duct-tape-dale-taured",
   "kind": "theory",
   "say": "A man landed in Japan with a passport from a country that DOES NOT EXIST.",
-  "more": "The internet version: 1954, a traveler at the airport says he's from Taured, points at a spot on the map, gets locked in a hotel and VANISHES back to his own dimension. Believers say the passport was full of real stamps. It even got mentioned in the British House of Commons as a passport story. You know what I'd do with a Taured passport? Leave. Immediately.",
-  "known": "It grew from a real man, John Zegrus, arrested in Japan in 1960 with a forged document. He was tried, not teleported.",
+  "more": "The internet version: 1954, a traveler at Tokyo airport says he's from Taured, points at the map where Andorra is, and the next morning he's gone from the locked hotel room, back to his own dimension. Believers say the whole thing is documented. It isn't. But a man really was arrested in Japan with a fake passport, and a British MP mentioned the case in Parliament in 1960. You know what I'd do with a Taured passport? Leave. Immediately.",
+  "known": "The legend grew from a 1960 newspaper story about John Zegrus, who entered Japan in October 1959 with a counterfeit passport, was arrested on suspicion of identity fraud and sentenced to a year in August 1960. 'Taured' is probably a misspelling of 'Tuareg'.",
   "source": {
-   "name": "Wikipedia: John Zegrus / Man from Taured",
+   "name": "Wikipedia: Man from Taured",
    "url": "https://en.wikipedia.org/wiki/Man_from_Taured"
   }
  },
@@ -147,8 +136,8 @@ export default [
   "id": "duct-tape-dale-skinwalker",
   "kind": "theory",
   "say": "A millionaire bought a Utah ranch to catch whatever was messing with the COWS.",
-  "more": "Claims hit the papers in 1996: a family on the place reported strange lights, odd creatures, hurt cattle. A man named Robert Bigelow bought it for two hundred grand and put a science team on it. Believers say a rich man don't spend on nothing. Friend, rich people spend on nothing constantly. But he did put CAMERAS up, and I respect cameras.",
-  "known": "Years of monitoring produced no proof, and skeptics consider the phenomena illusory or invented.",
+  "more": "The ranch hit the papers in 1996: strange lights, odd creatures, hurt cattle, all reported by the family living there. A man named Robert Bigelow bought it, for around two hundred grand by one count, and set up a research group to study it. Believers say a rich man don't spend money on nothing. Friend, rich people spend on nothing constantly. But he hired SCIENTISTS, and I respect anybody who hires scientists to look at a cow.",
+  "known": "Years of study produced no proof. The researchers admitted difficulty getting evidence fit for publication, and skeptics like Robert Sheaffer consider the phenomena almost certainly illusory.",
   "source": {
    "name": "Wikipedia: Skinwalker Ranch",
    "url": "https://en.wikipedia.org/wiki/Skinwalker_Ranch"
@@ -158,8 +147,8 @@ export default [
   "id": "duct-tape-dale-piri-reis",
   "kind": "theory",
   "say": "A 1513 map shows ANTARCTICA, centuries before anybody found it. Explain that, genius.",
-  "more": "The Piri Reis map. Drawn by an Ottoman admiral, lost, turned up again in 1929 in Istanbul. About a third survives. There's a coastline sweeping along the bottom, and some folks say that's Antarctica without ice, meaning somebody mapped it way back when. Ancient sailors, lost civilization, you pick. Also it used a lost map of Columbus, which is real and makes me itchy.",
-  "known": "The Antarctica idea is disproven; the southern coast is likely South America or an imagined southern land, as other maps of the time show.",
+  "more": "The Piri Reis map. Drawn by an Ottoman admiral, turned up again in 1929 in the Topkapi Palace in Istanbul. About a third survives. There's a coastline sweeping along the bottom, and some folks say that's Antarctica without ice, meaning somebody mapped it way back when. A guy named Charles Hapgood sold that in 1966. Also the Caribbean part is widely believed to come from a lost Columbus map, which is real and makes me itchy.",
+  "known": "The Antarctica idea is disproven. The southern landmass is most likely a version of Terra Australis, a hypothetical southern continent, and there is no textual or historical evidence it shows Antarctica.",
   "source": {
    "name": "Wikipedia: Piri Reis map",
    "url": "https://en.wikipedia.org/wiki/Piri_Reis_map"
@@ -169,8 +158,8 @@ export default [
   "id": "duct-tape-dale-baghdad-battery",
   "kind": "theory",
   "say": "They dug up a clay jar with a copper tube inside. That's a BATTERY. In ancient Iraq.",
-  "more": "Found in 1936 near the old city of Ctesiphon: jar, copper cylinder, held in with asphalt. The museum lab director, Wilhelm Konig, said it could be a galvanic cell, maybe for electroplating or zapping sore joints. Folks have built copies and got a trickle out of 'em. So somebody had juice two thousand years ago and lost the recipe. I can't find my charger either. It happens.",
-  "known": "No wires or electroplated objects are known from then. A more accepted view is that it held scrolls or ritual items.",
+  "more": "Found in 1936 at Khujut Rabu, near the old city of Ctesiphon: jar, copper cylinder, iron rod, held in with asphalt. Wilhelm Konig, a German working at the Iraq Museum, said it could be a galvanic cell, maybe for electroplating gold onto silver. Folks have built copies and got a trickle out of 'em. So somebody had juice two thousand years ago and lost the recipe. I can't find my charger either. It happens.",
+  "known": "Archaeologists reject the battery idea. No wires or devices that used it were found, ancient gilding was done with mercury, and the jar is more likely a storage vessel for scrolls or a ritual object.",
   "source": {
    "name": "Wikipedia: Baghdad Battery",
    "url": "https://en.wikipedia.org/wiki/Baghdad_Battery"
@@ -180,19 +169,19 @@ export default [
   "id": "duct-tape-dale-lemuria",
   "kind": "theory",
   "say": "There's a sunken continent named after LEMURS. A scientist started it, so don't laugh.",
-  "more": "1864, a zoologist named Philip Sclater wonders why lemur fossils are on Madagascar and in India but not between. Answer: a land bridge that sank! He calls it Lemuria. Then Helena Blavatsky gets hold of it and says it was home to egg laying proto people. Believers still say it's down there. That's the fastest a lemur question has ever got out of hand.",
-  "known": "Plate tectonics explains the distribution. There is no sunken continent there.",
+  "more": "1864, a zoologist named Philip Sclater wonders why lemur fossils turn up in Madagascar and India but not in Africa. Answer: a land bridge that sank! He calls it Lemuria. Then Helena Blavatsky gets hold of it in 1888 and says it was home to egg laying proto people. Believers still say it's down there. That's the fastest a lemur question has ever got out of hand.",
+  "known": "Plate tectonics explains it: Madagascar and India were once joined in Gondwana and drifted apart. No sunken Lemuria exists.",
   "source": {
-   "name": "Wikipedia: Lemuria",
-   "url": "https://en.wikipedia.org/wiki/Lemuria"
+   "name": "Wikipedia: Lemuria (continent)",
+   "url": "https://en.wikipedia.org/wiki/Lemuria_(continent)"
   }
  },
  {
   "id": "duct-tape-dale-coral-castle",
   "kind": "theory",
-  "say": "One small Latvian man moved multi ton rocks ALONE and wouldn't show anybody how.",
-  "more": "Edward Leedskalnin built a whole rock garden castle in Florida, slabs weighing several tons, mostly by himself, then moved it ten miles. Teenagers claimed they saw blocks floating like balloons. Believers say he cracked magnetism or anti gravity. He had a nine ton gate so balanced a kid could swing it. I can't hang a screen door.",
-  "known": "Photographs and witnesses show he used pulleys and simple tools. It is oolite limestone, not coral.",
+  "say": "One Latvian man built a castle from stones weighing up to 30 tons, mostly ALONE. How?",
+  "more": "Edward Leedskalnin built a whole rock garden castle in Florida, then moved it about ten miles from Florida City to Homestead. Teenagers claimed they saw him move blocks like hydrogen balloons. Believers say he cracked reverse magnetism, and he said himself he'd discovered the secrets of the pyramids. There's a nine ton gate so balanced a child could open it with one finger. I can't hang a screen door.",
+  "known": "Photographs and witnesses show he used pulleys and simple tools and understood weight and leverage. The stone is oolite limestone, not coral.",
   "source": {
    "name": "Wikipedia: Coral Castle",
    "url": "https://en.wikipedia.org/wiki/Coral_Castle"
@@ -202,8 +191,8 @@ export default [
   "id": "duct-tape-dale-varginha",
   "kind": "theory",
   "say": "Brazil's own Roswell: three girls saw a creature, and then the MILITARY showed up. Allegedly.",
-  "more": "Varginha, January 1996. Three young women say they saw a strange being crouched by a wall. Then the rumor mill: a UFO, army trucks, creatures hauled to a hospital, animals dying at the zoo. Believers say the whole town was buzzing and officials clammed up. I'd believe three teenagers over a press officer, is my general policy, and I've been burned by it twice.",
-  "known": "A military inquiry concluded they had seen a local man with disabilities crouching by the wall. No alien evidence surfaced.",
+  "more": "Varginha, January 1996. Three young women say they saw a strange being crouched near a wall, with red eyes. Then the rumor mill: a UFO, army trucks, creatures hauled to a hospital, animals dying at the local zoo. Believers say the army trucks were right there. They were. The army said they were unrelated. I'd believe three teenagers over a press officer, is my general policy, and I've been burned by it twice.",
+  "known": "A 1997 military inquiry concluded the women had seen a local man crouching by a wall, and said the army and fire service activity was real but wrongly linked to a creature. No alien evidence surfaced.",
   "source": {
    "name": "Wikipedia: Varginha UFO incident",
    "url": "https://en.wikipedia.org/wiki/Varginha_UFO_incident"
@@ -213,8 +202,8 @@ export default [
   "id": "duct-tape-dale-maury-island",
   "kind": "theory",
   "say": "Before Roswell, a harbor man said saucers over Washington State dumped METAL on his boat.",
-  "more": "June 1947, days before Arnold's sighting. Harold Dahl says six flying objects hung over Maury Island and one spat out junk; later he says a stranger told him to keep quiet. Men in black, the first helping. Then two Air Force officers looking into it died in a plane crash. That's where believers grip the table. I gripped it so hard a leg came off.",
-  "known": "Even UFO believers largely call it a hoax, and the Air Force project chief called it the dirtiest hoax in UFO history.",
+  "more": "June 1947, days before Arnold's sighting. Harold Dahl says six flying objects hung over Maury Island and one dropped junk, and later a man in a dark suit told him to keep quiet. Men in black, the first helping. Then two Army Air Forces officers looking into it died when their B-25 crashed. That's where believers grip the table. I gripped it so hard a leg came off.",
+  "known": "Even many UFO believers call it a hoax. The Air Force's Edward Ruppelt called it the dirtiest hoax in UFO history, and the FBI found Dahl's claims false.",
   "source": {
    "name": "Wikipedia: Maury Island incident",
    "url": "https://en.wikipedia.org/wiki/Maury_Island_incident"
@@ -223,20 +212,20 @@ export default [
  {
   "id": "duct-tape-dale-tic-tac",
   "kind": "theory",
-  "say": "Navy pilots saw a white TIC TAC zipping around the ocean and there is VIDEO.",
-  "more": "2004, off California. Commander David Fravor reports a white oval, about forty feet long, hovering over churned up water. Another crew records infrared footage and a flyer nicknames the shape a Tic Tac. The New York Times ran the videos in 2017. Believers say trained pilots, military sensors, what more do you want? A receipt. I want a receipt. I don't get one either.",
-  "known": "Explanations offered include aircraft, drones, instrument artifacts and perception errors. Nothing shows it was extraterrestrial.",
+  "say": "Navy pilots saw a white TIC TAC zipping around over the ocean and there is VIDEO.",
+  "more": "2004, off California. Commander David Fravor reports a white oval, about forty feet long, hovering over a disturbance in the water. Another crew records infrared footage, and a pilot nicknames the shape a Tic Tac. The New York Times ran the videos in 2017. Believers say trained pilots, military sensors, what more do you want? A receipt. I want a receipt. I don't get one either.",
+  "known": "The videos have no confirmed explanation. Skeptics such as Mick West suggest aircraft or balloons distorted by infrared glare, and mundane explanations include instrument artifacts. Nothing shows it was extraterrestrial.",
   "source": {
-   "name": "Wikipedia: Pentagon UFO videos / USS Nimitz incident",
+   "name": "Wikipedia: USS Nimitz UFO incident",
    "url": "https://en.wikipedia.org/wiki/USS_Nimitz_UFO_incident"
   }
  },
  {
   "id": "duct-tape-dale-agartha",
   "kind": "theory",
-  "say": "There's a whole secret kingdom called Agartha INSIDE the Earth with wise folks in it.",
-  "more": "It's sold as ancient Indian wisdom. Here's the fun part: nobody used the word before the 1870s. A French writer, Saint-Yves d'Alveydre, got lessons from a man named Sharif who said it still existed, complete with its own alphabet. Believers say the sages down there run things quietly and phone up certain people. Nobody's phoned me. I keep my ringer on.",
-  "known": "It has little in common with Indian mythology and there is no inner kingdom; the Earth is solid and layered.",
+  "say": "There's a whole secret kingdom called Agartha INSIDE the Earth, run by wise folks.",
+  "more": "It's sold as ancient Indian wisdom. Here's the fun part: nobody used the word before the 1870s. In 1886 a French writer, Saint-Yves d'Alveydre, described a vast underground Agartha, ruled by a Sovereign Pontiff, and said a man named Sharif taught him about it, complete with its own alphabet. Believers say the sages down there quietly steer things up here. Nobody's phoned me. I keep my ringer on.",
+  "known": "Agartha has little in common with Indian mythology. The 1870s writer who coined it, Louis Jacolliot, probably made it up, and Sharif seems to have created the alphabet. There is no inner kingdom.",
   "source": {
    "name": "Wikipedia: Agartha",
    "url": "https://en.wikipedia.org/wiki/Agartha"
@@ -246,8 +235,8 @@ export default [
   "id": "duct-tape-dale-solway",
   "kind": "theory",
   "say": "A dad photographed his little girl and a SPACEMAN was standing behind her.",
-  "more": "1964, England. Jim Templeton, a fireman, takes pictures of his daughter out on a marsh. Middle shot comes back from the lab with a white suited figure looming behind her head. He swore nobody was there but a couple of old ladies in a car way off. Papers ran it everywhere. Believers say look at that helmet. I have looked at that helmet for hours, bud.",
-  "known": "The likely explanation is his wife, back to camera, her blue dress washed out white by overexposure.",
+  "more": "1964, England. Jim Templeton, a firefighter, takes pictures of his five year old daughter out on a marsh. One shot comes back from the lab with a figure in a spacesuit looming behind her. He swore nobody was there but a couple of elderly women in a car way off. Believers say Kodak analysts said the picture was genuine. I've looked at that suit for hours, bud.",
+  "known": "The likely explanation, suggested by David Clarke in 2014, is that Templeton's wife, in a pale blue dress that overexposed to white, had stepped into the frame unseen.",
   "source": {
    "name": "Wikipedia: Solway Firth Spaceman",
    "url": "https://en.wikipedia.org/wiki/Solway_Firth_Spaceman"
@@ -256,72 +245,83 @@ export default [
  {
   "id": "duct-tape-dale-nazca",
   "kind": "theory",
-  "say": "Giant drawings in Peru you can only really see from the AIR. So who were they for?",
-  "more": "The Nazca lines. Huge animals and long straight strips across the desert. Erich von Daniken argued in 1968 that visitors from space were behind it, and some of those long stretches look mighty like landing strips to a man who's been looking for a place to park. He points to old texts about aircraft. My pigeons would like a word about who sees from above.",
-  "known": "A small team with simple tools and planning can make them, as investigators showed. The people of the region built them.",
+  "say": "Giant drawings in Peru best seen from the AIR. So who were they for?",
+  "more": "The Nazca lines. Huge animals and long straight strips across the desert. Erich von Daniken argued in his 1968 bestseller that visitors from space built landing tracks, and some of those long stretches look mighty like runways to a man who's been looking for a place to park. Can't see them from the ground, believers say. Funny thing: you can see lots of them from the nearby hills. Even my pigeons know that.",
+  "known": "Nazca people made them between 500 BC and 500 AD by clearing pebbles. Joe Nickell showed a small team can recreate big figures within days using Nazca-era tools, and many are visible from nearby foothills.",
   "source": {
-   "name": "Wikipedia: Nazca lines",
-   "url": "https://en.wikipedia.org/wiki/Nazca_lines"
+   "name": "Wikipedia: Nazca Lines",
+   "url": "https://en.wikipedia.org/wiki/Nazca_Lines"
   }
  },
  {
-  "id": "duct-tape-dale-wojtek",
-  "kind": "true",
-  "say": "Polish soldiers ENLISTED a bear. Paybook, serial number, rank. Better paperwork than me.",
-  "more": "Wojtek. Got as a cub in Iran during the Second World War, grew up with an artillery supply company, drank beer, wrestled, rode in trucks. At Monte Cassino in 1944 he's said to have carried ammunition crates. He got promoted to corporal and the company put a bear carrying a shell on its badge. He retired to Edinburgh Zoo. A bear has a better service record and retirement plan than anybody I know.",
+  "id": "duct-tape-dale-ohare",
+  "kind": "theory",
+  "say": "A dozen airline staff at Chicago O'Hare said a metal disc hovered over a gate, then punched a hole in the clouds.",
+  "more": "November 2006, Gate C17. Around a dozen United employees, pilots and mechanics among them, reported a dark, silent, saucer shaped thing sitting under the cloud deck, then shooting up and leaving a clean hole in the overcast. The FAA first said nothing. The Chicago Tribune filed a Freedom of Information request and got an internal call log. The FAA's line: a weather phenomenon, nothing on radar. Believers say twelve pilots and mechanics don't make stuff up. Twelve of me did once, at a barbecue.",
+  "known": "The FAA attributed it to a weather phenomenon, and an astronomer said conditions matched a hole-punch cloud, also called a fallstreak hole. Witness accounts conflicted on size, shape and timing.",
   "source": {
-   "name": "Wikipedia: Wojtek (bear)",
-   "url": "https://en.wikipedia.org/wiki/Wojtek_(bear)"
+   "name": "Wikipedia: 2006 O'Hare International Airport UFO sighting",
+   "url": "https://en.wikipedia.org/wiki/2006_O%27Hare_International_Airport_UFO_sighting"
   }
  },
  {
-  "id": "duct-tape-dale-molasses",
+  "id": "duct-tape-dale-perimeter",
   "kind": "true",
-  "say": "In 1919 a wave of MOLASSES tore through Boston at about 35 miles an hour.",
-  "more": "North End, January. A tank fifty feet tall, holding up to two point three million gallons, bursts. The wave picks up a truck and flings it in the harbor. Twenty one people died and about a hundred and fifty were hurt. So that 'slow as molasses' saying can go straight to hell. After years of hearings the company was found responsible and paid. I don't trust big tanks. Never have.",
+  "say": "The Soviets built a doomsday system in 1985 that hands the launch keys to a bunker if Moscow goes quiet.",
+  "more": "Perimeter, nicknamed Dead Hand. A senior officer switches it on in a crisis, and it watches seismic, radiation and air pressure sensors for signs of nuclear blasts. If the line to the General Staff goes dead, launch authority passes to whoever is on duty in a protected bunker. A former Soviet colonel who helped build it, Valery Yarynich, told Wired in 2009. It's reported to still be around. I've got a foil van and a flask. They've got THAT.",
   "source": {
-   "name": "Wikipedia: Great Molasses Flood",
-   "url": "https://en.wikipedia.org/wiki/Great_Molasses_Flood"
+   "name": "Wikipedia: Dead Hand (nuclear war)",
+   "url": "https://en.wikipedia.org/wiki/Dead_Hand_(nuclear_war)"
   }
  },
  {
-  "id": "duct-tape-dale-laughter",
+  "id": "duct-tape-dale-stasi-jars",
   "kind": "true",
-  "say": "In 1962 a laughing fit started with three schoolgirls and SHUT DOWN SCHOOLS.",
-  "more": "Tanganyika, now Tanzania. Three girls at a boarding school start, and it spreads to 95 of 159 pupils. Attacks ran from hours to sixteen days, with crying and fainting mixed in. It jumped to villages and other schools: about a thousand people and fourteen schools, and it took around eighteen months to die off. Researchers call it mass hysteria, likely stress. It's not funny. That's the whole horrible joke of it.",
+  "say": "East Germany's secret police kept people's SMELLS in sealed jars. Thousands of them, for dogs.",
+  "more": "The Stasi, 1970s and 80s. Agents wiped a specially treated cloth on things a suspect had touched, and even hid tubes in homes to draw air samples. Each scent went into an airtight glass jar stored in Stasi offices in East Berlin, so a tracker dog could sniff out the person later. Thousands of jars. Some survive in museums. I've got jars in the van too. Pickles, mostly. Pickles and one regret.",
   "source": {
-   "name": "Wikipedia: Tanganyika laughter epidemic",
-   "url": "https://en.wikipedia.org/wiki/Tanganyika_laughter_epidemic"
+   "name": "International Spy Museum: Stasi Scent Jars",
+   "url": "https://www.spymuseum.org/exhibition-experiences/about-the-collection/collection-highlights/stasi-scent-jars/"
+  }
+ },
+ {
+  "id": "duct-tape-dale-sparrows-1958",
+  "kind": "true",
+  "say": "In 1958 China declared war on SPARROWS, and whole villages banged pots so the birds couldn't land.",
+  "more": "Mao's Four Pests campaign: rats, flies, mosquitoes and sparrows. People banged gongs and pots to deny the birds rest, tore down nests, and used slingshots and poison. The government reported nearly two billion sparrows killed in 1958, though those numbers are shaky. Then locusts and other insects boomed, and the campaign is counted among the causes of the Great Famine. By 1960 the order was dropped, and bed bugs took the sparrows' slot. Pigeons yell at ME. These people yelled back at a species.",
+  "source": {
+   "name": "Wikipedia: Four Pests campaign",
+   "url": "https://en.wikipedia.org/wiki/Four_Pests_campaign"
+  }
+ },
+ {
+  "id": "duct-tape-dale-pluto",
+  "kind": "true",
+  "say": "America built a nuclear ramjet and ran it in Nevada. The plan: a cruise missile powered by a reactor that flew at treetop height.",
+  "more": "Project Pluto, 1957 to 1964. Air rushes in, a reactor heats it, and out the back it goes. No fuel tank. The missile, SLAM, was meant to cruise high, then dive to treetop level to reach targets. Test engines ran on the ground at the Nevada Test Site: Tory II-A in 1961, the bigger Tory II-C in 1964. It was cancelled in July 1964, as ICBMs advanced and worries about radioactive exhaust grew. A flying reactor with no brakes. The most van thing the Air Force ever did.",
+  "source": {
+   "name": "Wikipedia: Project Pluto",
+   "url": "https://en.wikipedia.org/wiki/Project_Pluto"
+  }
+ },
+ {
+  "id": "duct-tape-dale-siege-pigeons",
+  "kind": "true",
+  "say": "In 1870 besieged Paris shrank messages onto film so a single pigeon could carry up to twenty.",
+  "more": "Siege of Paris, winter 1870 to 71. Telegraph lines cut. Balloons carried mail out, and pigeons rode out in them to fly home. Dispatches were photographed down more than forty times smaller onto thin film, about 0.05 grams each, and one bird could carry up to twenty. In Paris the film was put between glass, projected with a magic lantern, and clerks copied it out. One balloon carrying pigeons got shot down. I've had pigeons steal my fries. These ones did logistics.",
+  "source": {
+   "name": "UCLA exhibit: The Pigeon Post into Paris 1870-1871",
+   "url": "https://www.srlf.ucla.edu/exhibit/text/hist_page4.htm"
   }
  },
  {
   "id": "duct-tape-dale-rat-bomb",
   "kind": "true",
   "say": "British spies stuffed dead RATS with explosives. I'm not making it up. I wish I'd thought of it.",
-  "more": "Special Operations Executive, 1941. The idea: leave the rat by a German boiler, the guy shovels it into the fire, boom. The Germans grabbed the first shipment, so no rat ever went off. But they got so worked up hunting for more exploding rats, and showing the captured ones at military schools, that the British called the whole thing a success. Winning by making a man stare at every rat.",
+  "more": "Special Operations Executive, 1941. About a hundred rats were killed and sewn up with plastic explosive, to be left by German boiler rooms so a stoker would shovel one into the fire. The Germans intercepted the first shipment, and the plan was dropped. But they showed the rats at military schools and searched everywhere for more, and SOE judged that bother a bigger win than if the rats had gone off. Winning by making an entire army stare at every rat.",
   "source": {
    "name": "Wikipedia: Explosive rat",
-   "url": "https://en.wikipedia.org/wiki/Rat_bomb"
-  }
- },
- {
-  "id": "duct-tape-dale-cher-ami",
-  "kind": "true",
-  "say": "A WWI pigeon reportedly got shot, lost a leg, and still delivered. He's in the Smithsonian.",
-  "more": "Cher Ami, 1918, Meuse-Argonne. Records show the bird got home with the message hanging from what was left of a leg. The legend says this was the message that saved the Lost Battalion, and historians aren't sure that part's the same bird. But the pigeon took a hit and finished the route. I quit a job over a chair once. He's stuffed and on display, which is what I call respect.",
-  "source": {
-   "name": "Wikipedia: Cher Ami",
-   "url": "https://en.wikipedia.org/wiki/Cher_Ami"
-  }
- },
- {
-  "id": "duct-tape-dale-emu-war",
-  "kind": "true",
-  "say": "Australia sent soldiers with MACHINE GUNS to fight emus. The emus won.",
-  "more": "1932, Western Australia. About twenty thousand emus are chewing through farms. The army shows up with two Lewis guns and ten thousand rounds. The birds split into little groups and ran, and they were weirdly hard to bring down. Six days in, 2,500 rounds fired, and one count says fifty birds. They tried twice. Both attempts largely flopped. Never underestimate a big dumb bird with a plan and no plan.",
-  "source": {
-   "name": "Wikipedia: Emu War",
-   "url": "https://en.wikipedia.org/wiki/Emu_War"
+   "url": "https://en.wikipedia.org/wiki/Explosive_rat"
   }
  }
 ];

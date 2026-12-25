@@ -29,8 +29,7 @@ const bodies = import.meta.glob<Talk>('../../content/unhinged/*.mjs', { query: '
 export const UNHINGED: Bot[] = Object.values(metas);
 
 /** Extra batches of rants, content/unhinged/more/<id>-<n>.mjs. */
-// Left out until every fact in them has been checked.
-const batches = import.meta.glob<Rant[]>(['../../content/unhinged/more/*.mjs', '!**/duct-tape-dale-1.mjs', '!**/the-librarian-1.mjs'], { query: '?body', import: 'default' });
+const batches = import.meta.glob<Rant[]>('../../content/unhinged/more/*.mjs', { query: '?body', import: 'default' });
 const batchesOf = (id: string) => Object.entries(batches).filter(([path]) => path.split('/').pop()!.replace(/-\d+\.mjs$/, '') === id);
 
 const pathOf = new Map(Object.entries(metas).map(([path, bot]) => [bot.id, path]));
