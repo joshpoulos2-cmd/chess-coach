@@ -29,8 +29,10 @@ function randomText(length: number): string {
   return out;
 }
 export const makeCode = () => randomText(CODE_LENGTH);
+/** A code as typed, or a whole invitation pasted in. */
 export function readCode(text: string): string | null {
-  const code = text.toUpperCase().replace(/[\s-]/g, '');
+  const linked = /#\/friend\/([a-z0-9]+)/i.exec(text)?.[1];
+  const code = (linked ?? text).toUpperCase().replace(/[\s-]/g, '');
   return code.length === CODE_LENGTH && [...code].every((c) => ALPHABET.includes(c)) ? code : null;
 }
 
@@ -97,6 +99,8 @@ export interface SessionData {
   /** They have the result of this game. */
   seen: boolean;
   refused: null | 'full' | 'old-me' | 'old-them';
+  /** Lets this phone take its own place at the broker back at once, after a reload or a new network. */
+  line?: string;
 }
 
 const noOffers = (): Offers => ({ draw: null, takeback: null, again: 0, noDraw: 0, noTakeback: 0, say: null });
@@ -105,7 +109,7 @@ export function newSession(role: 'host' | 'guest', code: string, me: Person, set
   return {
     v: PROTOCOL, role, code, me, them: null, setup, sid: null, token: null, nonce: role === 'guest' ? randomText(16) : null,
     confirmed: false, game: null, mine: noOffers(), theirs: noOffers(), k: 0, used: 0, usedPly: 0, seq: 0, heardAt: 0,
-    longGap: false, conflict: null, seen: false, refused: null,
+    longGap: false, conflict: null, seen: false, refused: null, line: randomText(16),
   };
 }
 
@@ -309,6 +313,9 @@ export class FriendSession {
     } else this.away();
     this.changed();
   }
+
+  /** Our own network came back: time spent without one is not time spent waiting for them. */
+  returned(now = Date.now()) { this.presentSince = now; }
 
   /** Tell the other phone we are going, so its clock stops at once. */
   away() {

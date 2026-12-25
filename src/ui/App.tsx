@@ -53,6 +53,7 @@ import { Together } from '../screens/Together';
 import { Train } from '../screens/Train';
 import { You } from '../screens/You';
 import { CoachTip } from './CoachTip';
+import { readFriend } from '../core/friendStore';
 import { Button } from './common';
 import { Icon, type IconName } from './icons';
 
@@ -199,16 +200,22 @@ export function App() {
   const isTab = route.length === 0 || TABS.some(([id]) => id === tab && (route.length === 1 || tab === 'learn'));
   const banner = store.error && <div class="banner error" role="alert"><p>{store.error}</p></div>;
 
-  if (!p.onboarded) {
+  // A friend who followed an invitation plays first. Setting up can wait until they look around.
+  const guest = route[0] === 'friend' || (route[0] === 'analysis' && !!route[1]?.startsWith('friend-'));
+  if (!p.onboarded && !guest) {
     if (needsInstall() && !p.installDismissed)
       return <>{banner}<InstallHint onClose={() => void store.commit((tx) => { tx.profile.installDismissed = true; })} /></>;
-    return <>{banner}<Onboarding /></>;
+    // Someone who was invited and wandered off mid-game needs the way back.
+    const game = readFriend();
+    return <>{banner}{game?.game && !game.game.end && (
+      <div class="friend-back" role="status"><Button variant="primary" block onClick={() => go('/friend/play')}>Back to your game with {game.them!.name}</Button></div>
+    )}<Onboarding /></>;
   }
   return (
     <>
       {banner}
       {screen(route)}
-      {route.length <= 1 && (tab === 'home' || tab === 'puzzles' || tab === 'play') && <CoachTip tab={tab} />}
+      {p.onboarded && route.length <= 1 && (tab === 'home' || tab === 'puzzles' || tab === 'play') && <CoachTip tab={tab} />}
       {isTab && (
         <nav class="tabbar">
           {TABS.map(([id, label, icon]) => (

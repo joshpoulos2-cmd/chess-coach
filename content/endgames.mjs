@@ -14,7 +14,7 @@ E(3,'lucena','Lucena position','win',50,'3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1','Y
 E(3,'philidor','Philidor position','draw',30,'4k3/8/r7/3KP3/8/8/8/7R b - - 0 1','Keep the rook on your third rank until the pawn arrives there, then check from behind.','Do nothing until the pawn moves to your third rank.'),
 E(3,'backrank','Passive rook, knight pawn','draw',30,'1r4k1/R7/6K1/6P1/8/8/8/8 b - - 0 1','Against a knight pawn a rook on the back rank holds.','Keep the rook on the back rank. There is no room for White on the far side.'),
 E(3,'outside','The outside passed pawn','win',60,'8/5pk1/6p1/8/P7/6P1/5PK1/8 w - - 0 1','The far pawn is a decoy. When the king goes after it, yours takes the rest.','Walk your king towards the centre first.'),
-E(3,'qp','Queen against a far pawn','win',35,'Q6K/8/8/8/8/8/3pk3/8 w - - 0 1','Force the king in front of its own pawn, then use that free move to bring your king.','Give checks that end with the king on d1.'),
+E(3,'qp','Queen against a far pawn','win',35,'Q6K/8/8/8/8/8/3pk3/8 w - - 0 1','Force the king in front of its own pawn, then use that free move to bring your king.','Give checks until the king has to step to e1.'),
 E(3,'breakthrough','The breakthrough','win',45,'6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1','Three pawns against three. Give up two to queen the third.','Start with the middle pawn.'),
 E(4,'qrookpawn','Saved by stalemate','draw',20,'7K/8/8/8/8/1Q6/p7/1k6 b - - 0 1','A rook pawn on the seventh rank can hold a queen, because the corner is stalemate.','Go into the corner.'),
 E(4,'wrongbishop','The wrong bishop','draw',30,'7k/8/8/5K1P/8/3B4/8/8 b - - 0 1','If the bishop does not control the promotion corner, a rook pawn cannot win.','Stay in the corner and shuffle.'),

@@ -19,10 +19,10 @@ import { dropReview } from '../ui/reviewJob';
 import '../styles/friend.css';
 
 const PROBLEMS: Record<Exclude<Problem, null>, [string, string]> = {
-  broker: ['Cannot reach the connection service', 'The free service that introduces the two phones did not answer. Check your internet, then try again.'],
-  'no-game': ['No game with that code', 'Check the six characters. If they are right, ask your friend to open their game.'],
+  broker: ['Cannot reach the connection service', 'The free service that introduces the two phones did not answer. Check your internet and try again. If your internet works, the service may be down: try later, or play on one phone.'],
+  'no-game': ['No game with that code', 'Check the six characters. If they are right, ask your friend to open their game. A code stops working once that game is closed.'],
   'not-there': ['Your friend is not there', 'The code is right, but their phone does not answer. Ask them to open Chess Coach on their game.'],
-  network: ['The network blocked the line', 'The phones found each other but could not connect. Try other Wi-Fi or mobile data.'],
+  network: ['These two networks cannot connect', 'This happens most on mobile data, a VPN, or school, work and hotel Wi-Fi, and there is no relay to go round it. Put both phones on the same home Wi-Fi or one on the other’s hotspot, or try another network.'],
 };
 
 const REFUSED: Record<NonNullable<SessionData['refused']>, [string, string]> = {
@@ -104,7 +104,7 @@ function Lobby({ session, problem, retry }: Props) {
   const drop = () => { clearFriend(); go('/friend', true); };
   const share = async () => {
     const link = `${location.origin}${location.pathname}#/friend/${d.code}`;
-    const text = `Play chess with me. Open Chess Coach, then Play, then Play a friend, and enter ${d.code}. Or open ${link}`;
+    const text = `Play chess with me. Tap ${link} then type your name and tap Join game. If you already have Chess Coach, you can open Play, Play a friend, and enter ${d.code}.`;
     try {
       if (navigator.share) await navigator.share({ text });
       else { await navigator.clipboard.writeText(text); setCopied('Copied. Paste it in a message to your friend.'); }
@@ -153,6 +153,8 @@ function Table({ session, problem, retry }: Props) {
   const [sheet, setSheet] = useState<'options' | 'say' | 'resign' | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [card, setCard] = useState(true);
+  // A move the session would not take must not stay on the board.
+  const [refused, setRefused] = useState(0);
   const { games, profile } = useStore().data;
   const sound = profile.settings.sound;
   const at = view === null ? ply : Math.min(view, ply);
@@ -205,7 +207,7 @@ function Table({ session, problem, retry }: Props) {
     }
     if (d.conflict) return <Status title="The two phones disagree" text="Use their copy of the moves, or stop without a result." />;
     if (!up) {
-      const trouble = !navigator.onLine ? 'You are offline. ' : problem === 'network' || problem === 'broker' ? `${PROBLEMS[problem][0]}. ` : '';
+      const trouble = !navigator.onLine ? 'You are offline. ' : problem === 'network' ? 'Try the same Wi-Fi or a hotspot. ' : problem === 'broker' ? `${PROBLEMS[problem][0]}. ` : '';
       return (
         <div class="gf-offer plain">
           <Status title={trouble ? 'Connection lost' : 'Waiting for your friend'}
@@ -285,8 +287,8 @@ function Table({ session, problem, retry }: Props) {
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}
         strip={<Strip startFen={START_FEN} sans={sans} at={at} onPick={look} opening={openingHere} />}
         top={row(top)}
-        board={<Board key={game.n} fen={fens[at]!} orientation={orientation} lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
-          movable={canMove ? me : false} premove={at === ply} onMove={(u) => session.move(u)} />}
+        board={<Board key={`${game.n}-${refused}`} fen={fens[at]!} orientation={orientation} lastMove={last ? [last.slice(0, 2), last.slice(2, 4)] : null}
+          movable={canMove ? me : false} premove={at === ply} onMove={(u) => { if (!session.move(u)) setRefused((n) => n + 1); }} />}
         bottom={row(other(top))}
         message={message()}
         bar={bar}

@@ -14,7 +14,7 @@ qg:[
 {name:'Symmetrical 2...c5',pgn:`d4 d5 c4 c5 {Black copies, which is not quite sound.} cxd5 {Take first.} Qxd5 Nf3 cxd4 Nc3 {Gain time on the queen.} Qa5 Nxd4 Nf6 Nb3 {Hits the queen again.}`},
 {name:'Chigorin 2...Nc6',pgn:`d4 d5 c4 Nc6 Nc3 dxc4 Nf3 Nf6 e4 {Take the full centre.} Bg4 Be3 e6 Bxc4 {Pawn back with a strong centre.}`}],
 ruy:[
-{name:'Schliemann 3...f5',pgn:`e4 e5 Nf3 Nc6 Bb5 f5 {Sharp and early.} Nc3 {The calm, strong reply.} fxe4 Nxe4 d5 Nxe5 dxe4 Nxc6 Qg5 {Black hits b5 and g2.} Qe2 Nf6 f4 {Keep developing with threats.} Qxf4 Ne5+ c6 d4`},
+{name:'Schliemann 3...f5',pgn:`e4 e5 Nf3 Nc6 Bb5 f5 {Sharp and early.} Nc3 {The calm, strong reply.} fxe4 Nxe4 d5 Nxe5 dxe4 Nxc6 Qg5 {Black hits b5 and g2.} Qe2 Nf6 f4 {Gain time by hitting the queen.} Qxf4 Ne5+ c6 d4`},
 {name:'Steinitz 3...d6',pgn:`e4 e5 Nf3 Nc6 Bb5 d6 d4 {Open the centre against the passive setup.} Bd7 Nc3 Nf6 O-O Be7 Re1 exd4 Nxd4 O-O Bxc6 bxc6 b3 {You have more space.}`}],
 e5:[
 {name:'Meeting 2.Nc3',pgn:`e4 e5 Nc3 Nf6 {Develops and watches d5.} Bc4 Nxe4 {A useful trick. You get the piece back with ...d5.} Qh5 Nd6 {Guards f7 and hits the bishop.} Bb3 Nc6 Nb5 g6 Qf3 f5 Qd5 Qe7 {Stops mate on f7.} Nxc7+ Kd8 Nxa8 b6 {The knight in the corner is trapped. Black has good play.}`},
@@ -37,7 +37,7 @@ french:[
 {name:'Tarrasch 3.Nd2',pgn:`e4 e6 d4 d5 Nd2 c5 {Hit d4 at once.} exd5 exd5 Ngf3 Nc6 Bb5 Bd6 dxc5 Bxc5 O-O Ne7 Nb3 Bd6 {Active pieces around the isolated pawn.}`}],
 scandi:[
 {name:'2.Nc3',pgn:`e4 d5 Nc3 dxe4 Nxe4 Nd7 {Prepares ...Ngf6 with support.} d4 Ngf6 Nxf6+ Nxf6 Nf3 Bg4 Be2 e6 O-O Be7 {Simple and solid.}`},
-{name:'2.d4 gambit declined',pgn:`e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 c6 Bd2 Qc7 {The queen steps back before the knight can uncover an attack.} Nf3 Bg4 h3 Bxf3 Qxf3 e6 O-O-O Nbd7`},
+{name:'3.Nc3 with 4.Bc4',pgn:`e4 d5 exd5 Qxd5 Nc3 Qa5 Bc4 Nf6 d3 c6 Bd2 Qc7 {The queen steps back before the knight can uncover an attack.} Nf3 Bg4 h3 Bxf3 Qxf3 e6 O-O-O Nbd7`},
 {name:'3.Nc3 Qa5 with b4',pgn:`e4 d5 exd5 Qxd5 Nc3 Qa5 b4 {A wild gambit.} Qxb4 Rb1 Qd6 Nf3 Nf6 d4 a6 {Stops Nb5. You are a pawn up.}`}],
 e4kit:[
 {name:'Against the Pirc',pgn:`e4 d6 d4 Nf6 Nc3 g6 Be3 {Simple plan: Qd2 and castle long.} Bg7 Qd2 c6 f3 b5 Nge2 Nbd7 Bh6 Bxh6 Qxh6 {Black cannot easily castle short now.}`},

@@ -1,10 +1,10 @@
 /**
  * The wire under the friend protocol: PeerJS, loaded only when it is needed. Its free public service
  * introduces the two phones; the game then travels over a WebRTC data channel between them.
- * The default relay servers are used when no direct path exists.
+ * There is no working relay, so some pairs of networks cannot be joined.
  */
 import type { DataConnection, Peer, PeerOptions } from 'peerjs';
-import { DOWN, peerId, type FriendSession } from './friend';
+import { DOWN, makeCode, peerId, type FriendSession } from './friend';
 
 /**
  * broker: the introducing service cannot be reached. no-game: nobody holds this code.
@@ -14,6 +14,8 @@ export type Problem = null | 'broker' | 'no-game' | 'not-there' | 'network';
 export interface Link { retry(): void; close(): void }
 
 const TIMEOUT = 15_000;
+/** How often a host that has heard nothing renews its place at the broker: a new network leaves the old one dead. */
+const RENEW = 30_000;
 /** Connections a host listens to at once: the friend, a returning friend, and a stray or two. */
 const MOST = 4;
 
@@ -30,10 +32,16 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
   let openingSince = 0;
   /** Earliest time for the next try. */
   let after = 0;
+  /** Lines still being made, and when each was begun. */
+  const making = new Map<number, number>();
+  let renewed = 0;
+  let problem: Problem = null;
+  const say = (p: Problem) => { problem = p; report(p); };
 
   const drop = (id: number) => {
     const c = conns.get(id);
     conns.delete(id);
+    making.delete(id);
     session.closed(id);
     if (dial?.id === id) dial = null;
     c?.close();
@@ -42,10 +50,12 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
   const watch = (conn: DataConnection) => {
     const id = ++nextId;
     conns.set(id, conn);
+    making.set(id, Date.now());
     conn.on('open', () => {
       if (!conns.has(id)) return;
+      making.delete(id);
       if (dial?.id === id) { dial.open = true; dial.at = Date.now(); }
-      report(null);
+      say(null);
       session.open(id);
     });
     conn.on('data', (raw) => session.receive(id, raw));
@@ -53,7 +63,8 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
     conn.on('error', () => { /* a failed line shows up as silence, and is dialled again */ });
     conn.on('iceStateChanged', (state) => {
       if (state !== 'failed' || !conns.has(id)) return;
-      if (dial?.id === id && !dial.open) report('network');
+      // Both phones say why, not only the one that dialled.
+      if (making.has(id) && !session.up()) say('network');
       after = Date.now() + 3000;
       drop(id);
     });
@@ -79,14 +90,16 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
   const create = () => {
     if (closed || !PeerClass) return;
     destroy();
-    openingSince = Date.now();
-    const options: PeerOptions = { debug: 0 };
+    openingSince = renewed = Date.now();
+    // PeerJS's own STUN and relay list is used. Its relay hosts did not resolve in December 2026.
+    const options: PeerOptions = { debug: 0, token: (session.data.line ??= makeCode() + makeCode()) };
     const p = host ? new PeerClass(target, options) : new PeerClass(options);
     peer = p;
     p.on('open', () => {
       if (p !== peer) return;
       openingSince = 0;
-      report(null);
+      // A reason the line failed stays up until a line is made.
+      if (problem === 'broker') say(null);
       after = 0;
     });
     p.on('connection', (conn) => {
@@ -100,14 +113,14 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
       if (p !== peer) return;
       if (e.type === 'peer-unavailable') {
         if (dial && !dial.open) drop(dial.id);
-        report('no-game');
+        say('no-game');
         after = Date.now() + 3000;
       } else if (e.type === 'unavailable-id') {
         // Our own earlier connection may still hold the code for a moment after a reload.
         destroy();
         after = Date.now() + 3000;
       } else if (e.type !== 'webrtc') {
-        if (!p.open) report('broker');
+        if (!p.open) say('broker');
         if (p.destroyed) peer = null;
         after = Date.now() + 3000;
       }
@@ -120,25 +133,44 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
     dial = { id, at: Date.now(), open: false };
   };
 
+  /** A fresh socket to the broker under the same name. Lines already made are left alone. */
+  const renew = (now: number) => {
+    if (!peer?.open) return;
+    renewed = openingSince = now;
+    peer.disconnect();
+    peer.reconnect();
+  };
+
   /** Keeps whatever should exist in existence. */
   const check = () => {
     if (closed || !PeerClass || document.visibilityState !== 'visible') return;
     const now = Date.now();
     if (openingSince && now - openingSince > TIMEOUT) {
-      report('broker');
+      say('broker');
       openingSince = 0;
       destroy();
       after = now + 3000;
       return;
     }
     // A line that has gone quiet is given up and made afresh.
-    if (dial?.open && !session.up(now) && now - Math.max(dial.at, session.data.heardAt) > DOWN + 2000 && !session.data.refused) drop(dial.id);
+    if (dial?.open && !session.up(now) && now - Math.max(dial.at, session.data.heardAt) > DOWN + 2000 && !session.data.refused) {
+      drop(dial.id);
+      renew(now);
+    }
     if (dial && !dial.open && now - dial.at > TIMEOUT) {
       // An answer from them means their phone is there, and the network would not join the two.
       const answered = !!conns.get(dial.id)?.peerConnection?.remoteDescription;
-      report(answered ? 'network' : 'not-there');
+      say(answered ? 'network' : 'not-there');
       drop(dial.id);
       after = now + 3000;
+      renew(now);
+    }
+    if (host) {
+      for (const [id, at] of making) if (now - at > TIMEOUT) {
+        if (!session.up(now)) say('network');
+        drop(id);
+      }
+      if (!session.up(now) && !making.size && now - renewed > RENEW) renew(now);
     }
     if (now < after) return;
     if (!peer || peer.destroyed) return create();
@@ -153,6 +185,7 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
   /** A phone that slept, or changed network, may hold a socket that looks open and is dead. Start afresh. */
   const fresh = () => {
     after = 0;
+    session.returned();
     if (PeerClass && !session.up()) create();
   };
   const visibility = () => {
@@ -173,13 +206,13 @@ export function openLink(session: FriendSession, report: (p: Problem) => void): 
 
   const load = () => import('peerjs').then(
     (m) => { if (!closed) { PeerClass = m.Peer; create(); } },
-    () => { if (!closed) report('broker'); },
+    () => { if (!closed) say('broker'); },
   );
   void load();
 
   return {
     retry() {
-      report(null);
+      say(null);
       after = 0;
       if (!PeerClass) void load();
       else create();

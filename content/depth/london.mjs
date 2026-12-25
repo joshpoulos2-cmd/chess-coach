@@ -6,7 +6,7 @@ export default {
   {name:"Against the Dutch",pgn:`d4 f5 {The Dutch. Black wants control of e4.} Bf4 Nf6 e3 e6 Nf3 d5 Bd3 {Challenges f5 and watches e4.} Bd6 Bg3 {If ...Bxg3, hxg3 opens your h-file.} O-O`},
   {name:"Early ...Nc6",pgn:`d4 d5 Bf4 Nc6 {The knight comes out before the c-pawn.} e3 Bf5 c4 {Hits d5. Black's c-pawn cannot help, as the knight is in the way.} e6 Nc3 {More pressure on d5.}`},
   {name:"...c5 and ...Qb6: the d5 push",pgn:`d4 Nf6 Bf4 c5 d5 {Push past and take space.} Qb6 Nc3 {Develops and offers the b2 pawn.} Qxb2 {Playable, but it costs time.} Bd2 {Prepares Rb1.} Qb6 e4 {A big centre in return for the pawn.} d6 Rb1 {Takes the half-open b-file.}`},
-  {name:"...Bg4 pin",pgn:`d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 Bg4 {Attacks your queen.} Qb3 {Steps away and hits b7.} Qd7 Ngf3 e6`}
+  {name:"...Bg4 hits the queen",pgn:`d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nd2 Bg4 {Attacks your queen.} Qb3 {Steps away and hits b7.} Qd7 Ngf3 e6`}
  ],
  units:[
   {"title":"The b2 trap","goal":"leave b2 loose and strike with Nxd5","line":"The b2 trap: how to set it","plies":[5,11]},
@@ -18,7 +18,7 @@ export default {
   {"title":"Meeting ...Nc6","goal":"hit d5 with c4 and Nc3","line":"Early ...Nc6","plies":[3,9]},
   {"title":"The d5 push","goal":"gain space and let b2 go","line":"...c5 and ...Qb6: the d5 push","plies":[5,9]},
   {"title":"Use your lead","goal":"build with e4 and Rb1","line":"...c5 and ...Qb6: the d5 push","plies":[10,13]},
-  {"title":"Meeting ...Bg4","goal":"answer the attack on your queen with Qb3","line":"...Bg4 pin","plies":[9,13]}
+  {"title":"Meeting ...Bg4","goal":"answer the attack on your queen with Qb3","line":"...Bg4 hits the queen","plies":[9,13]}
  ],
  quizzes:[
   {"fen":"rnbqk2r/ppp3pp/3bpp2/3pB2n/3P4/4PN2/PPP2PPP/RN1QKB1R w KQkq - 0 7","ask":"Black hopes to trap your bishop. What do you play?","options":["Bg3","Bxd6","Bxf6"],"answer":1,"why":"Bxd6 Qxd6 g4 and the h5 knight has nowhere safe to go."},

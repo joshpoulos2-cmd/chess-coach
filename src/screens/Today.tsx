@@ -6,9 +6,11 @@ import { replay, START_FEN } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
 import { firstUndone, homeCards, unreviewedLast, type HomeCard } from '../core/home';
+import { readFriend } from '../core/friendStore';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
+import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { RestNote } from '../ui/Habits';
 import { ResetCard } from '../ui/ResetCard';
@@ -96,6 +98,8 @@ export function Today() {
   const todo = firstUndone(s.data);
   const action = todo ? show(todo) : null;
   const days = streak(p.days);
+  // Swiped away mid-game, the app opens here, and the other player is waiting.
+  const friend = readFriend();
 
   return (
     <>
@@ -105,6 +109,9 @@ export function Today() {
           <span class={`flame${days ? '' : ' cold'}`} role="img" aria-label={`${days} day streak`}><Icon name="flame" size={24} />{days}</span>
         </div>
         <p class="home-done">{home.total ? `${home.done} of ${home.total} done today` : 'Getting today ready'}</p>
+        {friend?.game && !friend.game.end && (
+          <Button variant="primary" block onClick={() => go('/friend/play')}>Back to your game with {friend.them!.name}</Button>
+        )}
         <RestNote />
         <ResetCard />
         <div class="home-cards">

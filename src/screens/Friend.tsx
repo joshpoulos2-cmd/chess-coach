@@ -35,6 +35,8 @@ export function Friend({ code: linked }: { code?: string }) {
   const [wrong, setWrong] = useState(false);
   // A game already under way has to be finished first.
   const busy = !!waiting?.game && !waiting.game.end;
+  // Arrived by a friend's link: only the name is left to do.
+  const invited = !!linked && !!readCode(linked) && !busy;
   const scores = headToHead(Object.values(s.data.games));
 
   // The link to the game you are already in just opens it.
@@ -78,12 +80,19 @@ export function Friend({ code: linked }: { code?: string }) {
               : waiting.game ? `${waiting.game.moves.length} half moves played. It carries on where you left it.`
                 : 'The code works while the game screen is open.'}</p>
             <Button variant="primary" block onClick={() => go('/friend/play')}>Open</Button>
-            {!busy && <Button block onClick={() => { clearFriend(); setWaiting(null); }}>{waiting.game ? 'Close it' : 'Cancel this code'}</Button>}
+            {/* A game nobody moved in, or a new invitation, must not be stuck behind the old one. */}
+            {(!busy || !waiting.game!.moves.length || (linked && readCode(linked) !== waiting.code)) && <Button block onClick={() => { clearFriend(); setWaiting(null); }}>{waiting.game ? 'Close it' : 'Cancel this code'}</Button>}
+          </section>
+        )}
+        {invited && (
+          <section class="hero">
+            <h2>You are invited to a game of chess</h2>
+            <p>Type your name, then tap Join game. There is nothing to install or sign up for.</p>
           </section>
         )}
         {!busy && (
           <>
-            <Segmented label="Create or join" value={mode} onChange={setMode} options={[['create', 'Create a game'], ['join', 'Join with a code']]} />
+            {!invited && <Segmented label="Create or join" value={mode} onChange={setMode} options={[['create', 'Create a game'], ['join', 'Join with a code']]} />}
             <label class="setting">
               <h3>Your name (your friend sees it)</h3>
               <input type="text" value={name} maxLength={NAME_LENGTH} placeholder="Friend" autocomplete="off"
@@ -94,19 +103,20 @@ export function Friend({ code: linked }: { code?: string }) {
                 <h3>Takebacks</h3>
                 <Segmented label="Takebacks" value={takebacks} onChange={setTakebacks} options={[['yes', 'Allowed'], ['no', 'Not allowed']]} />
               </div>
-            ) : (
+            ) : !invited && (
               <label class="setting">
                 <h3>Code from your friend</h3>
-                <input type="text" class="code-input" value={code} maxLength={CODE_LENGTH + 2} placeholder="Six characters"
+                <input type="text" class="code-input" value={code} placeholder="Six characters"
                   autocapitalize="characters" autocomplete="off" spellcheck={false}
-                  onInput={(e) => { setCode(e.currentTarget.value.toUpperCase()); setWrong(false); }} />
+                  onInput={(e) => { const v = e.currentTarget.value; setCode((v.includes('/') ? readCode(v) ?? v : v).toUpperCase()); setWrong(false); }} />
                 {wrong && <p class="muted small" role="alert">A code has six letters and numbers, without 0, O, 1, I or L.</p>}
               </label>
             )}
           </>
         )}
         <p class="muted small">Friend games do not change your Elo. You can review them afterwards.</p>
-        <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly, so each can see the other's internet address. A free public service (PeerJS) helps them find each other, and passes the game along, encrypted, when no direct line is possible. Only your name, rating and the game are sent.</p></details>
+        <p class="muted small">Some networks cannot join two phones. The same home Wi-Fi works best.</p>
+        <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly, so each can see the other's internet address. A free public service (PeerJS) helps them find each other, and the game then goes straight between them, encrypted. There is no relay. Only your name, rating and the game are sent.</p></details>
         {scores.length > 0 && (
           <List>{scores.map((r) => <Row key={r.name} title={`You and ${r.name}`} sub={scoreText(r)} />)}</List>
         )}

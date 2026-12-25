@@ -10,7 +10,7 @@ italian:{
   {"title":"After the check","goal":"block ...Bb4+ and finish developing","line":"Centre break with d4","plies":[12,19]},
   {"title":"Two Knights made safe","goal":"meet 3...Nf6 calmly with d3","line":"Two Knights: solid d3","plies":[6,13]},
   {"title":"Do not fall for ...Nd4","goal":"answer 3...Nd4 without grabbing e5","line":"Punishing ...Nd4? greed","plies":[5,9]},
-  {"title":"The Fried Liver chance","goal":"use Ng5 when Black recaptures on d5 with the knight","line":"Fried Liver","plies":[7,17]}
+  {"title":"The Fried Liver chance","goal":"play Ng5 and punish a knight recapture on d5","line":"Fried Liver","plies":[7,17]}
  ],
  quizzes:[
   {"fen":"r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3","ask":"You play Bc4. Why does the bishop go to c4?","options":["It aims at f7","It defends the e4 pawn","It stops Black castling at once"],"answer":0,"why":"Only the king guards f7, so the bishop looks at the weakest square."},
@@ -49,17 +49,17 @@ london:{
   {"title":"After the queens look","goal":"prepare the e4 break","line":"Facing ...Qb6","plies":[10,15]},
   {"title":"Against ...g6","goal":"set up with Be2 and h3","line":"Against the King's Indian setup","plies":[1,13]},
   {"title":"Early ...Bf5","goal":"hit d5 with c4 and Qb3","line":"Early ...Bf5","plies":[5,15]},
-  {"title":"The Englund trap","goal":"meet 1...e5 and win after ...Qb4+","line":"Against an early ...e5 try","plies":[1,17]}
+  {"title":"The Englund trap","goal":"meet 1...e5 and take over after ...Qb4+","line":"Against an early ...e5 try","plies":[1,17]}
  ],
  quizzes:[
   {"fen":"rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2","ask":"You play Bf4. Why does the bishop come out before e3?","options":["To take on c7 next move","e3 would shut it in","To stop ...Nf6"],"answer":1,"why":"Once e3 is played the c1 bishop cannot get to f4."},
-  {"fen":"r1bqkb1r/pp2pppp/2n2n2/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5","ask":"You play Nd2. Why does the knight go to d2 first?","options":["It keeps Qb3 available against ...Qb6","It attacks d5","It prepares to castle long"],"answer":0,"why":"From d2 the knight leaves the queen's path to b3 open."},
+  {"fen":"r1bqkb1r/pp2pppp/2n2n2/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5","ask":"You play Nd2. Why does the knight go to d2 first?","options":["It gets ready to support e4","It attacks d5","It defends the b2 pawn"],"answer":0,"why":"From d2 the knight backs up a later e4, while the c3 pawn holds d4."},
   {"fen":"r1bqk2r/pp3ppp/2nbpn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R w KQkq - 2 7","ask":"You play Bg3. Why retreat to g3?","options":["It attacks the king now","It defends b2","If Black takes, the h-file opens for your rook"],"answer":2,"why":"hxg3 gives your rook an open file."},
   {"fen":"rnbq1rk1/ppp1ppbp/3p1np1/8/3P1B2/4PN2/PPP1BPPP/RN1QK2R w KQ - 0 6","ask":"You play h3. What is h3 for?","options":["It prepares long castling","It gives the bishop a retreat on h2","It stops ...e5"],"answer":1,"why":"If ...Nh5 comes, the bishop steps back to h2."},
   {"fen":"rnbqkb1r/pp2pppp/5n2/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 0 4","ask":"You play c3. What does c3 do?","options":["Makes d4 very solid","Attacks the c5 pawn","Gets ready to castle long"],"answer":0,"why":"c3 and e3 both support d4."},
   {"fen":"r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2P1PNB1/PP1N1PPP/R2QKB1R w KQ - 4 8","ask":"Black has castled. What is the best square for your next piece?","options":["Nh4","Bf4","Bd3"],"answer":2,"why":"Bd3 aims at h7. Nh4 hunts the bishop, but ...Bxg3 hxg3 e5 cracks the centre open."},
   {"fen":"r1b1kb1r/pp3ppp/1qn1pn2/3p4/2pP1B2/2P1P3/PPQN1PPP/R3KBNR w KQkq - 0 8","ask":"Black played ...e6. What is your best developing move?","options":["Be5","f3","Ngf3"],"answer":2,"why":"Ngf3 develops. Be5 looks active, but ...Nxe5 dxe5 Nd7 goes after your pawn."},
-  {"fen":"r1bqkb1r/pp2pppp/2n2n2/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5","ask":"Black played ...Nc6. What do you do next?","options":["c4","Bg5","Nd2"],"answer":2,"why":"Nd2 keeps Qb3 in reserve. c4 is tempting, but ...Qb6 then hits b2 and d4."},
+  {"fen":"r1bqkb1r/pp2pppp/2n2n2/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5","ask":"Black played ...Nc6. What do you do next?","options":["c4","Bg5","Nd2"],"answer":2,"why":"Nd2 develops and gets ready for e4. c4 is tempting, but ...Qb6 then hits b2 and adds pressure to d4."},
   {"fen":"r1b1kbnr/pp2pppp/1qn5/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5","ask":"Black's queen has come to b6, attacking b2. What now?","options":["dxc5","Bg3","Qb3"],"answer":2,"why":"Qb3 guards b2 and offers a trade. dxc5 looks free, but ...Qxb2 invades."},
   {"fen":"rnbq1rk1/ppp1ppbp/3p1np1/8/3P1B2/4PN2/PPP1BPPP/RN1QK2R w KQ - 0 6","ask":"Black played ...d6 and may chase your bishop with ...Nh5. What now?","options":["h3","e4","Bb5"],"answer":0,"why":"h3 gives the bishop a home on h2. e4 looks bold, but ...Nxe4 just takes it."}
  ],
@@ -696,7 +696,7 @@ dutch:{
   {"fen":"rnbqkb1r/ppppp1pp/5n2/5p2/3P4/6P1/PPP1PPBP/RNBQK1NR b KQkq - 2 3","ask":"Leningrad: where does your pawn go now? Tap the square.","squares":["g6"],"why":"g6. A King's Indian bishop with extra kingside space."},
   {"fen":"rnbq1rk1/ppppp1bp/5np1/5p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 b - - 0 6","ask":"Leningrad: where does your pawn go now? Tap the square.","squares":["d6"],"why":"d6. Prepares ...e5."},
   {"fen":"rnbqk2r/ppp3pp/3bpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 b kq - 0 6","ask":"Stonewall: where does your pawn go now? Tap the square.","squares":["c6"],"why":"c6. The wall is complete."},
-  {"fen":"rnbqkb1r/pppp2pp/4pn2/5p2/3P4/5NP1/PPP1PPBP/RNBQK2R b KQkq - 1 4","ask":"Stonewall: where does your pawn go now? Tap the square.","squares":["d5"],"why":"d5. Locks the light squares."},
+  {"fen":"rnbqkb1r/pppp2pp/4pn2/5p2/3P4/5NP1/PPP1PPBP/RNBQK2R b KQkq - 1 4","ask":"Stonewall: where does your pawn go now? Tap the square.","squares":["d5"],"why":"d5. It takes a firm grip on e4."},
   {"fen":"rnbq1rk1/ppp1p1bp/3p1np1/5p2/2PP4/2N2NP1/PP2PPBP/R1BQ1RK1 b - - 1 7","ask":"Leningrad: where does your queen go now? Tap the square.","squares":["e8"],"why":"Qe8. Supports ...e5."}
  ]
 },
@@ -751,7 +751,7 @@ pirc:{
   {"fen":"rnbqkb1r/p3pp1p/2pp1np1/1B6/3PP3/2N1B3/PPPQ1PPP/R3K1NR b KQkq - 0 6","ask":"White played Bxb5. What is the strongest reply?","best":["c6b5"],"before":"rnbqkb1r/p3pp1p/2pp1np1/1p6/3PP3/2N1B3/PPPQ1PPP/R3KBNR w KQkq - 0 6","hint":"White has given something away.","why":"...cxb5 wins the bishop. If e5, ...b4 hits the knight first."},
   {"fen":"rn1qk2r/pp2ppbp/3pP1p1/1bP5/5Pn1/2N2N2/PPP3PP/R1BQK2R b KQkq - 0 9","ask":"White played dxc5. What is the strongest reply?","best":["b5c4"],"before":"rn1qk2r/pp2ppbp/3pP1p1/1bp5/3P1Pn1/2N2N2/PPP3PP/R1BQK2R w KQkq - 0 9","hint":"How do you keep what you have just won?","why":"...Bc4! White did not take back, so save your bishop and stay material up."},
   {"fen":"rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/N7/PPP2PPP/R1BQKBNR b KQkq - 2 3","ask":"White played Na3. What is the strongest reply?","best":["f6e4"],"before":"rnbqkb1r/ppp1pppp/3p1n2/8/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 1 3","hint":"Is White's centre pawn guarded?","why":"...Nxe4 wins a pawn. The a3 knight left it undefended."},
-  {"fen":"rn1qk2r/pp1bppbp/3p1np1/1Bp5/3PPP2/2N2N2/PPPB2PP/R2QK2R b KQkq - 3 7","ask":"White played Bd2. What is the strongest reply?","best":["d7b5"],"before":"rn1qk2r/pp1bppbp/3p1np1/1Bp5/3PPP2/2N2N2/PPP3PP/R1BQK2R w KQkq - 2 7","hint":"Trade first, then look for a double attack.","why":"...Bxb5 Nxb5 Qb6 hits the knight and b2 at once."},
+  {"fen":"rn1qk2r/pp1bppbp/3p1np1/1Bp5/3PPP2/2N2N2/PPPB2PP/R2QK2R b KQkq - 3 7","ask":"White played Bd2. What is the strongest reply?","best":["d7b5"],"before":"rn1qk2r/pp1bppbp/3p1np1/1Bp5/3PPP2/2N2N2/PPP3PP/R1BQK2R w KQkq - 2 7","hint":"Trade first, then look for a double attack.","why":"...Bxb5 Nxb5 Qb6 hits the knight, with the b2 pawn lined up behind it."},
   {"fen":"rn1qk2r/pp1bppbp/3p2p1/1Bp1PP2/3P2n1/2N2N2/PPP3PP/R1BQK2R b KQkq - 0 8","ask":"White played f5. What is the strongest reply?","best":["d7b5"],"before":"rn1qk2r/pp1bppbp/3p2p1/1Bp1P3/3P1Pn1/2N2N2/PPP3PP/R1BQK2R w KQkq - 1 8","hint":"Take what is offered before anything else.","why":"...Bxb5 takes the bishop. After Nxb5, ...Qa5+ keeps you on top."}
  ],
  targets:[
@@ -991,7 +991,7 @@ qga:{
   {"fen":"rnbqkb1r/5ppp/p3pn2/1pp5/3P4/1B2PN2/PP2QPPP/RNB2RK1 b kq - 1 8","ask":"Classical: where does your bishop go now? Tap the square.","squares":["b7"],"why":"Bb7. A lovely diagonal for your bishop."},
   {"fen":"rnbqkbnr/ppp1pppp/8/8/2pPP3/8/PP3PPP/RNBQKBNR b KQkq - 0 3","ask":"3.e4 centre: where does your pawn go now? Tap the square.","squares":["e5"],"why":"e5. Hit the big centre straight away."},
   {"fen":"r2qkbnr/ppp3pp/2n1p3/8/3pP3/1Q3N2/PP3PPP/RNB2RK1 b kq - 1 8","ask":"3.e4 centre: where does your queen go now? Tap the square.","squares":["d7"],"why":"Qd7. Guards e6 and prepares to castle long."},
-  {"fen":"rnbqkbnr/ppp1pppp/8/8/2pP4/4P3/PP3PPP/RNBQKBNR b KQkq - 0 3","ask":"3.e3: where does your pawn go now? Tap the square.","squares":["e5"],"why":"e5. The pawn cannot stop you hitting back."}
+  {"fen":"rnbqkbnr/ppp1pppp/8/8/2pP4/4P3/PP3PPP/RNBQKBNR b KQkq - 0 3","ask":"3.e3: where does your pawn go now? Tap the square.","squares":["e5"],"why":"e5. White's small e3 move lets you hit back at once."}
  ]
 },
 semislav:{

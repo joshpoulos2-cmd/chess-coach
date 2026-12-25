@@ -555,3 +555,40 @@ describe('saving', () => {
     expect(friendRecord(w.guest.data)).toMatchObject({ white: 'Ann', black: 'You', userColor: 'black' });
   });
 });
+
+describe('bad moments', () => {
+  it('reads a pasted invitation', () => {
+    expect(readCode('https://example.test/app/#/friend/abc234')).toBe('ABC234');
+    expect(readCode('Tap http://x.test/#/friend/ABC234 then type your name')).toBe('ABC234');
+    expect(readCode('https://example.test/#/friend/')).toBeNull();
+  });
+
+  it('gives each session its own name at the broker, kept over a reload', () => {
+    const a = newSession('host', 'ABC234', { name: 'Ann', blitz: 1, rapid: 1 });
+    expect(a.line).toMatch(/^[A-Z0-9]{16}$/);
+    expect(loadSession(JSON.stringify(a))!.line).toBe(a.line);
+  });
+
+  it('starts one rematch when both ask at once', () => {
+    const w = new World();
+    w.play(...MATE);
+    w.delay = 700;
+    w.host.rematch(w.now);
+    w.guest.rematch(w.now);
+    w.run(10_000);
+    w.same();
+    expect(w.host.data.game).toMatchObject({ n: 2, moves: [], end: null });
+    expect([myColor(w.host.data), myColor(w.guest.data)]).toEqual(['black', 'white']);
+  });
+
+  it('does not count our own time without a network as waiting for them', () => {
+    const w = new World();
+    w.play('e2e4', 'e7e5');
+    w.cut = true;
+    w.run(CLAIM + 10_000);
+    w.host.returned(w.now);
+    expect(w.host.claimable(w.now)).toBe(false);
+    w.run(CLAIM);
+    expect(w.host.claimable(w.now)).toBe(true);
+  });
+});
