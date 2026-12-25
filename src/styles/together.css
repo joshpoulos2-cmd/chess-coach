@@ -1,0 +1,40 @@
+/* Two players on one phone. */
+.tg { display: contents; }
+.tg-far { transform: rotate(180deg); }
+.tg-row { flex: none; }
+.tg-say { display: flex; flex-direction: column; gap: 5px; }
+
+/* The board turns once, after the move. */
+.tg-turn.spin { animation: tg-spin 0.32s ease-in-out; pointer-events: none; }
+@keyframes tg-spin { from { transform: rotate(180deg); } }
+
+/* Lying flat, Black's pieces face Black. Chessground places a piece with a transform, so the
+   picture turns inside it rather than the piece itself. */
+.tg-flat cg-board piece.black, .tg-flat .cg-wrap > piece.black { background-position: 999px 999px; background-repeat: no-repeat; }
+.tg-flat cg-board piece.black::after { content: ''; position: absolute; inset: 0; background-image: inherit; background-size: cover; transform: rotate(180deg); }
+.tg-flat.tg-black .promo-col img { transform: rotate(180deg); }
+
+.tg-paused { position: absolute; inset: 0; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--raised); }
+.tg-paused strong { font-size: 24px; }
+.tg-paused p { color: var(--muted); }
+
+.tg-keep { display: flex; flex-direction: column; gap: 4px; }
+.tg-keep .help-chips { justify-content: center; flex-wrap: nowrap; gap: 6px; }
+.tg-keep .help-chips button { padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.tg-keep button:disabled { opacity: 0.55; }
+
+.tg-names { display: flex; align-items: center; gap: 8px; }
+.tg-names > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tg-name { display: flex; align-items: center; gap: 10px; }
+.tg-name span { flex: none; width: 44px; font-weight: 700; font-size: 14px; }
+.tg-name input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; font-size: 17px; }
+.tg-swap { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--raised-2); }
+.tg-clock { display: flex; align-items: center; gap: 10px; }
+.tg-clock > span { width: 80px; flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; }
+.tg-setup .tg-apart { padding: 0 2px; }
+.tg-mode { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 14px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); text-align: left; }
+.tg-mode.on { border-color: var(--accent); }
+.tg-mode b { font-size: 15px; }
+.tg-mode small { color: var(--muted); font-size: 13px; line-height: 1.3; }
+.tg-waiting { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border: 2px solid var(--accent); border-radius: 16px; background: var(--raised); }
+.tg-waiting p { grid-column: 1 / -1; }

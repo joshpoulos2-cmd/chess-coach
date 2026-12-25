@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { openingNote, pathOpenings } from '../core/path';
 import { Mistakes } from '../ui/Mistakes';
 import { back, go, store, useStore } from '../app';
+import { isMine } from '../core/mistakes';
 import { Chess } from 'chess.js';
 import { replay, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
@@ -44,7 +45,7 @@ function Summary({ game, review, fens }: { game: Game; review: GameReview; fens:
     <>
       {note && <p class="muted small">{note}</p>}
       <table class="counts">
-        <thead><tr><th>{game.white} vs {game.black}</th><th>You</th><th>Them</th></tr></thead>
+        <thead><tr><th>{game.white} vs {game.black}</th>{isMine(game) ? <><th>You</th><th>Them</th></> : sides.map((s) => <th key={s}>{s === 'w' ? game.white : game.black}</th>)}</tr></thead>
         <tbody>
           {CLASS_ORDER.filter((c) => review.moves.some((m) => m.cls === c)).map((c) => (
             <tr key={c}>
@@ -82,6 +83,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const list = useRef<HTMLDivElement>(null);
   const move = at > 0 ? review.moves[at - 1] : null;
   const me = game.userColor[0];
+  const own = isMine(game);
   const mineAt = (ply: number) => ply > 0 && fens[ply - 1]!.split(' ')[1] === me;
   const stopRetry = () => { attempt.current.abort(); setRetry(null); };
   const pick = (i: number) => { stopRetry(); setAt(Math.max(0, Math.min(sans.length, i))); setShowBest(false); };
@@ -94,7 +96,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   // The walk: the moments that decided it, and every slip of yours.
   const keys = useMemo(() => [...new Set([
     ...gameStory(game, review, fens).moments.map((m) => m.ply),
-    ...review.moves.flatMap((m, i) => (isError(m.cls) && fens[i]!.split(' ')[1] === me ? [i + 1] : [])),
+    ...review.moves.flatMap((m, i) => (isError(m.cls) && (!own || fens[i]!.split(' ')[1] === me) ? [i + 1] : [])),
   ])].sort((a, b) => a - b), [game.id, review]);
   const nextKey = keys.find((k) => k > at);
 
@@ -113,10 +115,10 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   const extras = mode === 'all';
   const opening = useOpening(fens);
   const acc = review.accuracy[game.userColor];
-  const count = review.moves.filter((m, i) => isError(m.cls) && fens[i]!.split(' ')[1] === me).length;
+  const count = review.moves.filter((m, i) => isError(m.cls) && (!own || fens[i]!.split(' ')[1] === me)).length;
 
   // Your slips worth a second look, in the order they happened.
-  const slips = review.moves.flatMap((m, i) => (isSlip(m.cls) && fens[i]!.split(' ')[1] === me ? [i + 1] : []));
+  const slips = review.moves.flatMap((m, i) => (isSlip(m.cls) && (!own || fens[i]!.split(' ')[1] === me) ? [i + 1] : []));
   const nextSlip = slips.find((i) => i > at) ?? slips[0];
 
   const onTry = async (played: string) => {
@@ -149,7 +151,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         <div class="sum-faces">
           {sides.map((c) => (
             <div key={c}>
-              <Portrait id={c === game.userColor ? 'you' : game.bot ?? sideName(c)} />
+              <Portrait id={own && c === game.userColor ? 'you' : game.bot ?? sideName(c)} />
               <span>{sideName(c)}</span>
               <b>{review.accuracy[c]}%</b>
               <small>accuracy</small>
@@ -160,7 +162,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
         <Summary game={game} review={review} fens={fens} />
         {tools.summary}
         <Story game={game} review={review} fens={fens} onPick={(ply) => { pick(ply); setMode('key'); }} />
-        {count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
+        {own && count > 0 && <Button onClick={() => setPractice(true)}>Learn from your mistakes</Button>}
         <Button onClick={() => { pick(0); setMode('all'); }}>Every move</Button>
         <Button onClick={() => go(`/board/game/${encodeURIComponent(game.id)}/0`)}>Analyse</Button>
       </Page>
@@ -171,7 +173,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   /** The review's note speaks to the mover, so the opponent's slips are told from your side. */
   const note = () => {
     if (!move) return '';
-    if (mineAt(at) || !(isError(move.cls) || move.cls === 'inaccuracy')) return move.note;
+    if (!own || mineAt(at) || !(isError(move.cls) || move.cls === 'inaccuracy')) return move.note;
     const reply = review.moves[at];
     if (!reply) return 'The game ended here.';
     return isSlip(reply.cls) ? `A chance for you. ${reply.bestSan} would have made use of it.` : `You answered with ${reply.san}.`;
@@ -206,7 +208,7 @@ function Viewer({ game, review }: { game: Game; review: GameReview }) {
   return (
     <>
       <GameFrame compact
-        title={opening || 'Game review'} sub={`${mode === 'all' ? `${acc}% accuracy` : `Your accuracy ${acc}%`}, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
+        title={opening || 'Game review'} sub={`${!own ? `${review.accuracy.white}% and ${review.accuracy.black}%` : mode === 'all' ? `${acc}% accuracy` : `Your accuracy ${acc}%`}, ${count} ${count === 1 ? 'mistake' : 'mistakes'}`}
         onBack={() => { stopRetry(); setMode('summary'); }}
         right={<><span class={explore ? 'head-on' : ''}><Button variant="ghost" icon="learn" label="Explorer" onClick={() => { setExplore(!explore); setMode('all'); stopRetry(); tools.close(); }} /></span>
           {mode === 'all' && tools.buttons(() => setExplore(false))}</>}

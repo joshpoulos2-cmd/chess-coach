@@ -1,5 +1,6 @@
 import { category, parseControl, type Category } from './clock';
 import type { Color, Game } from './types';
+import { yours } from './yours';
 
 export interface Filters {
   text: string;
@@ -12,7 +13,7 @@ export const NO_FILTERS: Filters = { text: '', result: 'all', colour: 'all', clo
 export const PAGE = 30;
 
 export function outcome(g: Game): 'won' | 'lost' | 'drawn' | 'open' {
-  if (g.result === '*') return 'open';
+  if (g.result === '*' || !yours(g)) return 'open';
   if (g.result === '1/2-1/2') return 'drawn';
   return (g.result === '1-0') === (g.userColor === 'white') ? 'won' : 'lost';
 }

@@ -3,6 +3,7 @@ import { captureGain, START_FEN, tryMove, VALUE } from './chess';
 import { isError, winPercent, type Phase } from './classify';
 import { parseControl, category, type Category } from './clock';
 import { track } from './track';
+import { yours } from './yours';
 import type { Color, Game, ReviewedMove } from './types';
 
 /** What one reviewed game says about the user. Worked out once per game and kept. */
@@ -36,7 +37,7 @@ export interface Facts {
 export const MIN_MOVES = 10;
 
 /** Your own games from the normal start. Pasted games may be anyone's. */
-export const counts = (g: Game) => !!g.review && g.source !== 'pgn' && g.startFen === START_FEN;
+export const counts = (g: Game) => !!g.review && g.source !== 'pgn' && yours(g) && g.startFen === START_FEN;
 
 /** "B20 Sicilian Defense: Smith-Morra Gambit" is "Sicilian Defense". */
 export const openingFamily = (name: string) => name.replace(/^[A-E]\d\d\s+/, '').split(/[:,]/)[0]!.trim();

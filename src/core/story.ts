@@ -1,4 +1,5 @@
 import { causeOf, type Cause } from './facts';
+import { isMine } from './mistakes';
 import { CLASS_NAME, isError, phaseOf, winPercent } from './classify';
 import type { Game, GameReview } from './types';
 
@@ -20,6 +21,7 @@ const TAKEAWAY: Record<Cause, string> = {
 };
 
 export function gameStory(game: Game, review: GameReview, fens: string[]): Story {
+  const own = isMine(game); // Otherwise it is two other people's game, told by name.
   const me = game.userColor === 'white' ? 'w' : 'b';
   const sideOf = (i: number) => fens[i]!.split(' ')[1]!;
   const win = review.evals.map((e) => winPercent(e.cp)); // White's side
@@ -53,10 +55,10 @@ export function gameStory(game: Game, review: GameReview, fens: string[]): Story
     const m = review.moves[i]!;
     const mine = sideOf(i) === me;
     const number = `${Number(fens[i]!.split(' ')[5])}${sideOf(i) === 'w' ? '.' : '...'} ${m.san}`;
-    const label = `${mine ? 'You' : 'Opponent'}: ${number}, ${CLASS_NAME[m.cls].toLowerCase()}`;
+    const label = `${own ? (mine ? 'You' : 'Opponent') : sideOf(i) === 'w' ? game.white : game.black}: ${number}, ${CLASS_NAME[m.cls].toLowerCase()}`;
     let why = m.note;
     const reply = review.moves[i + 1];
-    if (!mine && isError(m.cls)) {
+    if (own && !mine && isError(m.cls)) {
       why = !reply ? 'The game ended here.'
         : isError(reply.cls) || reply.cls === 'inaccuracy' ? `You did not make use of it. ${reply.bestSan} was the move.`
           : `You answered well with ${reply.san}.`;
@@ -69,13 +71,13 @@ export function gameStory(game: Game, review: GameReview, fens: string[]): Story
   // One takeaway, from whichever of your mistakes cost most in all.
   const cost = new Map<Cause, number>();
   review.moves.forEach((m, i) => {
-    if (sideOf(i) !== me || !isError(m.cls)) return;
-    const sign = me === 'w' ? 1 : -1;
+    if ((own && sideOf(i) !== me) || !isError(m.cls)) return;
+    const sign = sideOf(i) === 'w' ? 1 : -1;
     const cause = causeOf(m, () => fens[i]!, { before: (review.evals[i]!.mate ?? 0) * sign, after: (review.evals[i + 1]!.mate ?? 0) * sign }, phaseOf(fens[i]!));
     cost.set(cause, (cost.get(cause) ?? 0) + m.drop);
   });
   const worst = [...cost].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const takeaway = worst ? TAKEAWAY[worst] : 'The review found no mistakes or blunders in your moves.';
+  const takeaway = worst ? TAKEAWAY[worst] : `The review found no mistakes or blunders${own ? ' in your moves' : ''}.`;
 
   return { moments, turning: turning === null ? null : turning + 1, takeaway };
 }

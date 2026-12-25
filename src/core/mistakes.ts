@@ -11,7 +11,7 @@ import type { Tx } from './store';
 import type { Game, MoveClass } from './types';
 
 /** Yours: not someone else's game pasted in to look at. */
-export const isMine = (g: Game) => g.source !== 'pgn' || !!g.mine;
+export const isMine = (g: Game) => (g.source !== 'pgn' && g.source !== 'local') || !!g.mine;
 
 export type Kind = 'hung' | 'tactic' | 'mate' | 'allowed' | 'trade' | 'other';
 export const KIND_NAME: Record<Kind, string> = {

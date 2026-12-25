@@ -1,5 +1,6 @@
 import { CONTENT, type Content } from './roadmap';
 import { findingsFor } from './findings';
+import { yours } from './yours';
 import { counts, factsOf, type Facts } from './facts';
 import type { AppData, Game } from './types';
 
@@ -19,7 +20,7 @@ export function reviewed(games: Record<string, Game>): Facts[] {
 
 /** Reviews still to do, newest first. */
 export const unreviewed = (games: Record<string, Game>) =>
-  Object.values(games).filter((g) => !g.review && g.source !== 'pgn' && g.moves.length >= 20).sort((a, b) => b.t - a.t);
+  Object.values(games).filter((g) => !g.review && g.source !== 'pgn' && yours(g) && g.moves.length >= 20).sort((a, b) => b.t - a.t);
 
 /** Rows with fewer games than this show a count, not a figure. */
 export const MIN_ROW = 5;

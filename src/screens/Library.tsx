@@ -6,6 +6,7 @@ import { loadEco, openingName, type Eco } from '../core/eco';
 import { filterGames, NO_FILTERS, openingStats, outcome, PAGE, type Filters } from '../core/library';
 import type { Game } from '../core/types';
 import { Backfill } from '../ui/Backfill';
+import { yours } from '../core/yours';
 import { Button, List, Page, Row, Segmented } from '../ui/common';
 import { MyGamesLinks } from '../ui/MyGamesLinks';
 import { Icon } from '../ui/icons';
@@ -20,7 +21,7 @@ const SELECTS: [Exclude<keyof Filters, 'text'>, string, [string, string][]][] = 
   ['result', 'Result', [['all', 'Any result'], ['won', 'Won'], ['lost', 'Lost'], ['drawn', 'Drawn']]],
   ['colour', 'Colour', [['all', 'Either colour'], ['white', 'As White'], ['black', 'As Black']]],
   ['clock', 'Clock', [['all', 'Any clock'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'No clock']]],
-  ['source', 'Source', [['all', 'Any source'], ['bot', 'Against the computer'], ['friend', 'Against a friend'], ['chesscom', 'chess.com'], ['lichess', 'Lichess'], ['pgn', 'PGN']]],
+  ['source', 'Source', [['all', 'Any source'], ['bot', 'Against the computer'], ['friend', 'Against a friend'], ['local', 'On one phone'], ['chesscom', 'chess.com'], ['lichess', 'Lichess'], ['pgn', 'PGN']]],
 ];
 
 // Kept while the app is open, so coming back from a game keeps your place.
@@ -56,7 +57,7 @@ export function Library() {
             ))}
           </div>
           <p class="muted small">
-            {`${list.length} ${list.length === 1 ? 'game' : 'games'}: ${list.filter((g) => outcome(g) === 'won').length} won, ${list.filter((g) => outcome(g) === 'lost').length} lost, ${list.filter((g) => outcome(g) === 'drawn').length} drawn.`}
+            {`${list.length} ${list.length === 1 ? 'game' : 'games'}: ${list.filter((g) => outcome(g) === 'won').length} won, ${list.filter((g) => outcome(g) === 'lost').length} lost, ${list.filter((g) => outcome(g) === 'drawn').length} drawn.${list.some((g) => !yours(g)) ? ' Games you did not say you played in are left out.' : ''}`}
           </p>
           <List>
             {list.slice(0, shown).map(gameRow)}

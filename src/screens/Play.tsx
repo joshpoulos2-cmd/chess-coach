@@ -6,6 +6,7 @@ import { parseControl } from '../core/clock';
 import { replay, START_FEN } from '../core/chess';
 import { myColor } from '../core/friend';
 import { readFriend } from '../core/friendStore';
+import { nameOf, readTable, turnOf } from '../core/local';
 import type { Color } from '../core/types';
 import { Avatar } from '../ui/Avatar';
 import { Button, Sheet } from '../ui/common';
@@ -46,6 +47,9 @@ export function Play() {
   const p = useStore().data.profile;
   const current = useStore().data.current;
   const [person, setPerson] = useState(false);
+  const [friends, setFriends] = useState(false);
+  const table = readTable();
+  const tableGame = table && !table.end && table.moves.length ? table : null;
   const { start, asking } = useStartGame();
   const { elo: freeElo, matched } = useStrength();
   const friend = readFriend();
@@ -60,7 +64,7 @@ export function Play() {
   const unrated = Object.values(p.settings.aids).some(Boolean);
   const helped = unrated || (!parseControl(time) && coachOn());
   const quick = () => {
-    if (kind === 'friend') return go('/friend');
+    if (kind === 'friend') return setFriends(true);
     const plain = kind === 'coach' || !bot;
     start({
       kind, elo: kind === 'coach' ? freeElo : opponent.elo, ...(plain ? {} : { bot: bot.id }),
@@ -76,17 +80,21 @@ export function Play() {
           <Resume title={`Game with ${friendGame.them!.name}`} sub={`You have ${myColor(friendGame)}. ${moveCount(friendGame.game!.moves.length)} played.`}
             fen={replay(START_FEN, friendGame.game!.moves).fens.at(-1)!} side={myColor(friendGame)} onClick={() => go('/friend/play')} />
         )}
+        {tableGame && (
+          <Resume title={`${nameOf(tableGame, 'white')} v ${nameOf(tableGame, 'black')}`} sub={`On one phone. ${moveCount(tableGame.moves.length)} played.`}
+            fen={replay(START_FEN, tableGame.moves).fens.at(-1)!} side={turnOf(tableGame)} onClick={() => go('/play/together/game')} />
+        )}
         {current && (
           <Resume title={`Game against ${opponentName(current)}`} sub={`You have ${current.userColor}. ${moveCount(current.moves.length)} played.`}
             fen={replay(current.startFen, current.moves).fens.at(-1)!} side={current.userColor} onClick={() => go('/game')} />
         )}
-        {!current && !friendGame && <div class="preview"><MiniBoard fen={START_FEN} /></div>}
+        {!current && !friendGame && !tableGame && <div class="preview"><MiniBoard fen={START_FEN} /></div>}
         <div class="entries">
           <Entry title="Play a bot" sub={bot ? `${bot.name}, ${eloText(bot.elo)}, and many others` : 'Pick who you want to face'}
             lead={bot ? <Avatar id={bot.id} /> : <Icon name="target" size={26} />} onClick={() => go('/play/bots')} />
           <Entry title="Play the coach" sub={`${freeElo === matched ? 'Matched to you' : 'Your setting'}, ${eloText(freeElo)}${helped ? ', with help' : ''}`}
             lead={<Avatar id="coach" />} onClick={() => go('/play/coach')} />
-          <Entry title="Play a friend" sub="Phone to phone, with a code" lead={<Icon name="you" size={26} />} onClick={() => go('/friend')} />
+          <Entry title="Play a friend" sub="On one phone or two" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
           <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Icon name="puzzle" size={26} />} onClick={() => go('/play/odds')} />
         </div>
         <div class="extras">
@@ -105,6 +113,14 @@ export function Play() {
             : `${opponent.name} ${eloText(opponent.elo)}, ${unrated ? 'unrated' : 'rated'}`}
         </p>
       </div>
+      {friends && (
+        <Sheet title="Play a friend" onClose={() => setFriends(false)}>
+          <div class="entries">
+            <Entry title="On two phones" sub="Each on your own, joined by a code" lead={<Icon name="share" size={26} />} onClick={() => go('/friend')} />
+            <Entry title="On one phone" sub="Play someone next to you" lead={<Icon name="you" size={26} />} onClick={() => go('/play/together')} />
+          </div>
+        </Sheet>
+      )}
       {person && (
         <Sheet title="Play a person" onClose={() => setPerson(false)}>
           <p class="muted">Play there, then import the game here to review it.</p>

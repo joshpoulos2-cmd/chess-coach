@@ -10,6 +10,7 @@ import { acceptedMoves, analyseGame, biggestMistakes } from '../core/review';
 import { storeReview } from '../core/saveReview';
 import { newCard } from '../core/srs';
 import type { Card, Game, GameReview } from '../core/types';
+import { yours } from '../core/yours';
 
 export async function analyseOnly(game: Game, progress: (f: number) => void, signal: AbortSignal, deepMs?: number) {
   const eco = await loadEco();
@@ -23,7 +24,8 @@ export async function saveReview(game: Game, review: GameReview, progress: (f: n
   const eco = await loadEco();
   const { fens } = replay(game.startFen, game.moves);
   const cards: Card[] = [];
-  const worst = biggestMistakes(review, game.startFen, game.userColor);
+  // Nobody's mistakes become your cards unless the game was yours.
+  const worst = yours(game) ? biggestMistakes(review, game.startFen, game.userColor) : [];
   for (const [n, i] of worst.entries()) {
     const move = review.moves[i]!;
     const accept = await acceptedMoves(engine, fens[i]!, signal);

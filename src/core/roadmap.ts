@@ -7,6 +7,7 @@ import { levelFor } from './elo';
 import { fits, learnedAny, lineKey, mastery, openingTask, SLOT_WORDS, unmetSlots, stageSlots, type OpeningTask } from './repertoire';
 import { themeLabel } from './stats';
 import type { AppData, Profile } from './types';
+import { yours } from './yours';
 
 export interface Content { lessons: Lesson[]; openings: Opening[]; endgames: Endgame[]; games: ModelGame[] }
 export const CONTENT: Content = { lessons, openings, endgames, games };
@@ -166,7 +167,7 @@ const openingGoal: Provider = ({ data, content, stage }) => {
 };
 
 const gameGoal: Provider = ({ data, stage }) => {
-  const games = Object.values(data.games);
+  const games = Object.values(data.games).filter(yours);
   const reviewed = games.filter((g) => g.review).length;
   const waiting = games.filter((g) => !g.review).sort((a, b) => b.t - a.t)[0];
   return goal({

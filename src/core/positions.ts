@@ -3,6 +3,7 @@ import { replay, tryMove } from './chess';
 import { fetchPuzzle } from './puzzleData';
 import type { AppData, Game, Puzzle } from './types';
 import { pick, shuffle } from './vision';
+import { yours } from './yours';
 
 /** Real positions for the trainers: your own games, the puzzle set and a file of checked values. */
 
@@ -25,7 +26,7 @@ const dated = (g: Game) => new Date(g.t).toLocaleDateString('en-GB', { day: 'num
 /** Positions from your games where it was your move. */
 export function ownPositions(games: AppData['games'], rng: () => number = Math.random): Found[] {
   const out: Found[] = [];
-  for (const g of shuffle(Object.values(games), rng).slice(0, 8)) {
+  for (const g of shuffle(Object.values(games).filter(yours), rng).slice(0, 8)) {
     const { fens } = replay(g.startFen, g.moves);
     const mine = fens.filter((f, i) => i >= 8 && i < fens.length - 1 && f.split(' ')[1] === g.userColor[0]);
     for (const fen of shuffle(mine, rng).slice(0, 4)) out.push({ fen, from: `Your game against ${opponent(g)}, ${dated(g)}` });
@@ -77,7 +78,7 @@ export function holdouts(data: AppData, rows: EvalRow[], range: [number, number]
   const [lo, hi] = range;
   const own: Holdout[] = [];
   for (const g of Object.values(data.games)) {
-    if (!g.review) continue;
+    if (!g.review || !yours(g)) continue;
     const side = g.userColor[0] as 'w' | 'b';
     const { fens } = replay(g.startFen, g.moves);
     const first = fens.findIndex((f, i) => {

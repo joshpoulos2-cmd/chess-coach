@@ -2,6 +2,7 @@ import { heldPuzzle } from './rating';
 import type { Content } from './roadmap';
 import { activeDay, dayKey } from './stats';
 import type { AppData, DayStat } from './types';
+import { yours } from './yours';
 
 /** A quiet list of what has been reached and what comes next. Read from the data, nothing extra is stored. */
 export interface Milestone { id: string; done: string | null; next: string | null }
@@ -39,7 +40,7 @@ export function milestones(data: AppData, content: Content): Milestone[] {
     ladder('streak', longestStreak(p.days), [3, 7, 14, 30, 100, 365], (n) => `${n} days in a row`, (n) => `${n} days in a row`),
     ladder('beaten', Math.max(0, ...beaten.map((g) => g.botElo!)), [600, 800, 1000, 1100, 1200, 1300, 1400, 1500, 1700, 2000],
       (n) => `Won a rated game against ${n} or more`, (n) => `Win a rated game against ${n}`),
-    ladder('reviewed', games.filter((g) => g.review).length, [1, 10, 25, 50, 100, 250], count('games reviewed'), count('games reviewed')),
+    ladder('reviewed', games.filter((g) => g.review && yours(g)).length, [1, 10, 25, 50, 100, 250], count('games reviewed'), count('games reviewed')),
     ladder('lessons', content.lessons.filter((l) => p.lessons[l.id]?.done).length, [1, 5, 10, 20, 30, content.lessons.length],
       count('lessons finished'), count('lessons finished')),
     ladder('lines', Object.values(p.lines).filter((l) => l.learned).length, [1, 5, 10, 25, 50], count('opening lines learned'), count('opening lines learned')),

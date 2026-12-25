@@ -1,4 +1,5 @@
 import type { ProblemKind } from './explain';
+import type { Together } from './local';
 
 export type Color = 'white' | 'black';
 export type Experience = 'new' | 'rules' | 'casual' | 'club';
@@ -71,6 +72,8 @@ export interface Profile {
   rushBest: number;
   /** The name a friend sees. */
   friendName?: string;
+  /** Two players on one phone: what the setup remembers, and their scores. */
+  together?: Together;
   /** Best scores of the other practice modes, keyed "rush5", "streak", "coords-white". */
   best?: Record<string, number>;
   /** Opening path units: crowns 1 to 3 and when last played. */
@@ -189,11 +192,13 @@ export type Result = '1-0' | '0-1' | '1/2-1/2' | '*';
 export interface Game {
   id: string;
   t: number;
-  source: 'bot' | 'friend' | 'chesscom' | 'lichess' | 'pgn';
+  source: 'bot' | 'friend' | 'local' | 'chesscom' | 'lichess' | 'pgn';
   white: string;
   black: string;
   result: Result;
   userColor: Color;
+  /** A game on one phone that you say you played in, as userColor. */
+  mine?: boolean;
   startFen: string;
   moves: string[]; // UCI
   botElo?: number;
@@ -207,8 +212,6 @@ export interface Game {
   category?: 'bullet' | 'blitz' | 'rapid';
   /** "180+2", when the game had a clock. */
   control?: string;
-  /** A PGN game you named yourself in, so it counts as yours. */
-  mine?: boolean;
   /** Arrived by itself and not reviewed yet. */
   fresh?: boolean;
   review?: GameReview;

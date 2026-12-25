@@ -58,6 +58,10 @@ function validate(d: unknown): string | null {
   if (p.seenThemes !== undefined && !strs(p.seenThemes)) return 'puzzle lessons';
   if (p.tips !== undefined && !strs(p.tips)) return 'coach notes';
   if (p.friendName !== undefined && !str(p.friendName)) return 'your name';
+  const two = (v: unknown) => strs(v) && (v as string[]).length === 2;
+  if (p.together !== undefined && !(isObj(p.together) && two(p.together.names) && two(p.together.times)
+    && ['turn', 'flat', 'still'].includes(p.together.board as string)
+    && (p.together.scores === undefined || every(p.together.scores, (r) => Object.values(r).every(num))))) return 'games on one phone';
   if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every((x) => isObj(x) && str(x.id) && str(x.theme)
     && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle) && Array.isArray(x.passes)
     && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
@@ -72,7 +76,8 @@ function validate(d: unknown): string | null {
   if (!logOk) return 'history';
   if (!every(d.cards, (c) => str(c.id) && isObj(c.fsrs) && num(c.fsrs.due) && isCardData(c.data))) return 'review cards';
   if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen)
-    && (!isObj(g.review) || g.review.deep === undefined || typeof g.review.deep === 'boolean'))) return 'games';
+    && (!isObj(g.review) || g.review.deep === undefined || typeof g.review.deep === 'boolean')
+    && (g.mine === undefined || typeof g.mine === 'boolean'))) return 'games';
   if (d.studies !== undefined && !validStudies(d.studies)) return 'studies';
   const c = d.current;
   if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';

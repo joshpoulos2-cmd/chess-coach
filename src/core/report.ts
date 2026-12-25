@@ -1,3 +1,4 @@
+import { yours } from './yours';
 import { dayKey, themeLabel, themeRates } from './stats';
 import type { AppData, Game, LogEntry } from './types';
 
@@ -36,7 +37,7 @@ export function weeklyReport(data: AppData, now = Date.now()): Report | null {
   for (let i = 0; i < 7; i++, day.setDate(day.getDate() + 1)) sec += data.profile.days[dayKey(day.getTime())]?.sec ?? 0;
 
   const solved = data.log.filter((e) => e.k === 'puzzle' && e.ok && within(e.t)).length;
-  const played = Object.values(data.games).filter((g) => g.source !== 'pgn' && within(g.t));
+  const played = Object.values(data.games).filter((g) => g.source !== 'pgn' && yours(g) && within(g.t));
   const series = (e: LogEntry) => (e.k === 'puzzle' ? 'puzzle' : (e.tc ?? 'none'));
   const changes = (Object.keys(RATING_NAME) as (keyof typeof RATING_NAME)[]).flatMap((key) => {
     // Ratings you set yourself are not a week's gain or loss.

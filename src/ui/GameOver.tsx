@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Color, Game, Result } from '../core/types';
 import { Button } from './common';
@@ -46,9 +47,9 @@ function Rating({ label, now, delta, sure }: NonNullable<Over['rating']>) {
 }
 
 /** The card over the lower part of the board when a game ends. */
-export function GameOver({ over, me, them, game, onClose, onReview, onRematch, onNew, rematch = 'Rematch', rematchOff, next = 'New game' }: {
+export function GameOver({ over, me, them, game, onClose, onReview, onRematch, onNew, rematch = 'Rematch', rematchOff, next = 'New game', title, children }: {
   over: Over; me: Side; them: Side; /** Saved game, once there is one. */ game: Game | undefined; onClose: () => void;
-  onReview: () => void; onRematch: () => void; onNew: () => void; rematch?: string; rematchOff?: boolean; next?: string;
+  onReview: () => void; onRematch: () => void; onNew: () => void; rematch?: string; rematchOff?: boolean; next?: string; /** Said instead of "You won". */ title?: string; children?: ComponentChildren;
 }) {
   const drawn = over.result === '1/2-1/2';
   const won = over.result === (over.me === 'white' ? '1-0' : '0-1');
@@ -74,7 +75,7 @@ export function GameOver({ over, me, them, game, onClose, onReview, onRematch, o
   return (
     <section class="over-card" role="dialog" aria-label="Game over">
       <button type="button" class="over-close" aria-label="Close" onClick={onClose}><Icon name="close" size={20} /></button>
-      <h2>{stopped ? 'Game stopped' : drawn ? 'Draw' : won ? 'You won' : 'You lost'}</h2>
+      <h2>{title ?? (stopped ? 'Game stopped' : drawn ? 'Draw' : won ? 'You won' : 'You lost')}</h2>
       <p class="muted">{over.how}</p>
       <div class="over-faces">
         {face(me, won, over.me)}
@@ -86,6 +87,7 @@ export function GameOver({ over, me, them, game, onClose, onReview, onRematch, o
         {over.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
       {over.note && <p class="muted small center">{over.note}</p>}
+      {children}
       <Button variant="primary" block onClick={onReview} disabled={!game || !game.moves.length}>Game review</Button>
       <div class="over-pair">
         <Button onClick={onRematch} disabled={rematchOff}>{rematch}</Button>

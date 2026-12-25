@@ -49,6 +49,7 @@ import '../styles/studies.css';
 import { Sets } from '../screens/Sets';
 import { Theme } from '../screens/Theme';
 import { Today } from '../screens/Today';
+import { Together } from '../screens/Together';
 import { Train } from '../screens/Train';
 import { You } from '../screens/You';
 import { CoachTip } from './CoachTip';
@@ -143,7 +144,7 @@ function screen(route: string[]) {
       return <Opening id={b ?? ''} />;
     case 'path': return <PathScreen key={b} id={b ?? ''} />;
     case 'unit': return <UnitScreen key={route.join('/')} id={b ?? ''} n={Number(c ?? 0)} check={d === 'check'} />;
-    case 'play': return b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
+    case 'play': return b === 'together' ? <Together key={c} playing={c === 'game'} /> : b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
     case 'game': return <Game />;

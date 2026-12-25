@@ -2,6 +2,7 @@
 import { sameSlot } from './daily';
 import { dueCards } from './srs';
 import { dayKey } from './stats';
+import { yours } from './yours';
 import type { AppData, Game, PlanStep, StepKind } from './types';
 
 const FORTNIGHT = 14 * 86_400_000;
@@ -13,7 +14,7 @@ export const backupDue = (data: AppData, now = Date.now()) =>
 /** Your newest game, if it has not been reviewed. */
 export function unreviewedLast(games: Record<string, Game>): Game | null {
   let last: Game | null = null;
-  for (const g of Object.values(games)) if (!last || g.t > last.t) last = g;
+  for (const g of Object.values(games).filter(yours)) if (!last || g.t > last.t) last = g;
   return last && !last.review && last.moves.length > 1 ? last : null;
 }
 

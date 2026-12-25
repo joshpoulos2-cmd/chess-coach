@@ -5,6 +5,7 @@ import { SOURCE_NAME } from '../core/autoImport';
 import { describeRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
 import type { ImportSource } from '../core/types';
 import { activeDay, formatTime, lastDays, streak, streakRun, themeLabel } from '../core/stats';
+import { yours } from '../core/yours';
 import { Button, Page, Progress, Segmented, Sheet } from '../ui/common';
 import { EloChart } from '../ui/EloChart';
 import { Icon } from '../ui/icons';
@@ -33,7 +34,7 @@ export function Stats() {
 
   const recent = log.filter((e) => e.k === 'puzzle' && e.t > Date.now() - 30 * 86_400_000);
   const solveRate = recent.length ? Math.round((100 * recent.filter((e) => e.k === 'puzzle' && e.ok).length) / recent.length) : null;
-  const reviewed = Object.values(games).filter((g) => g.review).sort((a, b) => b.t - a.t).slice(0, 10);
+  const reviewed = Object.values(games).filter((g) => g.review && yours(g)).sort((a, b) => b.t - a.t).slice(0, 10);
   const accuracy = reviewed.length ? Math.round(reviewed.reduce((s, g) => s + g.review!.accuracy[g.userColor], 0) / reviewed.length) : null;
 
   const calendar = lastDays(84);
