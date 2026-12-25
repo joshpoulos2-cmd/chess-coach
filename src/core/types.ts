@@ -13,7 +13,16 @@ export interface Settings {
   coords: boolean;
   theme: 'dark' | 'light' | 'system';
   coach: boolean | null; // null = automatic (on under 1200)
+  /** Last chosen time control, "180+2" or "none". */
+  time: string;
 }
+
+/** A rating with its uncertainty: rd is Glicko's deviation, t the last rated game. */
+export interface Rated { elo: number; n: number; rd?: number; t?: number }
+export type ImportSource = 'chesscom' | 'lichess';
+export interface Account { name: string; check: boolean; /** Last successful fetch. */ last: number; /** Newest game seen. */ seen: number }
+/** Milliseconds. `from` is the ply the sitting began at; `used` is banked time on the turn at `ply`. */
+export interface Clock { base: number; inc: number; white: number; black: number; from: number; used?: number; ply?: number }
 
 export interface DayStat { sec: number; puzzles: number; reviews: number; lessons: number; lines: number; games: number }
 
@@ -45,13 +54,21 @@ export interface Profile {
   installDismissed: boolean;
   /** Roadmap stage placement put the user in (1-5). Set once. */
   roadmapStart?: number;
+  /** Deviation and last rated game of elo.play. */
+  rd?: number;
+  ratedAt?: number;
+  tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
+  /** Saved usernames for checking for new games. */
+  accounts?: Partial<Record<ImportSource, Account>>;
+  /** Ratings read from imported games, keyed "chesscom:rapid". */
+  external?: Partial<Record<`${ImportSource}:${'bullet' | 'blitz' | 'rapid'}`, { elo: number; t: number }>>;
 }
 
 export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement';
 
 export type LogEntry =
   | { id: string; t: number; k: 'puzzle'; pid: string; rating: number; themes: string[]; ok: boolean; ms: number; mode: PuzzleMode; elo: number }
-  | { id: string; t: number; k: 'play'; elo: number; opp: number; score: number };
+  | { id: string; t: number; k: 'play'; elo: number; opp: number; score: number; tc?: 'bullet' | 'blitz' | 'rapid' };
 
 export interface FsrsState {
   due: number; stability: number; difficulty: number; elapsed_days: number; scheduled_days: number;
@@ -96,6 +113,13 @@ export interface Game {
   botElo?: number;
   rated?: boolean;
   opening?: string;
+  /** Imported games: your rating there and the clock category. */
+  userElo?: number;
+  category?: 'bullet' | 'blitz' | 'rapid';
+  /** "180+2", when the game had a clock. */
+  control?: string;
+  /** Arrived by itself and not reviewed yet. */
+  fresh?: boolean;
   review?: GameReview;
 }
 
@@ -108,6 +132,7 @@ export interface CurrentGame {
   rated: boolean;
   startFen: string;
   moves: string[];
+  clock?: Clock;
 }
 
 export interface AppData {

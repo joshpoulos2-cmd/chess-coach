@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { START_FEN, uciOf } from './chess';
+import { category } from './clock';
 import type { Color, Game, Result } from './types';
 
 export function splitPgn(text: string): string[] {
@@ -24,7 +25,16 @@ export function pgnToGame(pgn: string, source: Game['source'], username?: string
   // Stable id so importing twice does not duplicate.
   let hash = 0;
   for (const c of `${white}|${black}|${h.UTCDate ?? h.Date}|${h.UTCTime ?? ''}|${moves.join('')}`) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) | 0;
+  // chess.com writes "600" or "180+2", Lichess "300+0"; daily games ("1/86400") have no category.
+  const clock = /^(\d+)(?:\+(\d+))?$/.exec(h.TimeControl ?? '');
+  const control = clock ? { base: Number(clock[1]), inc: Number(clock[2] ?? 0) } : null;
+  const online = source === 'chesscom' || source === 'lichess';
+  const elo = Number(userColor === 'white' ? h.WhiteElo : h.BlackElo);
+  const cat = category(control);
   return {
+    ...(control ? { control: `${control.base}+${control.inc}` } : {}),
+    ...(online && cat !== 'none' ? { category: cat } : {}),
+    ...(online && username && elo > 0 ? { userElo: elo } : {}),
     id: `${source}-${(hash >>> 0).toString(36)}`,
     t, source, white, black, userColor, moves,
     result: (['1-0', '0-1', '1/2-1/2'].includes(h.Result ?? '') ? h.Result : '*') as Result,
@@ -35,7 +45,9 @@ export function pgnToGame(pgn: string, source: Game['source'], username?: string
 async function get(url: string, accept?: string): Promise<Response> {
   if (!navigator.onLine) throw new Error('You are offline. Connect to import games.');
   let r: Response;
-  try { r = await fetch(url, accept ? { headers: { Accept: accept } } : undefined); }
+  // A plain GET: no cookies, no referrer, nothing that says who is asking.
+  const init: RequestInit = { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' };
+  try { r = await fetch(url, accept ? { ...init, headers: { Accept: accept } } : init); }
   catch { throw new Error('Could not reach the server. Check your connection, or paste the PGN instead.'); }
   if (r.status === 404) throw new Error('No player with that username.');
   if (r.status === 429) throw new Error('Too many requests. Wait a minute and try again.');

@@ -17,9 +17,11 @@ interface Props {
   onMove?: (uci: string) => void;
   lastMove?: [string, string] | null;
   arrows?: Arrow[];
+  /** Allow queueing a move on the opponent's turn. */
+  premove?: boolean;
 }
 
-export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows }: Props) {
+export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const latest = useRef({ fen, onMove });
@@ -38,10 +40,13 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       movable: {
         free: false,
         events: {
-          after: (from, to) => {
+          after: (from, to, meta) => {
             const chess = new Chess(latest.current.fen, { skipValidation: true });
             const piece = chess.get(from as Square);
-            if (piece?.type === 'p' && (to[1] === '8' || to[1] === '1')) setPromo({ from, to, color: piece.color });
+            const promotes = piece?.type === 'p' && (to[1] === '8' || to[1] === '1');
+            // A premoved pawn queens: there is no time to ask.
+            if (promotes && (meta as { premove?: boolean } | undefined)?.premove) latest.current.onMove?.(from + to + 'q');
+            else if (promotes) setPromo({ from, to, color: piece!.color });
             else latest.current.onMove?.(from + to);
           },
         },
@@ -57,6 +62,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     const chess = new Chess(fen, { skipValidation: true });
     const turn = chess.turn() === 'w' ? 'white' : 'black';
     api.current?.set({
+      premovable: { enabled: premove },
       fen,
       orientation,
       turnColor: turn,
@@ -64,7 +70,10 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       lastMove: (lastMove ?? undefined) as Key[] | undefined,
       movable: { color: movable || undefined, dests: movable === turn ? (dests(chess) as Map<Key, Key[]>) : new Map() },
     });
-  }, [fen, orientation, movable, lastMove?.join(), resync, coords]);
+    // A queued move plays the moment it is your turn; an illegal one is dropped.
+    if (!premove || !movable) api.current?.cancelPremove();
+    else if (movable === turn) api.current?.playPremove();
+  }, [fen, orientation, movable, premove, lastMove?.join(), resync, coords]);
 
   useLayoutEffect(() => {
     api.current?.setAutoShapes((arrows ?? []).map((a) => ({

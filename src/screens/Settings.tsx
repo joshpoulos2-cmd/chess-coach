@@ -1,9 +1,11 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { makeBackup, readBackup, shareBackup, summarise } from '../core/backup';
 import { play, unlockAudio } from '../core/sound';
-import type { AppData, Settings as S } from '../core/types';
-import { Button, Page, Segmented, Sheet } from '../ui/common';
+import { SOURCE_NAME } from '../core/autoImport';
+import { listSnapshots, snapshots } from '../core/snapshots';
+import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
+import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 
 const set = <K extends keyof S>(key: K, value: S[K]) => void store.commit((tx) => { tx.profile.settings[key] = value; });
 
@@ -17,7 +19,13 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
 }
 
 export function Settings() {
-  const s = useStore().data.profile.settings;
+  const profile = useStore().data.profile;
+  const s = profile.settings;
+  const accounts = Object.entries(profile.accounts ?? {}) as [ImportSource, Account][];
+  const remove = (source: ImportSource) => {
+    localStorage.removeItem(`user-${source}`);
+    void store.commit((tx) => { delete tx.profile.accounts?.[source]; });
+  };
   return (
     <Page title="Settings" back={() => back('/you')}>
       <div class="setting">
@@ -40,6 +48,17 @@ export function Settings() {
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
+      {accounts.length > 0 && (
+        <section class="section">
+          <h3>Checked for new games</h3>
+          <List>
+            {accounts.map(([source, a]) => (
+              <Row key={source} title={a.name} sub={`${SOURCE_NAME[source]}, ${a.check ? 'checking' : 'not checking'}`}
+                trail={<Button variant="ghost" label={`Remove ${a.name}`} onClick={() => remove(source)}>Remove</Button>} />
+            ))}
+          </List>
+        </section>
+      )}
     </Page>
   );
 }
@@ -49,6 +68,10 @@ export function Backup() {
   const [pending, setPending] = useState<{ data: AppData; summary: string } | null>(null);
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const [days, setDays] = useState<Awaited<ReturnType<typeof listSnapshots>>>([]);
+  useEffect(() => {
+    listSnapshots(snapshots()).then(setDays, () => setDays([]));
+  }, []);
 
   const exportFile = async () => {
     setMessage('');
@@ -87,6 +110,19 @@ export function Backup() {
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void choose(e.currentTarget.files?.[0])} />
       </section>
       {message && <div class="banner" role="status"><p>{message}</p></div>}
+      {days.length > 0 && (
+        <section class="section">
+          <h3>Undo to an earlier day</h3>
+          <List>
+            {days.map((d) => (
+              <Row key={d.day} title={new Date(`${d.day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+                sub={`Puzzle Elo ${d.data.profile.elo.puzzle}, ${d.data.log.length} results`}
+                onClick={() => setPending({ data: d.data, summary: d.summary })} />
+            ))}
+          </List>
+          <p class="muted small">Copies of how things stood when you first opened the app that day, the last five. They live on this device, so they are not a backup.</p>
+        </section>
+      )}
       <Button variant="ghost" onClick={() => go('/you')}>Done</Button>
       {pending && (
         <Sheet title="Replace your progress?" onClose={() => setPending(null)}>

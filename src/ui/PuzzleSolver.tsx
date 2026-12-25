@@ -1,7 +1,9 @@
 import { Chess } from 'chess.js';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { exchange, NAME, tryMove, VALUE } from '../core/chess';
+import { exchange, NAME, replay, sanOf, tryMove, uciOf, VALUE } from '../core/chess';
+import { getEngine } from '../core/engine';
+import { whyLine, whyNot, type Refutation } from '../core/why';
 import { PuzzleRun } from '../core/puzzle';
 import { play } from '../core/sound';
 import { themeLabel } from '../core/stats';
@@ -75,6 +77,8 @@ interface Props {
 
 type Status = 'waiting' | 'your' | 'good' | 'wrong' | 'solved' | 'showing';
 
+const SHOWN = 3;
+
 export function PuzzleSolver(p: Props) {
   const run = useRef(new PuzzleRun(p.puzzle)).current;
   if (import.meta.env.DEV) Object.assign(window, { __run: run });
@@ -82,6 +86,14 @@ export function PuzzleSolver(p: Props) {
   const [status, setStatus] = useState<Status>('waiting');
   const [why, setWhy] = useState('');
   const [arrows, setArrows] = useState<Arrow[]>([]);
+  /** The last wrong move, and what the engine says about it. */
+  const [wrong, setWrong] = useState<{ fen: string; uci: string; san: string } | null>(null);
+  const [refuted, setRefuted] = useState<Refutation | 'looking' | null>(null);
+  /** After solving: how many moves of the line are on the board. */
+  const [at, setAt] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const engineAbort = useRef(new AbortController());
+  useEffect(() => () => engineAbort.current.abort(), []);
   const started = useRef(Date.now());
   const reported = useRef(false);
   const timers = useRef<number[]>([]);
@@ -111,6 +123,7 @@ export function PuzzleSolver(p: Props) {
   const onMove = (uci: string) => {
     const before = run.chess.fen();
     setArrows([]);
+    setWrong(null);
     const probe = new Chess(before);
     const m = tryMove(probe, uci);
     const outcome = run.attempt(uci);
@@ -118,6 +131,7 @@ export function PuzzleSolver(p: Props) {
       play('fail');
       setWhy(whyWrong(before, uci, run.expected!));
       setStatus('wrong');
+      if (m) setWrong({ fen: before, uci: uciOf(m), san: m.san });
       if (m) setView({ fen: probe.fen(), last: [m.from, m.to] });
       if (!p.gradeAtEnd || p.strict) report();
       if (p.strict) later(p.onNext, 900);
@@ -162,14 +176,64 @@ export function PuzzleSolver(p: Props) {
     step();
   };
 
+  const whyNotWrong = async () => {
+    const w = wrong!;
+    setRefuted('looking');
+    const after = new Chess(w.fen);
+    tryMove(after, w.uci);
+    setView({ fen: after.fen(), last: [w.uci.slice(0, 2), w.uci.slice(2, 4)] });
+    const solution = p.puzzle.moves.slice(run.index);
+    try {
+      const found = after.isGameOver()
+        ? { cp: 0, mate: null, best: '', lines: [] }
+        : await getEngine().analyse(after.fen(), { depth: 12, signal: engineAbort.current.signal });
+      setRefuted(whyNot(w.fen, w.uci, solution, found));
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+      setRefuted({ text: `The engine could not check it. The move here was ${sanOf(w.fen, solution[0]!)}.` });
+    }
+  };
+  const backToPuzzle = () => {
+    engineAbort.current.abort();
+    engineAbort.current = new AbortController();
+    setRefuted(null);
+    setWrong(null);
+    setStatus('your');
+    show();
+  };
+
+  // The line as it was really played, for the explanation and for stepping through.
+  const solved = status === 'solved';
+  const played = solved ? run.chess.history({ verbose: true }).map(uciOf) : [];
+  const explained = solved && !p.strict ? whyLine(p.puzzle.fen, played) : null;
+  const line = solved ? replay(p.puzzle.fen, played) : null;
+  const shown = at ?? played.length;
+  const step = (n: number) => {
+    const to = Math.max(0, Math.min(played.length, n));
+    const u = played[to - 1];
+    setAt(to);
+    setView({ fen: line!.fens[to]!, last: u ? [u.slice(0, 2), u.slice(2, 4)] : null });
+  };
+  const sentences = explained ? [...explained.moves, ...(explained.result ? [explained.result] : [])] : [];
+  // Folded: the first moves and always the outcome.
+  const folded = sentences.length > SHOWN && !more
+    ? [...sentences.slice(0, SHOWN - 1), sentences.at(-1)!] : sentences;
+
   const side = run.color === 'white' ? 'White' : 'Black';
   const theme = [p.focusTheme, ...p.puzzle.themes].find((t) => t && p.puzzle.themes.includes(t) && THEME_WHY[t]);
   const clean = run.score === 1;
+  const solvedTitle = clean ? 'Solved' : run.usedHelp && !run.failed ? 'Solved with help' : 'Got there';
   const panel =
-    status === 'solved' ? (
-      <Feedback tone={clean ? 'good' : 'info'} title={clean ? 'Solved' : run.usedHelp && !run.failed ? 'Solved with help' : 'Got there'}>
-        {theme && p.revealTheme !== false ? `${themeLabel(theme)}. ${THEME_WHY[theme]}` : 'Well calculated.'}
-      </Feedback>
+    refuted ? (
+      <Feedback tone="bad" title={`Why not ${wrong!.san}?`}>{refuted === 'looking' ? 'Looking for the reply.' : refuted.text}</Feedback>
+    ) : solved && explained ? (
+      <div class={`feedback why ${clean ? 'good' : 'info'}`}>
+        <strong>{theme && p.revealTheme !== false ? `${themeLabel(theme)}. ${THEME_WHY[theme]}` : solvedTitle}</strong>
+        {folded.map((t) => <p key={t}>{t}</p>)}
+        {sentences.length > SHOWN && <button type="button" class="more" onClick={() => setMore(!more)}>{more ? 'Less' : 'More'}</button>}
+      </div>
+    ) : solved ? (
+      <Feedback tone={clean ? 'good' : 'info'} title={solvedTitle}>Well calculated.</Feedback>
     ) : status === 'wrong' ? (
       <Feedback tone="bad" title="Not that one">{why}</Feedback>
     ) : status === 'good' ? (
@@ -180,10 +244,20 @@ export function PuzzleSolver(p: Props) {
       <Feedback title={`${side} to move`}>{status === 'waiting' ? 'Watch the last move.' : 'Find the best move.'}</Feedback>
     );
 
-  const actions = p.strict ? null : status === 'solved' ? (
+  const actions = p.strict ? null : refuted ? (
+    <Button variant="primary" onClick={backToPuzzle}>Back to puzzle</Button>
+  ) : status === 'solved' ? (
     <>
+      <Button icon="back" label="Previous move" disabled={shown === 0} onClick={() => step(shown - 1)} />
+      <Button icon="next" label="Next move" disabled={shown === played.length} onClick={() => step(shown + 1)} />
       {p.doneActions}
       <Button variant="primary" onClick={p.onNext}>{p.nextLabel ?? 'Next puzzle'}</Button>
+    </>
+  ) : status === 'wrong' && wrong ? (
+    <>
+      <Button onClick={() => void whyNotWrong()}>{`Why not ${wrong.san}?`}</Button>
+      <Button icon="hint" label="Hint" onClick={hint} />
+      <Button icon="eye" label="Solution" onClick={() => { setWrong(null); solution(); }} />
     </>
   ) : (
     <>
@@ -195,8 +269,9 @@ export function PuzzleSolver(p: Props) {
   return (
     <BoardScreen
       title={p.title} sub={p.sub} right={p.right} onBack={p.onBack}
-      board={<Board fen={view.fen} lastMove={view.last} orientation={run.color} arrows={arrows}
-        movable={status === 'your' || status === 'good' || (status === 'wrong' && !p.strict && view.fen === run.chess.fen()) ? run.color : false}
+      board={<Board fen={view.fen} lastMove={view.last} orientation={run.color}
+        arrows={refuted && refuted !== 'looking' && refuted.arrow ? [{ ...refuted.arrow, color: 'red' }] : arrows}
+        movable={refuted ? false : status === 'your' || status === 'good' || (status === 'wrong' && !p.strict && view.fen === run.chess.fen()) ? run.color : false}
         onMove={onMove} />}
       panel={panel} actions={actions}
     />

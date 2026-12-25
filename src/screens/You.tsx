@@ -1,18 +1,33 @@
 import { useState } from 'preact/hooks';
-import { go, useStore } from '../app';
+import { go, store, useStore } from '../app';
+import { SOURCE_NAME } from '../core/autoImport';
+import { describeRating, ratingOf, seedRatings, uncertainty } from '../core/rating';
+import type { ImportSource } from '../core/types';
 import { activeDay, formatTime, lastDays, streak, themeLabel } from '../core/stats';
-import { List, Page, Progress, Row, Segmented } from '../ui/common';
+import { Button, List, Page, Progress, Row, Segmented } from '../ui/common';
 import { EloChart } from '../ui/EloChart';
 import { Icon } from '../ui/icons';
+
+const RATINGS = [['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'Untimed']] as const;
 
 export function You() {
   const { profile: p, log, games } = useStore().data;
   const [range, setRange] = useState<30 | 90 | 0>(30);
-  const [series, setSeries] = useState<'puzzle' | 'play'>('puzzle');
+  const [series, setSeries] = useState<'puzzle' | 'none' | 'bullet' | 'blitz' | 'rapid'>('puzzle');
   const [all, setAll] = useState(false);
   const since = range ? Date.now() - range * 86_400_000 : 0;
-  const points = log.filter((e) => e.t >= since && (series === 'play' ? e.k === 'play'
-    : e.k === 'puzzle' && e.mode !== 'review' && e.mode !== 'rush'));
+  const points = log.filter((e) => e.t >= since && (series === 'puzzle'
+    ? e.k === 'puzzle' && e.mode !== 'review' && e.mode !== 'rush'
+    : e.k === 'play' && (e.tc ?? 'none') === series));
+  const outside = Object.entries(p.external ?? {}).map(([key, v]) => {
+    const [source, cat] = key.split(':') as [ImportSource, 'bullet' | 'blitz' | 'rapid'];
+    return { key, source, cat, ...v! };
+  }).sort((a, b) => b.t - a.t);
+  const match = (cat: 'bullet' | 'blitz' | 'rapid', elo: number) => void store.commit((tx) => {
+    const tc = (tx.profile.tc ??= seedRatings(tx.profile));
+    // A borrowed number is a starting point, so stay ready to move from it.
+    tc[cat] = { elo, n: tc[cat].n, rd: 150, t: Date.now() };
+  });
 
   const recent = log.filter((e) => e.k === 'puzzle' && e.t > Date.now() - 30 * 86_400_000);
   const solveRate = recent.length ? Math.round((100 * recent.filter((e) => e.k === 'puzzle' && e.ok).length) / recent.length) : null;
@@ -31,14 +46,28 @@ export function You() {
     <Page title="You">
       <div class="stats">
         <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo</span></div>
-        <div class="stat"><b>{p.elo.play}</b><span>Play Elo</span></div>
         <div class="stat"><b>{streak(p.days)}</b><span>Day streak</span></div>
         <div class="stat"><b>{solveRate === null ? 'None' : `${solveRate}%`}</b><span>Puzzles right</span></div>
         <div class="stat"><b>{accuracy === null ? 'None' : `${accuracy}%`}</b><span>Accuracy</span></div>
         <div class="stat"><b>{formatTime(week)}</b><span>This week</span></div>
       </div>
       <section class="panel">
-        <Segmented label="Rating" value={series} onChange={setSeries} options={[['puzzle', 'Puzzles'], ['play', 'Play']]} />
+        <h2>Play ratings</h2>
+        <dl class="ratings">
+          {RATINGS.map(([cat, name]) => (
+            <div key={cat}><dt>{name}</dt><dd>{describeRating(ratingOf(p, cat))}{uncertainty(ratingOf(p, cat)) ? <small>provisional</small> : null}</dd></div>
+          ))}
+        </dl>
+        {outside.map((o) => (
+          <div class="outside" key={o.key}>
+            <span>{SOURCE_NAME[o.source]} {o.cat} {o.elo}, {new Date(o.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+            {ratingOf(p, o.cat).elo !== o.elo && <Button onClick={() => match(o.cat, o.elo)}>{`Match my ${SOURCE_NAME[o.source]} rating`}</Button>}
+          </div>
+        ))}
+      </section>
+      <section class="panel">
+        <Segmented label="Rating" value={series} onChange={setSeries}
+          options={[['puzzle', 'Puzzles'], ['bullet', 'Bullet'], ['blitz', 'Blitz'], ['rapid', 'Rapid'], ['none', 'Untimed']]} />
         <EloChart points={points} />
         <Segmented label="Range" value={range} onChange={setRange} options={[[30, '30 days'], [90, '90 days'], [0, 'All']]} />
         <p class="muted small">Elo here is an in-app estimate. It is not a FIDE or chess.com rating.</p>

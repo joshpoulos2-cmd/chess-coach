@@ -138,3 +138,30 @@
 .strip button { flex: none; min-height: 44px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: 15px; white-space: nowrap; }
 .strip button.on { background: var(--raised-2); color: var(--text); font-weight: 700; }
 .takeaways { padding-left: 20px; margin-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.4; }
+
+.times { display: flex; flex-direction: column; gap: 10px; }
+.time-group { display: flex; flex-direction: column; gap: 5px; }
+.time-group h3 { padding: 0 4px; }
+.tiles { display: flex; gap: 8px; }
+.tiles button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: var(--raised); font-weight: 700; font-size: 16px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18); }
+.tiles button:active { transform: translateY(2px); }
+.tiles button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-press); }
+.play-go { position: sticky; bottom: -28px; margin: 0 -16px -28px; padding: 10px 16px 14px; background: var(--bg); z-index: 2; }
+
+.clock-row { display: flex; align-items: center; justify-content: space-between; height: 36px; flex: none; padding: 0 12px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.clock-row time { min-width: 86px; padding: 2px 10px; border-radius: 8px; background: var(--raised); text-align: right; font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.clock-row.active time { background: var(--text); color: var(--bg); }
+.clock-row.low time { color: var(--bad); }
+.clock-row.active.low time { background: var(--bad); color: #fff; }
+
+.ratings { display: flex; flex-direction: column; gap: 6px; }
+.ratings div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ratings dt { color: var(--muted); }
+.ratings dd { font-weight: 700; text-align: right; }
+.ratings small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+.outside { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 15px; }
+.outside .btn { white-space: normal; }
+
+.feedback.why strong { display: block; font-size: 15px; line-height: 1.35; }
+.feedback.why p { font-size: 14px; line-height: 1.35; margin-top: 5px; }
+.more { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-weight: 650; font-size: 14px; }

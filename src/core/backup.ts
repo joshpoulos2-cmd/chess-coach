@@ -34,6 +34,9 @@ function validate(d: unknown): string | null {
   if (!strs(p.repertoire)) return 'repertoire';
   // Absent in backups made before these existed.
   if (p.endgames !== undefined && !every(p.endgames, (x) => typeof x.passed === 'boolean' && num(x.best) && num(x.tries))) return 'endgames';
+  if (p.tc !== undefined && !every(p.tc, (x) => num(x.elo) && num(x.n))) return 'clock ratings';
+  if (p.accounts !== undefined && !every(p.accounts, (x) => str(x.name) && typeof x.check === 'boolean' && num(x.last) && num(x.seen))) return 'saved accounts';
+  if (p.external !== undefined && !every(p.external, (x) => num(x.elo) && num(x.t))) return 'outside ratings';
   if (p.models !== undefined && !every(p.models, (x) => typeof x.done === 'boolean' && num(x.found) && num(x.asked))) return 'model games';
   if (p.pending != null && !isPuzzle(p.pending)) return 'pending puzzle';
   const logOk = Array.isArray(d.log) && d.log.every((e) => isObj(e) && str(e.id) && num(e.t) && num(e.elo)
@@ -43,6 +46,8 @@ function validate(d: unknown): string | null {
   if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen))) return 'games';
   const c = d.current;
   if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';
+  const k = isObj(c) ? c.clock : undefined;
+  if (k !== undefined && !(isObj(k) && num(k.base) && num(k.inc) && num(k.white) && num(k.black) && num(k.from))) return 'game clock';
   return null;
 }
 

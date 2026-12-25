@@ -1,9 +1,12 @@
 import { bumpPlan } from './daily';
-import { applyGame, applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
+import { clockCategory, type Category } from './clock';
+import { applyPuzzle, applyThemes, PLACEMENT_K, updateElo } from './elo';
+import { applyResult } from './rating';
 import { autoGrade, newCard, Rating, review, type Attempt } from './srs';
 import { dayKey } from './stats';
+import { replay } from './chess';
 import type { Store, Tx } from './store';
-import type { Card, CardData, DayStat, Game, LogEntry, Profile, Puzzle, PuzzleMode } from './types';
+import type { Card, CardData, CurrentGame, DayStat, Game, LogEntry, Profile, Puzzle, PuzzleMode } from './types';
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -119,18 +122,44 @@ export function recordModel(store: Store, id: string, found: number, asked: numb
   });
 }
 
+function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
+  const p = tx.profile;
+  if (score !== null && game.botElo) {
+    const { elo } = applyResult(p, cat, game.botElo, score);
+    tx.log({ id: newId(), t: Date.now(), k: 'play', elo, opp: game.botElo, score, ...(cat === 'none' ? {} : { tc: cat }) });
+  }
+  tx.game(game);
+  tx.current(null);
+  today(p).games++;
+  bumpPlan(p, 'game');
+}
+
 /** score is from the user's side; null for unrated games. */
-export function recordGame(store: Store, game: Game, score: number | null) {
+export function recordGame(store: Store, game: Game, score: number | null, cat: Category = 'none') {
+  return store.commit((tx) => fileGame(tx, game, score, cat));
+}
+
+/** Moves you have made in this sitting; with two or more, abandoning the game is a loss. */
+export function movesMade(g: CurrentGame): number {
+  const start = g.clock?.from ?? (g.rated ? 0 : g.moves.length);
+  const first = g.startFen.split(' ')[1] === g.userColor[0] ? 0 : 1;
+  return g.moves.reduce((n, _, i) => n + (i >= start && i % 2 === first ? 1 : 0), 0);
+}
+export const lossOnAbandon = (g: CurrentGame) => g.rated && movesMade(g) >= 2;
+
+/** Drops the game in progress, counting it as a loss if it was rated and under way. */
+export function abandonGame(store: Store) {
   return store.commit((tx) => {
-    const p = tx.profile;
-    if (score !== null && game.botElo) {
-      applyGame(p, game.botElo, score);
-      tx.log({ id: newId(), t: Date.now(), k: 'play', elo: p.elo.play, opp: game.botElo, score });
-    }
-    tx.game(game);
-    tx.current(null);
-    today(p).games++;
-    bumpPlan(p, 'game');
+    const g = tx.data.current;
+    if (!g) return;
+    if (!lossOnAbandon(g)) return tx.current(null);
+    const coach = `Coach ${g.botElo}`;
+    const moves = replay(g.startFen, g.moves).sans.length;
+    fileGame(tx, {
+      id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves.slice(0, moves),
+      white: g.userColor === 'white' ? 'You' : coach, black: g.userColor === 'black' ? 'You' : coach,
+      result: g.userColor === 'white' ? '0-1' : '1-0', botElo: g.botElo, rated: true,
+    }, 0, clockCategory(g.clock));
   });
 }
 

@@ -4,6 +4,8 @@ export interface PvLine extends Evaluation { pv: string[] }
 export interface Analysis extends Evaluation { best: string; lines: PvLine[] }
 export interface AnalyseOptions {
   movetime?: number; depth?: number; multipv?: number;
+  /** Node limit: the same strength on fast and slow devices. */
+  nodes?: number;
   /** UCI_Elo strength limit. Omit for full strength. */
   elo?: number;
   signal?: AbortSignal;
@@ -93,7 +95,7 @@ export class Engine {
     const stop = () => this.send('stop');
     o.signal?.addEventListener('abort', stop);
     try {
-      const limit = o.depth ? `depth ${o.depth}` : `movetime ${o.movetime ?? 500}`;
+      const limit = o.depth ? `depth ${o.depth}` : o.nodes ? `nodes ${o.nodes}` : `movetime ${o.movetime ?? 500}`;
       const best = await this.wait(
         'bestmove',
         () => { this.send(`position fen ${fen}`); this.send(`go ${limit}`); },

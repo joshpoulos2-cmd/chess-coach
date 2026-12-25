@@ -3,9 +3,11 @@ import openings from '#openings';
 import { go, store, useStore } from '../app';
 import { BOT_LEVELS, nearestLevel } from '../core/bot';
 import { START_FEN } from '../core/chess';
+import { category, CLASSICAL, controlKey, controlLabel, newClock, parseControl, PRESETS } from '../core/clock';
 import { buildLine } from '../core/pgn';
-import { newId } from '../core/record';
-import { Button, List, Page, Row, Segmented } from '../ui/common';
+import { describeRating, ratingOf } from '../core/rating';
+import { abandonGame, lossOnAbandon, newId } from '../core/record';
+import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { Icon } from '../ui/icons';
 
 export const coachOn = () => {
@@ -13,16 +15,40 @@ export const coachOn = () => {
   return p.settings.coach ?? p.elo.play < 1200;
 };
 
+const CATEGORY_NAME = { none: 'untimed', bullet: 'bullet', blitz: 'blitz', rapid: 'rapid' };
+
 export function Play() {
   const s = useStore();
   const p = s.data.profile;
-  const matched = nearestLevel(p.elo.play);
-  const [elo, setElo] = useState(matched);
+  const [time, setTime] = useState(p.settings.time);
+  const listed = PRESETS.some((g) => g.items.includes(time)) || time === CLASSICAL || time === 'none';
+  const [custom, setCustom] = useState(!listed);
+  const control = parseControl(time);
+  const cat = category(control);
+  const rating = ratingOf(p, cat);
+  const matched = nearestLevel(rating.elo);
+  const [chosen, setElo] = useState<number | null>(null);
+  const elo = chosen ?? matched;
   const [colour, setColour] = useState<'white' | 'random' | 'black'>('random');
   const [start, setStart] = useState('');
-  const [coach, setCoach] = useState(coachOn);
+  // Coach mode stops the game, so it starts off whenever there is a clock.
+  const [coachChoice, setCoach] = useState<boolean | null>(null);
+  const coach = coachChoice ?? (control ? false : coachOn());
+  const [confirm, setConfirm] = useState(false);
   const mine = openings.filter((o) => p.repertoire.includes(o.id));
   const current = s.data.current;
+
+  const pick = (key: string) => {
+    setTime(key);
+    setCustom(false);
+    setCoach(null);
+    void store.commit((tx) => { tx.profile.settings.time = key; });
+  };
+  const setCustomTime = (base: number, inc: number) => {
+    const key = controlKey({ base, inc });
+    setTime(key);
+    void store.commit((tx) => { tx.profile.settings.time = key; });
+  };
 
   const begin = () => {
     const [oid, li] = start.split('/');
@@ -30,14 +56,28 @@ export function Play() {
     const userColor = opening?.side ?? (colour === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : colour);
     const moves = opening ? buildLine(opening.lines[Number(li)]!.pgn).slice(0, 6).map((m) => m.uci) : [];
     void store.commit((tx) => {
-      tx.profile.settings.coach = coach === (tx.profile.elo.play < 1200) ? null : coach;
-      tx.current({ id: newId(), startedAt: Date.now(), userColor, botElo: elo, coach, rated: !opening, startFen: START_FEN, moves });
+      if (!control && coachChoice !== null)
+        tx.profile.settings.coach = coach === (tx.profile.elo.play < 1200) ? null : coach;
+      tx.current({
+        id: newId(), startedAt: Date.now(), userColor, botElo: elo, coach, rated: !opening, startFen: START_FEN, moves,
+        ...(control ? { clock: newClock(control, moves.length) } : {}),
+      });
     });
     go('/game');
   };
+  const startNew = () => {
+    if (current && lossOnAbandon(current)) return setConfirm(true);
+    begin();
+  };
+
+  const tile = (key: string, label: string = controlLabel(key)) => (
+    <button type="button" key={key} class={!custom && time === key ? 'on' : ''} aria-pressed={!custom && time === key} onClick={() => pick(key)}>
+      {label}
+    </button>
+  );
 
   return (
-    <Page title="Play">
+    <Page title="Play" class="play">
       {current && (
         <section class="hero">
           <h2>Game in progress</h2>
@@ -45,10 +85,44 @@ export function Play() {
           <Button variant="primary" block onClick={() => go('/game')}>Resume game</Button>
         </section>
       )}
+      <section class="times" aria-label="Time control">
+        {PRESETS.map((g) => (
+          <div key={g.name} class="time-group">
+            <h3>{g.name}</h3>
+            <div class="tiles">{g.items.map((k) => tile(k))}</div>
+          </div>
+        ))}
+        <div class="time-group">
+          <h3>Classical and more</h3>
+          <div class="tiles">
+            {tile(CLASSICAL)}
+            {tile('none')}
+            <button type="button" class={custom ? 'on' : ''} aria-pressed={custom}
+              onClick={() => { setCustom(true); setCoach(null); if (!control) setCustomTime(600, 5); }}>Custom</button>
+          </div>
+        </div>
+        {custom && control && (
+          <div class="panel">
+            <label class="setting">
+              <h3>Minutes each: {control.base / 60}</h3>
+              <input type="range" min={1} max={90} value={control.base / 60}
+                onInput={(e) => setCustomTime(Number(e.currentTarget.value) * 60, control.inc)} />
+            </label>
+            <label class="setting">
+              <h3>Seconds added per move: {control.inc}</h3>
+              <input type="range" min={0} max={30} value={control.inc}
+                onInput={(e) => setCustomTime(control.base, Number(e.currentTarget.value))} />
+            </label>
+          </div>
+        )}
+        {control && <p class="muted small">The clock pauses when you leave the game or the app.</p>}
+      </section>
       <section class="panel">
         <div class="setting">
           <h2>Opponent: {elo}</h2>
-          <p class="muted small">{elo === matched ? 'Matched to you' : elo > matched ? 'Stronger than you' : 'Easier than you'}</p>
+          <p class="muted small">
+            {elo === matched ? 'Matched to you' : elo > matched ? 'Stronger than you' : 'Easier than you'}. Your {CATEGORY_NAME[cat]} rating is {describeRating(rating)}.
+          </p>
           <input type="range" min={BOT_LEVELS[0]} max={BOT_LEVELS.at(-1)} step={100} value={elo} aria-label="Opponent Elo"
             onInput={(e) => setElo(Number(e.currentTarget.value))} />
         </div>
@@ -71,10 +145,19 @@ export function Play() {
           <p class="muted small">Stops you after a big mistake and offers a takeback. A takeback or hint makes the game unrated.</p>
         </div>
       </section>
-      <Button variant={current ? 'secondary' : 'primary'} block onClick={begin}>{current ? 'Start a new game instead' : 'Play'}</Button>
       <List>
         <Row title="Review your own games" sub="Import from chess.com, Lichess or PGN" lead={<Icon name="import" />} onClick={() => go('/import')} />
       </List>
+      <div class="play-go">
+        <Button variant="primary" block onClick={startNew}>{`${current ? 'New game' : 'Play'}${control ? ` ${controlLabel(time)}` : ''}`}</Button>
+      </div>
+      {confirm && (
+        <Sheet title="Abandon the current game?" onClose={() => setConfirm(false)}>
+          <p class="muted">It is rated and under way, so it counts as a loss.</p>
+          <Button variant="danger" onClick={() => { setConfirm(false); void abandonGame(store); begin(); }}>Take the loss and start</Button>
+          <Button onClick={() => setConfirm(false)}>Keep the game</Button>
+        </Sheet>
+      )}
     </Page>
   );
 }

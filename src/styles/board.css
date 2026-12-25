@@ -39,3 +39,6 @@ cg-board square.move-dest:hover { background: rgba(24, 40, 14, 0.28); }
 .cg-wrap piece.queen.black { background-image: url('/pieces/staunty/bQ.svg'); }
 .cg-wrap piece.king.black { background-image: url('/pieces/staunty/bK.svg'); }
 .board:empty { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 25% 25%; opacity: 0.55; }
+cg-board square.premove-dest { background: radial-gradient(rgba(20, 60, 110, 0.4) 19%, transparent 20%); }
+cg-board square.premove-dest.oc { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 60, 110, 0.4) 80%); }
+cg-board square.current-premove { background: rgba(32, 100, 180, 0.55); }

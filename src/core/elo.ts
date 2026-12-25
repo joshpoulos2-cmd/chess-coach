@@ -28,8 +28,3 @@ export function applyPuzzle(p: Profile, themes: string[], rating: number, score:
   p.elo.puzzle = updateElo(p.elo.puzzle, rating, score, kFor(p.count.puzzle));
   p.count.puzzle++;
 }
-
-export function applyGame(p: Profile, opponent: number, score: number) {
-  p.elo.play = updateElo(p.elo.play, opponent, score, kFor(p.count.play));
-  p.count.play++;
-}

@@ -98,8 +98,8 @@ export function Page(
 
 /** Header, board, fixed feedback area and actions. The board never moves between states. */
 export function BoardScreen(
-  { title, sub, onBack, right, board, panel, actions }:
-  { title: string; sub?: ComponentChildren; onBack: () => void; right?: ComponentChildren; board: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren },
+  { title, sub, onBack, right, above, board, below, panel, actions }:
+  { title: string; sub?: ComponentChildren; onBack: () => void; right?: ComponentChildren; above?: ComponentChildren; board: ComponentChildren; below?: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren },
 ) {
   return (
     <main class="bs">
@@ -108,7 +108,9 @@ export function BoardScreen(
         <div class="bs-title"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
         <div class="bs-right">{right}</div>
       </header>
+      {above}
       <div class="bs-board">{board}</div>
+      {below}
       <section class="bs-panel" aria-live="polite">{panel}</section>
       <footer class="bs-actions">{actions}</footer>
     </main>

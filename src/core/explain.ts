@@ -1,5 +1,5 @@
 import { Chess, type Move, type Square } from 'chess.js';
-import { captureGain, exchange, lineSan, material, NAME, tryMove, VALUE } from './chess';
+import { captureGain, lineSan, NAME, offset, pvGain, tryMove, VALUE } from './chess';
 import type { Evaluation } from './types';
 
 export interface MoveContext {
@@ -13,32 +13,6 @@ export interface MoveContext {
 
 export type ProblemKind = 'allowedMate' | 'missedMate' | 'hanging' | 'missedCapture' | 'fork' | 'pin' | 'skewer' | 'other';
 export interface Explanation { kind: ProblemKind; text: string; /** Says what is wrong without giving the answer. */ hint: string }
-
-/** Material gained by the first mover after playing a line, cut off at a quiet point. */
-function pvGain(fen: string, pv: string[], max = 6): number {
-  const c = new Chess(fen);
-  const me = c.turn();
-  const start = material(c, me);
-  let gain = 0;
-  let open: Move | null = null; // a capture of ours still waiting for a reply
-  for (let i = 0; i < pv.length && i < max + 2; i++) {
-    const m = tryMove(c, pv[i]!);
-    if (!m) break;
-    const quiet = !m.captured && !m.promotion && !c.inCheck();
-    // Judge the balance only after the opponent has had a chance to recapture.
-    if (i % 2 === 1 || c.isCheckmate()) gain = material(c, me) - start;
-    open = i % 2 === 0 && m.captured ? m : null;
-    if (i >= max && quiet) break;
-  }
-  if (open) gain = material(c, me) - start - exchange(c, open.to);
-  return gain;
-}
-
-const step = (dir: number[], sq: Square, n: number): Square | null => {
-  const f = sq.charCodeAt(0) - 97 + dir[0]! * n;
-  const r = Number(sq[1]) - 1 + dir[1]! * n;
-  return f >= 0 && f < 8 && r >= 0 && r < 8 ? ((String.fromCharCode(97 + f) + (r + 1)) as Square) : null;
-};
 
 /** Fork, pin or skewer made by the move, checked on the board. */
 function motif(after: Chess, m: Move): { kind: 'fork' | 'pin' | 'skewer'; text: string } | null {
@@ -61,7 +35,7 @@ function motif(after: Chess, m: Move): { kind: 'fork' | 'pin' | 'skewer'; text: 
   for (const d of dirs) {
     const hit: { sq: Square; type: Move['piece']; color: string }[] = [];
     for (let n = 1; n < 8 && hit.length < 2; n++) {
-      const sq = step(d, m.to, n);
+      const sq = offset(d, m.to, n);
       if (!sq) break;
       const p = after.get(sq);
       if (p) hit.push({ sq, type: p.type, color: p.color });

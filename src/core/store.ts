@@ -1,4 +1,5 @@
 import { levelFor } from './elo';
+import { seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
@@ -11,7 +12,7 @@ export const defaultProfile = (): Profile => ({
   elo: { puzzle: 800, play: 700 },
   count: { puzzle: 0, play: 0 },
   themes: {},
-  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, theme: 'dark', coach: null },
+  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, theme: 'dark', coach: null, time: 'none' },
   days: {},
   lessons: {},
   lines: {},
@@ -38,6 +39,7 @@ export function migrate(data: AppData, from: number): AppData {
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
   // Profiles from before the roadmap start at the stage their puzzle Elo has reached.
   if (data.profile.onboarded && !data.profile.roadmapStart) data.profile.roadmapStart = levelFor(data.profile.elo.puzzle);
+  if (data.profile.onboarded && !data.profile.tc) data.profile.tc = seedRatings(data.profile);
   return data;
 }
 

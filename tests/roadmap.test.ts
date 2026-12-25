@@ -193,7 +193,11 @@ describe('version 1 data', () => {
 
   it('loads a backup and places it on the roadmap once', async () => {
     const { data } = readBackup(file);
-    expect(data.profile).toEqual({ ...profile, endgames: {}, models: {}, roadmapStart: 3 });
+    const seeded = { elo: 1100, n: 0 };
+    expect(data.profile).toEqual({
+      ...profile, endgames: {}, models: {}, roadmapStart: 3,
+      settings: { ...profile.settings, time: 'none' }, tc: { bullet: seeded, blitz: seeded, rapid: seeded },
+    });
     const store = new Store(memoryBackend());
     await store.init();
     await store.replace(data);

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { back, go, store } from '../app';
+import { back, go, store, useStore } from '../app';
+import { rememberAccount } from '../core/autoImport';
 import { fetchChessCom, fetchLichess, pgnToGame, splitPgn } from '../core/importGames';
 import type { Color, Game } from '../core/types';
 import { Button, List, Loading, Page, Row, Segmented } from '../ui/common';
@@ -13,6 +14,7 @@ function open(game: Game) {
 }
 
 export function Import() {
+  const accounts = useStore().data.profile.accounts;
   const [source, setSource] = useState<Source>('chesscom');
   const [user, setUser] = useState(() => saved('chesscom'));
   const [pgn, setPgn] = useState('');
@@ -38,8 +40,10 @@ export function Import() {
     if (!name) return setError('Type your username first.');
     setBusy(true);
     try {
-      setGames(await (source === 'chesscom' ? fetchChessCom(name) : fetchLichess(name)));
+      const found = await (source === 'chesscom' ? fetchChessCom(name) : fetchLichess(name));
+      setGames(found);
       localStorage.setItem(`user-${source}`, name);
+      void store.commit((tx) => rememberAccount(tx.profile, source, name, found));
     } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
@@ -62,6 +66,15 @@ export function Import() {
       <Button variant="primary" block disabled={busy} onClick={() => void load()}>{source === 'pgn' ? 'Review this game' : 'Find games'}</Button>
       {error && <div class="banner" role="alert"><p>{error}</p></div>}
       {busy && <Loading text="Fetching games" />}
+      {games.length > 0 && source !== 'pgn' && accounts?.[source] && (
+        <div class="setting">
+          <h3>Keep checking this account</h3>
+          <Segmented label="Keep checking this account" value={accounts[source]!.check ? 'on' : 'off'}
+            options={[['on', 'On'], ['off', 'Off']]}
+            onChange={(v) => void store.commit((tx) => { const a = tx.profile.accounts?.[source]; if (a) a.check = v === 'on'; })} />
+          <p class="muted small">New games show up on Today when you open the app online, at most every 6 hours.</p>
+        </div>
+      )}
       {games.length > 0 && (
         <List>
           {games.map((g) => (

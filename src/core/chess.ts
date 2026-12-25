@@ -71,3 +71,30 @@ export function material(chess: Chess, color: 'w' | 'b'): number {
     for (const p of row) if (p && p.type !== 'k') sum += p.color === color ? VALUE[p.type] : -VALUE[p.type];
   return sum;
 }
+
+/** Material gained by the first mover after playing a line, cut off at a quiet point. */
+export function pvGain(fen: string, pv: string[], max = 6): number {
+  const c = new Chess(fen);
+  const me = c.turn();
+  const start = material(c, me);
+  let gain = 0;
+  let open: Move | null = null; // a capture of ours still waiting for a reply
+  for (let i = 0; i < pv.length && i < max + 2; i++) {
+    const m = tryMove(c, pv[i]!);
+    if (!m) break;
+    const quiet = !m.captured && !m.promotion && !c.inCheck();
+    // Judge the balance only after the opponent has had a chance to recapture.
+    if (i % 2 === 1 || c.isCheckmate()) gain = material(c, me) - start;
+    open = i % 2 === 0 && m.captured ? m : null;
+    if (i >= max && quiet) break;
+  }
+  if (open) gain = material(c, me) - start - exchange(c, open.to);
+  return gain;
+}
+
+/** The square n steps from sq in a direction, or null off the board. */
+export const offset = (dir: number[], sq: Square, n: number): Square | null => {
+  const f = sq.charCodeAt(0) - 97 + dir[0]! * n;
+  const r = Number(sq[1]) - 1 + dir[1]! * n;
+  return f >= 0 && f < 8 && r >= 0 && r < 8 ? ((String.fromCharCode(97 + f) + (r + 1)) as Square) : null;
+};

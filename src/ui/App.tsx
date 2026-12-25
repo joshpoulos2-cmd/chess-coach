@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { registerSW } from 'virtual:pwa-register';
 import { go, store, useStore } from '../app';
+import { autoImport } from '../core/autoImport';
 import { today } from '../core/record';
+import { snapshots, takeSnapshot } from '../core/snapshots';
 import { configureFeedback, unlockAudio } from '../core/sound';
 import { About } from '../screens/About';
 import { Analysis } from '../screens/Analysis';
@@ -37,6 +39,8 @@ function useRoute() {
   useEffect(() => {
     const on = () => setRoute(readRoute());
     addEventListener('hashchange', on);
+    // A screen may have redirected while first rendering, before we were listening.
+    on();
     return () => removeEventListener('hashchange', on);
   }, []);
   return route;
@@ -116,6 +120,20 @@ export function App() {
   const p = store.data.profile;
   useTheme();
   useTrainingTime(['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'game', 'analysis'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+
+  // Once a day keep a copy to go back to; when online, look for new games.
+  useEffect(() => {
+    if (!p.onboarded) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible' || store.error) return;
+      takeSnapshot(snapshots(), store.data).catch(() => {});
+      autoImport(store).catch(() => {});
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    addEventListener('online', check);
+    return () => { document.removeEventListener('visibilitychange', check); removeEventListener('online', check); };
+  }, [p.onboarded]);
 
   useEffect(() => {
     addEventListener('pointerdown', unlockAudio);

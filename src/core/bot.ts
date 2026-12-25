@@ -50,15 +50,20 @@ export function chooseWeak(fen: string, lines: PvLine[], elo: number, rng: () =>
   return allowed[0]!.pv[0]!;
 }
 
-export async function botMove(engine: Engine, fen: string, elo: number, signal?: AbortSignal): Promise<string> {
-  const delay = 400 + Math.random() * 800;
+/** Node limit above the depth-limited range, so strength does not depend on the device. */
+export const STRONG_NODES = 200_000;
+
+/** The choice of move never depends on the clock; only `delay`, how long it appears to take, does. */
+export async function botMove(
+  engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 400 + Math.random() * 800,
+): Promise<string> {
   const started = Date.now();
   let move: string;
   if (elo < 1400) {
     const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
     move = chooseWeak(fen, a.lines, elo);
   } else {
-    move = (await engine.analyse(fen, { movetime: 500, elo, fresh: true, signal })).best;
+    move = (await engine.analyse(fen, { nodes: STRONG_NODES, elo, fresh: true, signal })).best;
   }
   await new Promise((r) => setTimeout(r, Math.max(0, delay - (Date.now() - started))));
   return move;
