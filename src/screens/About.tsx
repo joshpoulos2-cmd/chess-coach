@@ -11,6 +11,7 @@ const CREDITS: [string, string, string][] = [
   ['Lichess opening explorer and tablebase', 'Master games and endgame results, looked up when you are online', 'https://lichess.org/source'],
   ['Classic pieces by Colin M.L. Burnett', 'GPL, as shipped with chessground', 'https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces'],
   ['Wikipedia "Did you know" facts and theory text', 'CC BY-SA 4.0, English Wikipedia and its editors, through the derenrich/enwiki-did-you-know dataset', 'https://en.wikipedia.org/wiki/Wikipedia:Did_you_know'],
+  ['Conspiracy theories', 'CC BY-SA 4.0, retold from English Wikipedia articles, with subjects found through Wikidata (CC0)', 'https://en.wikipedia.org/wiki/List_of_conspiracy_theories'],
   ['Staunty pieces by sadsnake1', 'CC BY-NC-SA 4.0', 'https://github.com/lichess-org/lila/tree/master/public/piece/staunty'],
 ];
 

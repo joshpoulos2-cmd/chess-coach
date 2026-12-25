@@ -7,7 +7,7 @@ const T=(fen,ask,squares,why)=>({k:'tap',fen,ask,squares,why});
 const unit=(id,title,can,bites,more={})=>({id:'strategy-'+id,title,can,...more,bites});
 
 const count=()=>{
- const storm='2rq2k1/pp3ppp/8/8/8/8/PPPQ1P1P/3R2K1 w - - 0 1';
+ const storm='2r3k1/pp3ppp/1q6/8/8/8/PPPQ1P1P/3R2K1 w - - 0 1';
  const active='r5k1/pp1R1ppp/n7/3N4/8/8/PP3PPP/6K1 w - - 0 1';
  return unit('count','Four things to check','judge who is better from material, king safety, activity and pawns',[
   S(storm,'Judge a position by four things: material, king safety, how active the pieces are, and the pawns. Here material is level, but one king has less cover.',{marks:['g1','g8']}),
@@ -24,7 +24,7 @@ const count=()=>{
    ['g2g3','Give your king air first, so the rook can leave the back rank safely.'],'a7a5',
    ['d1d7','A rook on the seventh rank attacks pawns from the side and keeps the enemy busy.'],'c8b8',
    ['g1g2','Your king steps out and can now walk towards the middle.']),
-  C('2rq2k1/pp3ppp/8/8/8/8/PPPQ1P1P/3R2K1 b - - 0 1','Black to move. What should Black aim at?',['White’s king, which is short of cover','Swapping every piece off quickly','Only winning the pawn on a2'],0,'The missing g-pawn gives Black’s queen a way in. Swapping everything would make that weakness matter much less.'),
+  C('2r3k1/pp3ppp/1q6/8/8/8/PPPQ1P1P/3R2K1 b - - 0 1','Black to move. What should Black aim at?',['White’s king, which is short of cover','Swapping every piece off quickly','Only winning the pawn on a2'],0,'The missing g-pawn gives Black’s queen a way in. Swapping everything would make that weakness matter much less.'),
   C('4k3/pp3ppp/8/8/8/2P5/P1P2P1P/4K3 w - - 0 1','Five pawns each. Whose pawns are better?',['White’s, they cover more files','They are equally good','Black’s, they stand together'],2,'Black’s pawns can protect each other. Not one of White’s pawns has a friendly pawn on a file beside it.'),
  ]);
 };
@@ -110,7 +110,7 @@ const backward=()=>{
    ['d6d5','Black has enough pieces watching d5 to push now.'],'e4d5',
    ['f6d5','Take back with the knight. The weak d-pawn has gone and your pieces are active.']),
   T('3r1rk1/ppp2ppp/8/4p3/2P1P3/3P4/1P3PPP/2R2RK1 w - - 0 1','Now it is White’s problem. Tap White’s backward pawn.',['d3'],'The pawns on c4 and e4 have gone ahead, so neither can protect d3. Black has the half-open d-file to attack it.'),
-  C(d6,'You are White. Which piece trade helps you most?',['Both pairs of rooks','The defenders of d5, then pile up on d6','Every piece, straight into a king ending'],1,'Once d5 is yours for good, your pieces can use it while the rooks attack d6 from behind.'),
+  C(d6,'You are White. Which piece trade helps you most?',['Both pairs of rooks','The defenders of d5, then pile up on d6','Every piece, straight into a king ending'],1,'Once d5 is yours for good, your pieces can use it while the rooks attack d6 down the file.'),
  ]);
 };
 
@@ -207,7 +207,7 @@ const sixth=()=>{
 };
 
 const makeOutpost=()=>{
- const d5='r1bq1rk1/pp2bppp/2np1n2/4p3/4P3/2N1B3/PPPQBPPP/R4RK1 w - - 0 1';
+ const d5='r1bq1rk1/pp2bppp/2np1n2/4p3/4P3/2N1BN2/PPPQBPPP/R4RK1 w - - 0 1';
  const d4='r4rk1/pppqbppp/2n1bn2/4p3/4P3/2NPBN2/PP2BPPP/R2Q1RK1 b - - 0 1';
  return unit('outpost-make','Make an outpost','remove the defenders of a square and put a knight on it',[
   S(d5,'An outpost is a square no enemy pawn can attack, where your piece can settle. d5 is one here. A black knight on f6 still guards it.',{marks:['d5','f6']}),
@@ -270,7 +270,7 @@ const iqp=()=>{
  const build='r1bq1rk1/pp2bppp/2n1pn2/8/3P4/P1NB1N2/1P3PPP/R1BQ1RK1 w - - 0 1';
  return unit('iqp','Play with an isolated queen pawn','use the space and activity an isolated queen pawn gives',[
   S(build,'White’s d4 pawn is isolated. In return it gives space, the e5 square and open lines. Keep pieces on and attack before an ending.',{marks:['d4','e5']}),
-  T(build,'Tap the square your isolated pawn supports as a home for a knight.',['e5','c5'],'The pawn on d4 guards both e5 and c5.'),
+  T(build,'Tap the two squares your isolated pawn guards for a knight.',['e5','c5'],'The pawn on d4 guards both e5 and c5.'),
   L(build,'Develop actively, with your eye on the kingside.',
    ['c1f4','The bishop takes a strong diagonal and helps control e5.'],'b7b6',
    ['f1e1','The rook takes the e-file and backs up the e5 square.'],'c8b7',

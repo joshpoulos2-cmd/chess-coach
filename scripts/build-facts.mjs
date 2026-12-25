@@ -18,7 +18,11 @@ const h12 = (t) => crypto.createHash('sha1').update(norm(t)).digest('hex').slice
 const shingles = (t) => { const w = norm(t).split(' '); const s = new Set(); for (let i = 0; i + 2 < w.length; i++) s.add(w.slice(i, i + 3).join(' ')); return s }
 
 const reasons = {}
-const drop = (why) => { reasons[why] = (reasons[why] || 0) + 1 }
+const examples = {}
+const drop = (why, text) => {
+  reasons[why] = (reasons[why] || 0) + 1
+  if (text) { const e = (examples[why] ??= []); e.push([h12(text), text]); e.sort((a, b) => a[0].localeCompare(b[0])); if (e.length > 5) e.pop() }
+}
 const rows = fs.readFileSync(src, 'utf8').trim().split('\n').map((l) => JSON.parse(l))
 const kept = []
 const seen = new Set()
@@ -27,9 +31,9 @@ for (const r of rows) {
   const ts = String(r.timestamp || '')
   if (/-04-01T/.test(ts)) { drop('april-fools'); continue }
   const c = clean(r.dyk_text, r.y)
-  if (!c.text) { drop(c.why); continue }
+  if (!c.text) { drop(c.why, String(r.dyk_text).replace(/^\.+\s*(that\s+)?/i, '')); continue }
   const why = reject(c.text)
-  if (why) { drop(why); continue }
+  if (why) { drop(why, c.text); continue }
   const key = norm(c.text)
   if (seen.has(key)) { drop('duplicate'); continue }
   const page = String(r.subject_article || r.subject || '').replace(/_/g, ' ').trim()
@@ -59,23 +63,37 @@ kept.sort((a, b) => b.p - a.p || a.h.localeCompare(b.h))
 const ordered = []
 for (let i = 0; i < kept.length; i += TIER) ordered.push(...kept.slice(i, i + TIER).sort((a, b) => a.h.localeCompare(b.h)))
 
-// Ledger: an array of hashes, id = position + 1. New facts are appended in the order above.
+// Ledger: an array of hashes, id = position + 1. New facts are appended in the order above, so an id never changes.
 const ledger = fs.existsSync(ledgerF) ? JSON.parse(fs.readFileSync(ledgerF, 'utf8')) : []
 const idOf = new Map(ledger.map((h, i) => [h, i + 1]))
 for (const k of ordered) if (!idOf.has(k.h)) { ledger.push(k.h); idOf.set(k.h, ledger.length) }
+const rank = new Map(ordered.map((k, i) => [idOf.get(k.h), i / ordered.length]))
 const final = ordered.map((k) => ({ id: idOf.get(k.h), text: k.text, topic: k.topic, page: k.page }))
-// Existing ids keep their old place; new ones follow. Sort by id so serving order never changes under a listener.
-final.sort((a, b) => a.id - b.id)
 
+// Placement: a fact already in a file stays in that file (so cached files and the order the phone has seen hold).
+// Facts with no file yet go into new files of 500, in rank order. Files are then listed by their average rank,
+// so new files are mixed in among the old ones, best first, and the old ones never move.
 fs.mkdirSync(outDir, { recursive: true })
-for (const f of fs.readdirSync(outDir)) if (/^\d+\.json$/.test(f)) fs.unlinkSync(path.join(outDir, f))
-const files = []
-for (let i = 0; i < final.length; i += PER_FILE) {
-  const name = `${i / PER_FILE + 1}.json`
-  fs.writeFileSync(path.join(outDir, name), JSON.stringify(final.slice(i, i + PER_FILE)))
-  files.push(name)
+const placed = new Map()
+let maxNo = 0
+const idxF = path.join(outDir, 'index.json')
+if (fs.existsSync(idxF)) {
+  for (const f of JSON.parse(fs.readFileSync(idxF, 'utf8')).files) {
+    maxNo = Math.max(maxNo, parseInt(f))
+    for (const x of JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'))) placed.set(x.id, f)
+  }
 }
-fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify({ version: 1, count: final.length, files }))
+const byFile = new Map()
+const fresh = []
+for (const f of final) { const home = placed.get(f.id); if (home) { if (!byFile.has(home)) byFile.set(home, []); byFile.get(home).push(f) } else fresh.push(f) }
+const lost = [...placed.keys()].filter((id) => !rank.has(id)).length
+fresh.sort((a, b) => rank.get(a.id) - rank.get(b.id))
+for (let i = 0; i < fresh.length; i += PER_FILE) byFile.set(`${++maxNo}.json`, fresh.slice(i, i + PER_FILE))
+for (const f of fs.readdirSync(outDir)) if (/^\d+\.json$/.test(f)) fs.unlinkSync(path.join(outDir, f))
+const mean = (arr) => arr.reduce((t, x) => t + rank.get(x.id), 0) / arr.length
+const files = [...byFile.keys()].sort((a, b) => mean(byFile.get(a)) - mean(byFile.get(b)) || parseInt(a) - parseInt(b))
+for (const f of files) { byFile.get(f).sort((a, b) => a.id - b.id); fs.writeFileSync(path.join(outDir, f), JSON.stringify(byFile.get(f))) }
+fs.writeFileSync(idxF, JSON.stringify({ version: final.length, count: final.length, files }))
 fs.writeFileSync(ledgerF, JSON.stringify(ledger))
 const by = {}; for (const f of final) by[f.topic] = (by[f.topic] || 0) + 1
-console.log(JSON.stringify({ input: rows.length, total: final.length, files: files.length, dropped: reasons, byTopic: by }, null, 1))
+console.log(JSON.stringify({ input: rows.length, total: final.length, newFacts: fresh.length, oldIdsNoLongerServed: lost, files: files.length, dropped: reasons, byTopic: by, examples: Object.fromEntries(Object.entries(examples).map(([k, v]) => [k, v.map((x) => x[1].slice(0, 160))])) }, null, 1))

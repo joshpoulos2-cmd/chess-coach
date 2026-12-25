@@ -2,33 +2,38 @@
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100 }
 const PARTICLES = /^(de|van|von|da|di|al|el|bin|ibn|la|le|du|der|den|dos|das|ter|ten)\b/
 
-// Words that tie a hook to the day it ran, or that make it a claim about "now".
-const STALE = /\b(fire has burned|ago|competing at|compete at|yet unnamed|is competing|will compete|in talks|negotiating|recent|will|currently|current|remaining|due to|retired|former|elect|nominee|recently|as of|nowadays|today|today's|tonight|tomorrow|yesterday|this (month|week|decade|century|summer|winter|spring|autumn|fall|weekend|season)|next (month|week|year|season)|last (month|week|season)|upcoming|forthcoming|will be|will have|will become|will soon|plans? to|planned|scheduled|set to|expected to|proposed|is being|are being|has yet|have yet|yet to|to date|so far|at present|presently|newly|newest|latest|soon|still|now)\b/i
-const SUPER_NOW = /\b(is|are|has|have)\b[^.]*\b(only|largest|longest|tallest|highest|oldest|youngest|smallest|fastest|biggest|most|best|richest|deepest|heaviest|lowest|shortest)\b/i
+// Words that tie a hook to the day it ran. Only phrases that say so: a bare "former" or "will" is not enough.
+const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December'
+const STALE = new RegExp(String.raw`\b(currently|the current|is current|as of|nowadays|tonight|tomorrow|yesterday|this (month|week|decade|summer|winter|spring|autumn|fall|weekend|season|morning|evening|afternoon)|next (month|week|year|season)|last (month|week|season|night|weekend|summer|winter|spring|autumn|fall|${MONTHS})|earlier this|upcoming|forthcoming|will (be|have|become|soon|open|take|begin|start|host|release|premiere|face|play|appear|air|run|feature|include|compete|join|leave|return|mark)|plans? to|planned for|scheduled (to|for)|set to|expected to|is being|are being|has yet|have yet|yet to|yet unnamed|to date|so far|at present|presently|newly|newest|latest|in talks|negotiating|recent|recently|a recent|in recent|fire has burned|is competing|will compete|(a|one|two|three|four|five|six|(?<![\d,.])\d+) (days?|weeks?|months?|years?|decades?) ago|right now|is now the|are now the|is to (trial|be|open|begin|start|build|get|receive|host|launch|release|face|hold))\b`, 'i')
+const WILL = /(?<!free |ill |good |last |strong |Free |Ill |Good |Last )\bwill (?!and |power|be buried)[a-z]+/
+const TODAY = /(?<!USA |The )\btoday(?!')\b|\btoday's\b/
+const SUPER_NOW = /\b(is|are|has|have)\b[^.]{0,60}\b(largest|longest|tallest|highest|oldest|youngest|smallest|fastest|biggest|richest|deepest|heaviest|lowest|shortest|first|only)\b[^.]{0,40}\b(ever|on record|in history|to date|so far|of all time)\b/i
 const HAS_DATE = /\b(1[0-9]{3}|20[0-2][0-9])\b|\b\d{1,2}(st|nd|rd|th)[- ]century\b/
-const BARE_START = /^(he|she|they|his|her|their|its|it|this|these|those|the former|the latter|such|there|him|them|who|which|whose)\b/i
-const PRONOUN = /\b(he|she|his|her|him|hers|they|their|them|himself|herself)\b/
+const BARE_START = /^(he|she|they|his|her|their|this|these|those|such|its|him|them|who|which|whose|the (former|latter)\b(?=,| and | is | was | has | had | were ))\b/i
+const PRONOUN = /\b(he|she|his|her|him|hers|himself|herself)\b/
 
-const SEX = /\b(pimp\w*|impregnat\w*|force[ds]? (her|them(?:s|es)?|him)|lgbt\w*|queer(?:s|es)?|infertil\w*|erectile(?:s|es)?|menstrua\w*|sex(?:s|es)?|sexual(?:s|es)?|sexually(?:s|es)?|sexuality(?:s|es)?|erotic\w*|erotica(?:s|es)?|porn\w*|pornograph(?:s|es)?|nude\w*|nudity\w*|naked(?:s|es)?|topless|strip club(?:s|es)?|stripper(?:s|es)?|striptease(?:s|es)?|prostitut\w*|brothel\w*|escort(?:s|es)?|orgy(?:s|es)?|fetish\w*|bdsm(?:s|es)?|rape(?:s|es)?|raped(?:s|es)?|rapist(?:s|es)?|molest\w*|incest(?:s|es)?|paedophil\w*|pedophil\w*|lust(?:s|es)?|seduc\w*|mistresss?|lovers?|affair(?:s|es)?|adulter\w*|infidel\w*|condom(?:s|es)?|genital\w*|penis|vagina(?:s|es)?|breast(?:s|es)?|nipple(?:s|es)?|testicle(?:s|es)?|erection(?:s|es)?|masturbat\w*|virginity(?:s|es)?|virgin(?:s|es)?|gay(?:s|es)?|lesbian(?:s|es)?|bisexual(?:s|es)?|homosexual(?:s|es)?|transgender(?:s|es)?|transsexual(?:s|es)?|drag queen(?:s|es)?|intersex(?:s|es)?|abortion(?:s|es)?|pregnan\w*|miscarriage(?:s|es)?|contracepti\w*|fertility(?:s|es)?|semen(?:s|es)?|sperm(?:s|es)?|orgasm\w*|kink(?:s|es)?|burlesque(?:s|es)?|playboy(?:s|es)?|penthouse(?:s|es)?|cleavage(?:s|es)?|lingerie(?:s|es)?|bikini(?:s|es)?|underwear(?:s|es)?|underpants|bra\b|dick(?:s|es)?|cock(?:s|es)?|pussy(?:s|es)?|fuck(?:s|es)?|shit(?:s|es)?|bitch(?:s|es)?|whore(?:s|es)?|slut(?:s|es)?|bastard(?:s|es)?|cunt(?:s|es)?|d\*)/i
-const SLUR = /\b(a jew|the jew|new black panther|protocols of the elders|black panther party|hate group\w*|hate crime\w*|racial\w*|polytheis\w*|apostat\w*|blasphem\w*|heretic\w*|heresy(?:s|es)?|jihad\w*|fatwa\w*|mammy(?:s|es)?|aunt jemima(?:s|es)?|blackface(?:s|es)?|minstrel\w*|westboro(?:s|es)?|ku klux klan(?:s|es)?|neo-nazi\w*|white power(?:s|es)?|antisemit\w*|anti-semit\w*|islamophob\w*|radicali\w*|extremis\w*|discriminat\w*|racis\w*|segregat\w*|prejudice\w*|slave(?:s|es)?|slaves|slavery(?:s|es)?|apartheid(?:s|es)?|supremacist\w*|ethnicity(?:s|es)?|ethnic origin(?:s|es)?|racial(?:s|es)?|master race(?:s|es)?|nigg\w*|negro(?:s|es)?|negroes|coon(?:s|es)?|spic(?:s|es)?|chink(?:s|es)?|gook(?:s|es)?|kike(?:s|es)?|wetback(?:s|es)?|towelhead(?:s|es)?|raghead(?:s|es)?|faggot(?:s|es)?|fag(?:s|es)?|dyke(?:s|es)?|tranny(?:s|es)?|retard(?:s|es)?|retarded(?:s|es)?|cripple(?:s|es)?|midget(?:s|es)?|gypsy(?:s|es)?|gypsies|redskin(?:s|es)?|squaw(?:s|es)?|savage(?:s|es)?|savages|heathen(?:s|es)?|infidels?|darkie(?:s|es)?|paki(?:s|es)?|jap(?:s|es)?|japs|slant(?:s|es)?|honky(?:s|es)?|cracker(?:s|es)?|halfbreed(?:s|es)?|mulatto(?:s|es)?|eskimo(?:s|es)?|hottentot(?:s|es)?|pygmy(?:s|es)?|pygmies|sodomy(?:s|es)?|sodomite(?:s|es)?|lunatic(?:s|es)?|moron(?:s|es)?|imbecile(?:s|es)?|idiot(?:s|es)?|cretin(?:s|es)?)\b/i
-const HEALTH = /\b(diagnos\w*|nicotine|smoking|tobacco|cigarettes?|died of|death from|dying of|cause of death|pneumonia|unhealth\w*|intestin\w*|worms|parasit\w* (infection|disease)|traditionally (been )?used|used (as|to treat(?:s|es)?|for) (a )?(remedy|medicine)|laxative(?:s|es)?|infants?|babies|newborns?|CPR(?:s|es)?|resuscitat\w*|cocaine(?:s|es)?|heroin(?:s|es)?|marijuana(?:s|es)?|cannabis|methamphetamine(?:s|es)?|opium(?:s|es)?|narcotic\w*|edible(?:s|es)?|inedible(?:s|es)?|poisonous|lethal(?:s|es)?|deadly(?:s|es)?|mushroom poisoning(?:s|es)?|disabilit\w*|phenylketon\w*|congenital(?:s|es)?|asylum(?:s|es)?|asylums|insane(?:s|es)?|lunatic(?:s|es)?|handicap\w*|sedative(?:s|es)?|sedatives|medicinal(?:s|es)?|folk remedy(?:s|es)?|traditionally used(?:s|es)?|herb(?:s|es)?|herbs|disease(?:s|es)?|diseases|virus|viral(?:s|es)?|cancer(?:s|es)?|tumou?r|vaccin\w*|immuniz\w*|immunis\w*|cure(?:s|es)?|cures|cured(?:s|es)?|curing(?:s|es)?|treat(?:s|es)?|treats|treated(?:s|es)?|treating(?:s|es)?|treatment(?:s|es)?|therapy(?:s|es)?|therapies|medicine(?:s|es)?|medicinal(?:s|es)?|medication(?:s|es)?|drug(?:s|es)?|drugs|pill(?:s|es)?|pills|supplement(?:s|es)?|diet(?:s|es)?|dietary(?:s|es)?|obes\w*|diabet\w*|depress\w*|anxiety(?:s|es)?|insomnia(?:s|es)?|autism(?:s|es)?|autistic(?:s|es)?|schizophren\w*|dementia(?:s|es)?|alzheimer\w*|parkinson\w*|epilep\w*|asthma(?:s|es)?|allergy(?:s|es)?|allergic(?:s|es)?|HIV(?:s|es)?|AIDS(?:s|es)?|epidemic(?:s|es)?|pandemic(?:s|es)?|outbreak(?:s|es)?|infection(?:s|es)?|infected(?:s|es)?|symptom(?:s|es)?|syndrome(?:s|es)?|disorder(?:s|es)?|surgery(?:s|es)?|health(?:s|es)?|healthy(?:s|es)?|unhealthy(?:s|es)?|healing(?:s|es)?|heal(?:s|es)?|remedy(?:s|es)?|remedies|herbal(?:s|es)?|detox(?:s|es)?|antibiotic\w*|penicillin(?:s|es)?|insulin(?:s|es)?|blood pressure(?:s|es)?|cholesterol(?:s|es)?|heart attack(?:s|es)?|stroke(?:s|es)?|paralys|disabled(?:s|es)?|disability(?:s|es)?|addict(?:s|es)?|alcoholic(?:s|es)?|overdose(?:s|es)?|carcinogen\w*|anorexia(?:s|es)?|bulimia(?:s|es)?|eating disorder(?:s|es)?|stutter(?:s|es)?|migraine(?:s|es)?|covid(?:s|es)?|coronavirus)\b/i
-const CRIME = /\b(bombings?|implicated|fined|fines?|pirated(?:s|es)?|piracy(?:s|es)?|notorious|suing(?:s|es)?|sue(?:s|es)?|suspect\w*|hitman(?:s|es)?|hitwoman(?:s|es)?|hit man(?:s|es)?|cartel\w*|machine-gun\w*|gunned(?:s|es)?|gunman(?:s|es)?|gunmen(?:s|es)?|perpetrator\w*|assailant\w*|attacker\w*|threat(?:s|es)?|threats|threatened(?:s|es)?|married(?:s|es)?|marries|marriage(?:s|es)?|wedding(?:s|es)?|husband(?:s|es)?|wife(?:s|es)?|engaged(?:s|es)?|crime(?:s|es)?|crimes|criminal(?:s|es)?|criminals|murder\w*|murdered(?:s|es)?|murderer(?:s|es)?|kill\w*|killed(?:s|es)?|killer(?:s|es)?|killing(?:s|es)?|killings|slain(?:s|es)?|assassinat\w*|manslaughter(?:s|es)?|homicide dead(?:s|es)?|shooting(?:s|es)?|stabbed(?:s|es)?|stabbing(?:s|es)?|strangled(?:s|es)?|hanged(?:s|es)?|executed(?:s|es)?|execution(?:s|es)?|lynch(?:s|es)?|massacre(?:s|es)?|genocide(?:s|es)?|holocaust(?:s|es)?|concentration camp(?:s|es)?|ethnic cleansing(?:s|es)?|war crime(?:s|es)?|torture(?:s|es)?|tortured(?:s|es)?|kidnap\w*|abduct\w*|hostage(?:s|es)?|hijack\w*|terror(?:s|es)?|terrorist(?:s|es)?|terrorism(?:s|es)?|arrest\w*|arrested(?:s|es)?|charged with(?:s|es)?|accused(?:s|es)?|accusation(?:s|es)?|allegation(?:s|es)?|alleged(?:s|es)?|convict\w*|convicted(?:s|es)?|conviction(?:s|es)?|sentenced(?:s|es)?|jailed(?:s|es)?|imprisoned(?:s|es)?|prison(?:s|es)?|prisoner(?:s|es)?|inmate(?:s|es)?|trial(?:s|es)?|tried for(?:s|es)?|indicted(?:s|es)?|indictment(?:s|es)?|guilty(?:s|es)?|acquitted(?:s|es)?|lawsuit(?:s|es)?|sued(?:s|es)?|sues|fraud(?:s|es)?|fraudulent(?:s|es)?|embezzl\w*|bribe\w*|bribery(?:s|es)?|corrupt\w*|corruption(?:s|es)?|scandal\w*|blackmail(?:s|es)?|extort\w*|racket(?:s|es)?|mafia(?:s|es)?|mob boss|gangster(?:s|es)?|drug dealer(?:s|es)?|smuggl\w*|trafficking(?:s|es)?|burglar(?:s|es)?|burglary(?:s|es)?|robbery(?:s|es)?|robbed(?:s|es)?|theft(?:s|es)?|thief(?:s|es)?|stole(?:s|es)?|stolen(?:s|es)?|steal(?:s|es)?|forg(ed|ery)|counterfeit\w*|plagiar\w*|perjury(?:s|es)?|treason(?:s|es)?|traitor(?:s|es)?|arson(?:s|es)?|vandal(?:s|es)?|abuse(?:s|es)?|abused(?:s|es)?|abuser(?:s|es)?|harass\w*|stalk(?:s|es)?|assault(?:s|es)?|beaten(?:s|es)?|beating(?:s|es)?|fatal(?:s|es)?|fatally(?:s|es)?|victim(?:s|es)?|victims|divorce(?:s|es)?|divorced(?:s|es)?|affair(?:s|es)?|cheated(?:s|es)?|girlfriends?|boyfriends?|dating(?:s|es)?|engaged to(?:s|es)?|slander(?:s|es)?|libel(?:s|es)?|defam(?:s|es)?|racist(?:s|es)?|racism(?:s|es)?|sexist(?:s|es)?|nazi(?:s|es)?|fascis|supremac(?:s|es)?)\b/i
-// Always dropped, whatever the century: mass death played for laughs is not ours to joke about.
-const VICTIM = /\b(poison gas|gas attack\w*|school attack(?:s|es)?|school shootings?|knife attack(?:s|es)?|stabbing spree(?:s|es)?|rampage(?:s|es)?|cannibal\w*|[\d,]+ (persons|victims|others)[^.]{0,40}(died|dead(?:s|es)?|killed(?:s|es)?|perished(?:s|es)?|drowned)|ghetto(?:s|es)?|ghettos|loss of [\d,]+ lives|[\d,]+ (people|lives|men(?:s|es)?|passengers|sailors|crew(?:s|es)?|children(?:s|es)?|civilians|soldiers)[^.]{0,40}(died|dead(?:s|es)?|killed(?:s|es)?|perished(?:s|es)?|drowned)|lives lost(?:s|es)?|perished(?:s|es)?|police shot(?:s|es)?|shot by police(?:s|es)?|unarmed(?:s|es)?|death toll(?:s|es)?|killed [\d,]+|leaving [\d,]+[^.]{0,30}dead|massacre(?:s|es)?|genocide(?:s|es)?|holocaust(?:s|es)?|concentration camp(?:s|es)?|ethnic cleansing(?:s|es)?|lynch\w*|mass shooting(?:s|es)?|school shooting(?:s|es)?|terrorist attack(?:s|es)?|terror attack(?:s|es)?|suicide(?:s|es)?|self-harm(?:s|es)?|famine(?:s|es)?|death camp(?:s|es)?|gas chamber(?:s|es)?|atrocit\w+|slaughter\w*|9\/11|september 11|sept\. 11|twin towers|killing fields|ethnic violence(?:s|es)?|pogrom(?:s|es)?|war crimes?)\b/i
+// Not used, by what the fact SAYS. Who or what a fact is about (a faith, a people, a sexuality, a disability) is never a reason.
+// Explicit sexual detail and profanity.
+const SEX = /\b(bastards?|sexual (abuse|assault|harassment|violence|exploitation|misconduct|intercourse|acts?|scandal)|sex (scene|act|tape|worker|workers|trade|toy|toys|offender|offenders|slave|slaves|crime|crimes|scandal)|erotic\w*|porn\w*|nudity|nude|topless|striptease|stripper\w*|strip club\w*|prostitut\w*|brothel\w*|orgy|orgies|fetish\w*|bdsm|rape\w*|rapist\w*|molest\w*|incest\w*|paedophil\w*|pedophil\w*|genital\w*|penis|vagina|testicle\w*|erection\w*|orgasm\w*|masturbat\w*|semen|pimp\w*|impregnat\w*|fuck\w*|shit|bitch\w*|whore\w*|slut\w*|cunt\w*|pussy|nipple\w*)\b/i
+// Slurs, and a few named pieces of hatred, not the groups they target.
+const SLUR = /\b(nigger\w*|nigga\w*|niggaz|spics?|chinks?|gooks?|kikes?|wetbacks?|towelheads?|ragheads?|faggots?|trannies|tranny|retards?|retarded|midgets|redskins?|squaws?|darkies|darkie|pakis?|japs?|honkys?|honkies|halfbreeds?|hottentots?|mammy|aunt jemima|blackface|white power|master race|protocols of the elders|a jew holding)\b/i
+// Health advice or claims someone could act on: cures, treatments, vaccines, diets, what is safe to eat.
+const HEALTH = /\b(drug interactions?|antioxidants?|polyphenols?|immune (system|support|function|health)|poisoned|poisonous|mushroom poisoning|cure[sd]?|curing|treat(s|ed|ing|ment|ments) (for|of|with|by)|can be treated|used to treat|treatments?|therap(y|ies)|medicine|medicines|medicinal|medication\w*|remed(y|ies)|folk remedy|vaccin\w*|immuniz\w*|immunis\w*|antibiotic\w*|insulin|painkiller\w*|dosage|supplements?|dietary|diets?|detox\w*|herbal|laxative\w*|sedatives?|traditionally (been )?used|prevents? (disease|cancer|illness)|reduces? the risk|lowers? the risk|edible|inedible|safe to eat|eaten raw|miracle cure|healing powers?|health benefits?|boosts? (the )?immune)\b/i
+// Accusations and gossip: only when the person could be alive (see historical()).
+const CRIME = /\b(shot and killed|killing of|killed by (a )?(police|deputy|officer)|fatally shot|serial killers?|accused|accusations?|allegations? (of|that)|charged with|arrested|convicted|convictions?|sentenced|jailed|imprisoned|indicted|indictments?|guilty|acquitted|lawsuits?|sued|suing|prime suspect|suspected (of|in)|suspects (in|of)|fraud\w*|embezzl\w*|bribe\w*|bribery|corrupt\w*|plagiar\w*|perjury|blackmail\w*|extort\w*|abuse[ds]?|abuser\w*|harass\w*|stalk\w*|scandal\w*|extramarital|(love|an) affair|affair with|divorce[ds]?|disgrace\w*|murder\w*|assassinat\w*|manslaughter|homicide\w*|shot dead|stabb\w*|strangl\w*|kidnap\w*|abduct\w*|hostages?|hijack\w*|hitm[ae]n|hitwoman|hit man|cartels?|machine-gun\w*|gunman|gunmen|perpetrators?|bombings?|implicated|tortur\w*|slander\w*|libel\w*|defam\w*)\b/i
+// Mass death and atrocity: not ours to joke about.
+const VICTIM = /\b(fatal\w* (stampede|crush)|stampede|mass rape|gang[- ]rape|dead bod(y|ies)|corpses? of (a|the) (child|boy|girl)|claimed the lives|fast(ing)? to death|sallekhana|seppuku|hara-kiri|self-immolat\w*|ritual suicide|massacres?|genocide\w*|holocaust|concentration camps?|ethnic cleansing|lynch\w*|mass shootings?|school shootings?|school attacks?|knife attacks?|stabbing spree|terrorist attacks?|terror attacks?|suicide\w*|self-harm|death camps?|gas chambers?|atrocit\w+|pogroms?|9\/11|september 11|sept\. 11|twin towers|killing fields|war crimes?|ghettos?|police shot|shot by police|unarmed|death toll|poison gas|gas attacks?|loss of [\d,]+ lives|lives lost|perished|[\d,]+ (people|persons|victims|lives|men|passengers|sailors|crew|children|civilians|soldiers|others)[^.]{0,40}(died|dead|killed|perished|drowned)|killed [\d,]+|leaving [\d,]+[^.]{0,30}dead)\b/i
 const OLD = /\b(1[0-8]\d\d|19[0-4]\d|\d{1,2}(st|nd|rd|th)[- ]century|BC|BCE|AD \d|ancient|medieval|Roman|Viking|Victorian|Middle Ages|Renaissance|pharaoh)\b/
 const LATER = /\b(19[5-9]\d|20[0-2]\d)\b/
 function historical(t) { return OLD.test(t) && !LATER.test(t) }
 
 /** Returns the reason a text is not used, or null. */
-const GROUP = /\b(synagogue|mosque|Temple Beth|Jewish|Jews|Muslims?|Christians?|Arabs?|Gypsy|Gypsies|Roma|Africans?|Asians?|Hispanics?|Latinos?|immigrants?|refugees?|Catholics?|Mormons?|Sikhs?|Hindus?)\b/
-const GROUP_BAD = /\b(attack\w*|vandal\w*|arson|bomb\w*|pirates?|robbers?|thieves|thief|bandits?|raid\w*|riot\w*|cannibal\w*|terror\w*|crim\w*|gangs?|violen\w*|massacre\w*|plot\w*|conspir\w*|poison\w*|sacrific\w*)\b/i
-export function reject(t, stamp) {
-  if (GROUP.test(t) && GROUP_BAD.test(t)) return 'group-and-crime'
-  if (SLUR.test(t)) return 'slur'
-  if (SEX.test(t)) return 'sexual'
-  if (HEALTH.test(t)) return 'health'
+export function reject(t) {
+  if (SLUR.test(t)) return 'hate'
+  if (SEX.test(t)) return 'sexual-detail'
+  if (HEALTH.test(t)) return 'health-claim'
   if (VICTIM.test(t)) return 'victims'
-  if (CRIME.test(t) && !historical(t)) return 'crime-or-gossip'
+  if (CRIME.test(t) && !historical(t)) return 'accusation-or-gossip'
   return null
 }
 
@@ -54,7 +59,7 @@ export function dullness(t) {
 export function clean(raw, year) {
   let t = String(raw).replace(/\s+/g, ' ').trim()
   t = t.replace(/^\.{2,}\s*/, '').replace(/^that\b[\s,]+/i, '')
-  if (/^(about|how|why|what|who|where|whether|which|when|on this|from|in which)\b/i.test(t)) return { why: 'not-a-sentence' }
+  if (/^(about|how|why|what|who|where|whether|which|on this|in which)\b/i.test(t)) return { why: 'not-a-sentence' }
   const q = t.indexOf('?')
   if (q < 0) return { why: 'not-a-sentence' }
   if (t.slice(q + 1).trim()) return { why: 'not-a-sentence' }
@@ -67,14 +72,20 @@ export function clean(raw, year) {
   t = t.replace(/\s*—\s*/g, ', ').replace(/\s+([,.;:!])/g, '$1').replace(/,\s*,/g, ',').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ').replace(/^[,;:\s]+/, '').trim()
   if ((t.match(/"/g) || []).length % 2) return { why: 'markup' }
   if ((t.match(/\(/g) || []).length !== (t.match(/\)/g) || []).length) return { why: 'markup' }
-  if (PARTICLES.test(t)) return { why: 'lowercase-start' }
   // Tied to the day it ran.
   const y = +year
   const n = (w) => (/^\d+$/.test(w) ? +w : NUM[w.toLowerCase()])
   let tied = false
-  t = t.replace(/\b((?:exactly|just|nearly|almost|about|around|over|more than|some|roughly|only|since|for)\s+)?(\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\s+years ago(\s+today)?/gi, (m, pre, w, today) => {
-    if (pre || today || !n(w) || y - n(w) < 1000) { tied = true; return m }
-    return `in ${y - n(w)}`
+  const NW = '\\d{1,3}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety'
+  t = t.replace(new RegExp(String.raw`\b(exactly |just |nearly |almost |about |around |over |more than |some |roughly |only |since |for )?(?<![\\d,.])(${NW}) years ago( today)?`, 'gi'), (m, pre, w, today) => {
+    const yr = y - n(w)
+    if (today || !n(w) || yr < 1000) { tied = true; return m }
+    const p = (pre || '').trim().toLowerCase()
+    if (p === '') return `in ${yr}`
+    if (p === 'exactly' || p === 'just') return `in ${yr}`
+    if (['about', 'around', 'some', 'roughly', 'nearly', 'almost'].includes(p)) return `around ${yr}`
+    if (p === 'over' || p === 'more than') return `before ${yr}`
+    tied = true; return m
   })
   t = t.replace(/\b(earlier|later)\s+this year\b/gi, (m, e) => `${e} in ${y}`)
     .replace(/\bthis year's\b/gi, `${y}'s`).replace(/\blast year's\b/gi, `${y - 1}'s`)
@@ -83,15 +94,15 @@ export function clean(raw, year) {
     .replace(/\b(in|during|since|until|by|for|of|from|early|late|mid)\s+last year\b/gi, (m, p) => `${p} ${y - 1}`)
     .replace(/\blast year\b/gi, `in ${y - 1}`)
   if (tied) return { why: 'tied-to-day' }
-  if (STALE.test(t) || /\b(has|have)\b[^.]{0,60}\bsince\b/i.test(t)) return { why: 'tied-to-day' }
+  if (STALE.test(t) || TODAY.test(t) || WILL.test(t)) return { why: 'tied-to-day' }
   if (SUPER_NOW.test(t) && !HAS_DATE.test(t)) return { why: 'stale-superlative' }
   if (!/[A-Za-z]/.test(t[0] ?? '')) { if (!/^[0-9"“'(]/.test(t)) return { why: 'markup' } }
-  if (/\b(and|but|or) that (this|the|it|they|he|she|these|its)\b/i.test(t) || /, (and|but|or) that\b/i.test(t)) return { why: 'broken-grammar' }
+  const cut = t.search(/,?\s+(and|but|or) that\s/i)
+  if (cut > 0) { t = t.slice(0, cut).replace(/[,;:\s]+$/, ''); if (t.length < 40) return { why: 'broken-grammar' } }
   if (/^[a-z]/.test(t)) { if (/^[a-z]+[A-Z]/.test(t)) {} else t = t[0].toUpperCase() + t.slice(1) }
   if (BARE_START.test(t)) return { why: 'no-context' }
-  const first = t.match(/^\S+\s?/)[0].length
-  const pm = t.slice(first).match(PRONOUN)
-  if (pm && !/\b[A-Z][a-z]+|\d/.test(t.slice(first, first + pm.index))) return { why: 'no-context' }
+  if (/^it\b/i.test(t) && !/\b[A-Z][a-z]+|\d/.test(t.slice(2))) return { why: 'no-context' }
+  if (PRONOUN.test(t) && !/\b[A-Z][a-zÀ-ÿ]+|\d/.test(t.replace(/^\S+\s?/, ''))) return { why: 'no-context' }
   if (!/[.!"')]$/.test(t) || /[")]$/.test(t)) t += '.'
   t = t.replace(/\.\.$/, '.')
   if (t.length < 40) return { why: 'too-short' }

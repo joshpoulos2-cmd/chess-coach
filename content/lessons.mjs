@@ -31,8 +31,8 @@ export default [
  M('The kings face each other. Give the mate.','3k4/8/3K4/8/8/8/8/7R w - - 0 1',['h1h8'],'Check along the last rank.','Kings facing each other is called opposition. It makes the mate possible.'),
  P('Checkmate the engine.','8/8/8/3k4/8/8/8/R3K3 w Q - 0 1','win')]},
 {level:2,id:'fork',title:'Forks',mins:6,steps:[
- S('A fork attacks two things at once. Your opponent can save only one.','r3k3/2N5/8/8/8/8/8/4K3 b q - 0 1',['c7a8','c7e8']),
- M('Find the knight fork.','r3k3/8/8/3N4/8/8/PP6/4K3 w q - 0 1',['d5c7'],'Look for a knight check that also hits the rook.','Knight forks with check are the strongest, because the king has to move.'),D(['fork'],8)]},
+ S('A fork attacks two things at once. Usually only one of them can be saved.','r3k3/2N5/8/8/8/8/8/4K3 b q - 0 1',['c7a8','c7e8']),
+ M('Find the knight fork.','r3k3/8/8/3N4/8/8/PP6/4K3 w q - 0 1',['d5c7'],'Look for a knight check that also hits the rook.','A knight fork with check is very strong, because the check must be answered first.'),D(['fork'],8)]},
 {level:2,id:'pin',title:'Pins and skewers',mins:6,steps:[
  S('A pinned piece shields something more valuable. If it shields the king, it cannot move off the line at all.','4k3/8/4n3/8/8/8/8/4RK2 w - - 0 1',['e1e8']),
  S('A skewer is the reverse. The valuable piece is in front, moves away, and the one behind falls.','q7/8/8/3k4/8/8/6B1/6K1 b - - 0 1',['g2a8']),D(['pin'],5),D(['skewer'],4)]},
@@ -94,7 +94,7 @@ export default [
  S('Three unmoved pawns in front of your king can become a cage. One small pawn move opens a door.','6k1/5ppp/8/8/8/2r5/5PPP/3R2K1 w - - 0 1',['d1d8']),
  M('Black forgot to open a door. Punish it.','6k1/5ppp/8/8/8/2r5/5PPP/3R2K1 w - - 0 1',['d1d8'],'Is anything guarding the back rank?','One quiet move like ...h6 earlier would have saved Black.'),D(['backRankMate'],7)]},
 {level:2,id:'trap',title:'Trapping pieces',mins:5,steps:[
- S('A piece with no safe square is as good as lost. Pawns are the best trappers, because no one wants to trade for them.','2k5/Bpp2ppp/8/8/8/8/5PPP/6K1 b - - 0 1',['b7b6']),
+ S('A piece with no safe square is as good as lost. Pawns are the best trappers, because any piece is worth more than a pawn.','2k5/Bpp2ppp/8/8/8/8/5PPP/6K1 b - - 0 1',['b7b6']),
  M('The bishop has gone too deep. Close the door.','2k5/Bpp2ppp/8/8/8/8/5PPP/6K1 b - - 0 1',['b7b6'],'Which pawn move takes away the way out?','The b8 square is covered too, so your king walks to b7 and collects the bishop.'),D(['trappedPiece'],7)]},
 {level:3,id:'files',title:'Open files and the seventh rank',mins:6,steps:[
  S('Rooks need open files. Take the file first and your opponent has to react to you.','r4rk1/pp3ppp/4p3/3p4/3P4/4P3/PP3PPP/R4RK1 w - - 0 1',['a1c1']),
@@ -102,7 +102,7 @@ export default [
  S('The seventh rank is the prize. A rook there attacks pawns from the side and traps the king.','r5k1/p4pp1/7p/8/8/7P/PP3PP1/2R3K1 w - - 0 1',['c1c7']),
  M('Invade.','r5k1/p4pp1/7p/8/8/7P/PP3PP1/2R3K1 w - - 0 1',['c1c7'],'Go to the row where the pawns started.','Black\'s rook now has to babysit the a-pawn.'),D(['rookEndgame'],5)]},
 {level:3,id:'outpost',title:'Outposts and weak squares',mins:6,steps:[
- S('A square that no enemy pawn can ever attack is an outpost. A knight there can be worth a rook.','r2q1rk1/pp3ppp/3pbn2/4p3/4P3/2N1BP2/PPP3PP/R2Q1RK1 w - - 0 1',['c3d5']),
+ S('A square that no enemy pawn can ever attack is an outpost. A knight there can be a very strong piece.','r2q1rk1/pp3ppp/3pbn2/4p3/4P3/2N1BP2/PPP3PP/R2Q1RK1 w - - 0 1',['c3d5']),
  S('Black\'s pawn on e5 left d5 behind for good. Pawns cannot go back to guard it.','r2q1rk1/pp2bppp/3p1n2/4p3/4P3/2N1BP2/PPP3PP/R2Q1RK1 w - - 0 1',['c3d5']),
  M('Use the hole.','r2q1rk1/pp2bppp/3p1n2/4p3/4P3/2N1BP2/PPP3PP/R2Q1RK1 w - - 0 1',['c3d5'],'Which square can no black pawn attack?','If Black trades knights, you recapture and keep a strong grip on the centre.'),D(['middlegame','fork'],5)]},
 {level:3,id:'bishops',title:'Good and bad bishops',mins:5,steps:[
@@ -120,7 +120,7 @@ export default [
  S('Check first that Black cannot bring a defender to f6 or cover h7 with a bishop on f5. If either works, the sacrifice often fails.','rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1'),D(['kingsideAttack','sacrifice'],6)]},
 {level:4,id:'minority',title:'The minority attack',mins:6,steps:[
  S('In this structure White has two queenside pawns against three. Pushing them leaves Black with a weak pawn.',F('d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 c6 Bd3 O-O Qc2 Nbd7 Nf3 Re8 O-O Nf8'),['b2b4','b4b5']),
- S('Prepare b4 with a rook on b1, push to b5 and trade on c6. The c6 pawn that remains is backward and sits on an open file.',F('d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 c6 Bd3 O-O Qc2 Nbd7 Nf3 Re8 O-O Nf8'),['a1b1']),
+ S('Prepare b4 with a rook on b1, push to b5 and trade on c6. The c6 pawn that remains is backward and sits on a half-open file.',F('d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 c6 Bd3 O-O Qc2 Nbd7 Nf3 Re8 O-O Nf8'),['a1b1']),
  S('Black\'s answer is on the other side: a knight to e4 and pressure on the king. Whoever is faster wins.',F('d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 c6 Bd3 O-O Qc2 Nbd7 Nf3 Re8 O-O Nf8 Rab1'),['f6e4']),D(['middlegame','quietMove'],5)]},
 {level:4,id:'prophylaxis',title:'Stopping plans early',mins:6,steps:[
  S('Strong players ask what the opponent would do with a free move, then make that harder. This is called prophylaxis.',F('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O'),['c8g4']),
@@ -136,7 +136,7 @@ export default [
 {level:5,id:'fortress',title:'Fortresses',mins:8,steps:[
  S('A fortress is a position the stronger side cannot break. Knowing a few saves games that look lost.','7k/8/8/5K1P/8/3B4/8/8 b - - 0 1'),
  P('White has an extra bishop and pawn. Hold the draw.','7k/8/8/5K1P/8/3B4/8/8 b - - 0 1','draw'),
- P('Hold a queen with one pawn.','7K/8/8/8/8/1Q6/p7/1k6 b - - 0 1','draw'),D(['defensiveMove','endgame'],5)]},
+ P('Hold a draw against a queen with one pawn.','7K/8/8/8/8/1Q6/p7/1k6 b - - 0 1','draw'),D(['defensiveMove','endgame'],5)]},
 {level:5,id:'initiative',title:'Keeping the initiative',mins:6,steps:[
  S('The initiative means your opponent only answers threats. It fades quickly, so every move must ask a new question.',F('e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6'),['f3b3']),
  M('White leads in development. Create two threats at once.',F('e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6'),['f3b3'],'Look at f7 and b7.','Two targets, one move. Black cannot cover both comfortably.'),
