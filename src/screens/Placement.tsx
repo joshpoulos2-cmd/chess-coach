@@ -8,7 +8,7 @@ import { BoardScreen, Button, Feedback, Loading } from '../ui/common';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
 /** Ten puzzles that move quickly towards the right rating. */
-export function Placement({ onDone }: { onDone: () => void }) {
+export function Placement({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
   const elo = useStore().data.profile.elo.puzzle;
   const [n, setN] = useState(0);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
@@ -30,15 +30,15 @@ export function Placement({ onDone }: { onDone: () => void }) {
 
   if (!puzzle) {
     return (
-      <BoardScreen title="Placement" onBack={onDone} board={<div class="board" />}
+      <BoardScreen title="Placement" onBack={onBack} board={<div class="board" />}
         panel={error ? <Feedback tone="warn" title="Puzzles unavailable">{error}</Feedback> : <Loading />}
         actions={error ? <><Button onClick={load}>Try again</Button><Button variant="primary" onClick={onDone}>Skip placement</Button></> : null} />
     );
   }
   return (
     <PuzzleSolver key={puzzle.id} puzzle={puzzle} strict revealTheme={false}
-      title={`Puzzle ${n + 1} of ${PLACEMENT_K.length}`} sub={`Estimate ${elo}`} onBack={onDone}
-      right={<Button variant="ghost" onClick={onDone}>Skip</Button>}
+      title={`Puzzle ${n + 1} of ${PLACEMENT_K.length}`} sub={`Estimate ${elo}`} onBack={onBack}
+      right={<Button variant="ghost" onClick={onDone}>Skip test</Button>}
       onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'placement', placementIndex: n })}
       onNext={next} />
   );

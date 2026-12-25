@@ -197,7 +197,7 @@ describe('version 1 data', () => {
     expect(data.profile).toEqual({
       ...profile, endgames: {}, models: {}, roadmapStart: 3,
       settings: {
-        ...profile.settings, time: 'none', pieces: 'staunty', bot: '', readAloud: false,
+        ...profile.settings, time: 'none', board: 'wood', pieces: 'wood', look: 2, bot: '', readAloud: false,
         aids: { bar: false, suggest: false, threats: false, feedback: false },
         studyAids: { bar: true, suggest: true, threats: true, feedback: true },
       }, tc: { bullet: seeded, blitz: seeded, rapid: seeded },

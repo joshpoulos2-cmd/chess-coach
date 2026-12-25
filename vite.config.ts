@@ -38,7 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,json,txt,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,wasm,json,txt,webmanifest}'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         // The engine worker reads its wasm path from the URL fragment.

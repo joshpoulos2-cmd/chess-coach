@@ -9,8 +9,10 @@ export interface ThemeStat { elo: number; n: number; ok: number }
 
 export interface Settings {
   minutes: 10 | 20 | 30;
-  board: 'moss' | 'walnut' | 'slate' | 'sand' | 'ocean' | 'plum' | 'graphite' | 'cherry';
-  pieces: 'staunty' | 'cburnett';
+  board: 'wood' | 'moss' | 'walnut' | 'slate' | 'sand' | 'ocean' | 'plum' | 'graphite' | 'cherry';
+  pieces: 'wood' | 'staunty' | 'cburnett';
+  /** Set once the wood look became the default, so a later choice of the old one sticks. */
+  look?: 2;
   /** Chosen opponent id; empty for the plain Coach. */
   bot: string;
   sound: boolean;

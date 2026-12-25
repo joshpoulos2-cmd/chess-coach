@@ -55,7 +55,7 @@ export function Onboarding() {
   };
 
   if (stage === 'primer') return <Primer onDone={() => setStage('intro')} onBack={() => setStage('choose')} />;
-  if (stage === 'placement') return <Placement onDone={placed} />;
+  if (stage === 'placement') return <Placement onDone={placed} onBack={() => setStage('intro')} />;
   if (stage === 'intro') {
     return (
       <div class="welcome">

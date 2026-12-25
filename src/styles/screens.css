@@ -118,6 +118,11 @@
 .swatches { display: grid; grid-template-columns: repeat(4, 48px); gap: 10px; }
 .swatches button { width: 48px; height: 48px; border-radius: 12px; border: 3px solid transparent; background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); }
 .swatches button.on { border-color: var(--accent); }
+.sets { display: grid; gap: 8px; }
+.sets button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 12px 4px 4px; border: 2px solid transparent; border-radius: 12px; background: var(--raised); color: inherit; font: inherit; }
+.sets button.on { border-color: var(--accent); }
+.sets-row { display: grid; grid-template-columns: repeat(4, 44px); border-radius: 8px; overflow: hidden; background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0) 0 0 / 88px 88px; }
+.sets-row img { width: 44px; height: 44px; display: block; }
 .setting { display: flex; flex-direction: column; gap: 7px; }
 
 .welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); animation: fade 0.2s; }

@@ -1,0 +1,20 @@
+/* Contrast, touch targets and small-screen fits found in testing. */
+
+/* The accent is too pale to read as small text on the light background. */
+:root[data-theme='light'] :is(.tabbar button.on, .chip.good, .pick-mark, a, .feedback.good strong, .more, .opponent em, .goal .row-trail, .bite-say.right strong, .stage.current .stage-head i, .trail li.now .node) { color: #3f6e1c; }
+:root[data-theme='light'] .score .run { color: #a8500d; }
+/* White figures need a deeper orange and red behind them. */
+.ps-head .ps-level, .score span.lvl { background: #b4540c; }
+.pz .pz-count { background: #c2362a; }
+
+/* Touch targets. */
+.moves.study-moves button { min-width: 44px; min-height: 44px; justify-content: center; }
+.ps-bubble .walk > button, .ps-bubble .chips .chip { min-height: 44px; }
+
+/* At 375 by 667 the level picker and the answers stay on screen. */
+.bs-panel .levelpick { position: sticky; bottom: -4px; flex: none; background: var(--bg); padding-bottom: 4px; }
+.choices.n3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choices.n3 button { text-align: center; }
+/* On a short phone the plan's button clears the tab bar. The reason is still on the roadmap. */
+@media (max-height: 700px) { .today .road-why { display: none; } }
+.sheet:focus { outline: none; }

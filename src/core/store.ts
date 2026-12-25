@@ -14,7 +14,7 @@ export const defaultProfile = (): Profile => ({
   elo: { puzzle: 800, play: 700 },
   count: { puzzle: 0, play: 0 },
   themes: {},
-  settings: { minutes: 20, board: 'moss', sound: true, haptics: true, coords: true, readAloud: false, theme: 'dark', coach: null, time: 'none', pieces: 'staunty', bot: '',
+  settings: { minutes: 20, board: 'wood', sound: true, haptics: true, coords: true, readAloud: false, theme: 'dark', coach: null, time: 'none', pieces: 'wood', look: 2, bot: '',
       aids: { bar: false, suggest: false, threats: false, feedback: false },
       studyAids: { bar: true, suggest: true, threats: true, feedback: true } },
   days: {},
@@ -41,6 +41,11 @@ export function migrate(data: AppData, from: number): AppData {
   const base = defaultProfile();
   const p = data.profile;
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
+  // Settings saved before the wood look: whoever still has the old defaults never chose.
+  if (p.settings && !p.settings.look) {
+    if (p.settings.board === 'moss') data.profile.settings.board = 'wood';
+    if (p.settings.pieces === 'staunty') data.profile.settings.pieces = 'wood';
+  }
   // Progress from before the puzzle trail counts towards it, once: after that the points are stored.
   const earned = p.pathPoints === undefined ? seedPathPoints(data.log) : 0;
   if (earned) data.profile.pathPoints = earned;

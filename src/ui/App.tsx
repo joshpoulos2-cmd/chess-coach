@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { preloadLook } from './piece';
 import { registerSW } from 'virtual:pwa-register';
 import { go, store, useStore } from '../app';
 import { autoImport } from '../core/autoImport';
@@ -94,7 +95,7 @@ function useTheme() {
     return () => media.removeEventListener('change', apply);
   }, [theme]);
   useEffect(() => { document.documentElement.dataset.board = board; }, [board]);
-  useEffect(() => { document.documentElement.dataset.pieces = pieces; }, [pieces]);
+  useEffect(() => { document.documentElement.dataset.pieces = pieces; preloadLook(pieces); }, [pieces]);
   useEffect(() => configureFeedback(sound, haptics), [sound, haptics]);
 }
 

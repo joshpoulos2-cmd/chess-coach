@@ -8,6 +8,7 @@ import { SOURCE_NAME } from '../core/autoImport';
 import { listSnapshots, snapshots } from '../core/snapshots';
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
+import { pieceUrl } from '../ui/piece';
 
 const set = <K extends keyof S>(key: K, value: S[K]) => void store.commit((tx) => { tx.profile.settings[key] = value; });
 
@@ -41,7 +42,7 @@ export function Settings() {
       <div class="setting">
         <h3>Board</h3>
         <div class="swatches">
-          {(['moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'] as const).map((b) => (
+          {(['wood', 'moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'] as const).map((b) => (
             <button type="button" key={b} data-board={b} class={s.board === b ? 'on' : ''} aria-label={`${b} board`} aria-pressed={s.board === b}
               onClick={() => set('board', b)} />
           ))}
@@ -49,7 +50,14 @@ export function Settings() {
       </div>
       <div class="setting">
         <h3>Pieces</h3>
-        <Segmented label="Pieces" value={s.pieces} onChange={(v) => set('pieces', v)} options={[['staunty', 'Staunty'], ['cburnett', 'Classic']]} />
+        <div class="sets">
+          {([['wood', 'Wood'], ['staunty', 'Staunty'], ['cburnett', 'Classic']] as const).map(([v, name]) => (
+            <button type="button" key={v} class={s.pieces === v ? 'on' : ''} aria-pressed={s.pieces === v} onClick={() => set('pieces', v)}>
+              <span class="sets-row">{['wK', 'wN', 'bQ', 'bP'].map((c) => <img key={c} src={pieceUrl(c, v)} alt="" />)}</span>
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />

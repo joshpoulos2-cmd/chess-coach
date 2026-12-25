@@ -47,8 +47,8 @@ export function You() {
       <div class="stats">
         <div class="stat"><b>{p.elo.puzzle}</b><span>Puzzle Elo</span></div>
         <div class="stat"><b>{streak(p.days)}</b><span>Day streak</span></div>
-        <div class="stat"><b>{solveRate === null ? 'None' : `${solveRate}%`}</b><span>Puzzles right</span></div>
-        <div class="stat"><b>{accuracy === null ? 'None' : `${accuracy}%`}</b><span>Accuracy</span></div>
+        <div class="stat"><b>{solveRate === null ? 'Not yet' : `${solveRate}%`}</b><span>Puzzles right</span></div>
+        <div class="stat"><b>{accuracy === null ? 'Not yet' : `${accuracy}%`}</b><span>Accuracy</span></div>
         <div class="stat"><b>{formatTime(week)}</b><span>This week</span></div>
       </div>
       <section class="panel">

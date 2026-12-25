@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 
 interface ButtonProps {
@@ -50,9 +51,20 @@ export function Row(
 export const List = ({ children }: { children: ComponentChildren }) => <div class="list">{children}</div>;
 
 export function Sheet({ title, children, onClose }: { title: string; children: ComponentChildren; onClose: () => void }) {
+  // Keyboard and screen reader users start inside the sheet, can leave with Escape, and return where they were.
+  const el = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (!el.current?.contains(before)) el.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
+    addEventListener('keydown', key);
+    return () => { removeEventListener('keydown', key); before?.focus(); };
+  }, []);
   return (
     <div class="sheet-back" onClick={onClose}>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div class="sheet" ref={el} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2>{title}</h2>
         {children}
       </div>

@@ -1,3 +1,4 @@
+import { pieceUrl } from './piece';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { PATH_THEMES } from '../core/puzzlePath';
 import { themeLabel } from '../core/stats';
@@ -73,7 +74,7 @@ export function PuzzleTrail({ level, onPick }: { level: number; onPick: (level: 
             <li key={n} style={{ top: `${y(n)}px` }}>
               {x !== 0 && (
                 <img class={`pzt-piece${n > level ? ' later' : ''}`} alt="" draggable={false}
-                  src={`${import.meta.env.BASE_URL}pieces/staunty/${DECOR[(n >> 1) % DECOR.length]}.svg`}
+                  src={pieceUrl(DECOR[(n >> 1) % DECOR.length]!)}
                   style={{ left: `calc(50% + ${-x * DX * 1.3}px)` }} />
               )}
               {first && <span class="pzt-round" style={{ left: `calc(50% + ${DX * 1.3}px)` }}>Round {roundOf(n)}</span>}
