@@ -1,6 +1,6 @@
 import { levelFor } from './elo';
 import { seedPathPoints } from './pathSeed';
-import { rdAfter, seedRatings } from './rating';
+import { RATINGS_VERSION, RD_START, rdAfter, seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
 import type { Study } from './study';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
@@ -52,6 +52,13 @@ export function migrate(data: AppData, from: number): AppData {
   // Profiles from before the roadmap start at the stage their puzzle Elo has reached.
   if (data.profile.onboarded && !data.profile.roadmapStart) data.profile.roadmapStart = levelFor(data.profile.elo.puzzle);
   if (data.profile.onboarded && !data.profile.tc) data.profile.tc = seedRatings(data.profile);
+  // Once: an untimed rating from only a few games was mostly a guess. Ratings you set yourself are left.
+  if (data.profile.onboarded && data.profile.ratingsVersion === undefined) {
+    const q = data.profile;
+    // A missing deviation already counts as 200.
+    if (!q.resets?.length && q.count.play < 10 && q.rd !== undefined) q.rd = Math.max(q.rd, RD_START);
+    q.ratingsVersion = RATINGS_VERSION;
+  }
   // Once, for profiles from before ratings carried a deviation: offer to start again, never do it unasked.
   if (data.profile.onboarded && data.profile.puzzleRd === undefined) {
     data.profile.puzzleRd = rdAfter(data.log.filter((e) => e.k === 'puzzle' && (e.mode === 'train' || e.mode === 'placement')).length);

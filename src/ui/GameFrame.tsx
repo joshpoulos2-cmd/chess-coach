@@ -115,7 +115,7 @@ export function Portrait({ id }: { id: string }) {
 const ORDER: PieceSymbol[] = ['p', 'n', 'b', 'r', 'q'];
 
 export function GameBar({ who, name, rating, color, taken, lead, ms, active, online }: {
-  who: string; name: string; rating?: number; color: Color; taken: PieceSymbol[]; lead: number;
+  who: string; name: string; rating?: number | string; color: Color; taken: PieceSymbol[]; lead: number;
   ms?: number; active?: boolean; /** Friend games: whether their phone answers. */ online?: boolean;
 }) {
   const theirs = color === 'white' ? 'b' : 'w';

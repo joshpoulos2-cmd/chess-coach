@@ -15,7 +15,7 @@ import { getEngine, type Analysis } from '../core/engine';
 import { loadEco, openingName } from '../core/eco';
 import { explain } from '../core/explain';
 import { cached } from '../core/live';
-import { ratingOf } from '../core/rating';
+import { describeRating, ratingOf, uncertainty } from '../core/rating';
 import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
 import { terminalEval, winDrop } from '../core/review';
 import { moveSound, play } from '../core/sound';
@@ -186,7 +186,7 @@ function Table({ game }: { game: CurrentGame }) {
     setView(null);
     setEnding({
       gameId: g.id, said, result, me: mine, how: text,
-      rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta } : null,
+      rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta, sure: uncertainty(ratingOf(store.data.profile, cat)) } : null,
       facts: [
         ['Moves', String(Math.ceil(g.moves.length / 2))],
         ['Material', lead > 0 ? `+${lead}` : lead < 0 ? `${lead}` : 'Level'],
@@ -537,7 +537,7 @@ function Table({ game }: { game: CurrentGame }) {
   const orientation: Color = flipped ? (game.userColor === 'white' ? 'black' : 'white') : game.userColor;
   const top: Color = orientation === 'white' ? 'black' : 'white';
   const material = captures(game.startFen, game.moves.slice(0, at));
-  const myRating = ratingOf(profile, cat).elo;
+  const myRating = describeRating(ratingOf(profile, cat));
   const row = (side: Color) => (
     <GameBar who={side === game.userColor ? 'you' : oppFace} name={side === game.userColor ? 'You' : oppName}
       rating={side === game.userColor ? myRating : game.botElo} color={side} taken={material.taken[side]} lead={material.lead[side]}

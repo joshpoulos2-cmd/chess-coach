@@ -12,7 +12,7 @@ export interface Over {
   /** "by checkmate", "on time". */
   how: string;
   /** Rating after a rated game, and how it changed. Null when unrated. */
-  rating: { label: string; now: number; delta: number } | null;
+  rating: { label: string; now: number; delta: number; /** Give or take, until settled. */ sure?: number } | null;
   facts: [string, string][];
   note?: string;
 }
@@ -35,11 +35,11 @@ function useCount(from: number, to: number) {
   return n;
 }
 
-function Rating({ label, now, delta }: NonNullable<Over['rating']>) {
+function Rating({ label, now, delta, sure }: NonNullable<Over['rating']>) {
   const shown = useCount(now - delta, now);
   return (
     <p class="over-rating">
-      <span>{label}</span><b>{shown}</b>
+      <span>{label}</span><b>{shown}</b>{sure && <small class="sure">± {sure}</small>}
       <em class={delta > 0 ? 'up' : delta < 0 ? 'down' : ''}>{delta >= 0 ? '+' : ''}{delta}</em>
     </p>
   );

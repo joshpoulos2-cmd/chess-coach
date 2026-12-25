@@ -28,7 +28,10 @@ export function Settings() {
   const accounts = Object.entries(profile.accounts ?? {}) as [ImportSource, Account][];
   const remove = (source: ImportSource) => {
     localStorage.removeItem(`user-${source}`);
-    void store.commit((tx) => { delete tx.profile.accounts?.[source]; });
+    void store.commit((tx) => {
+      delete tx.profile.accounts?.[source];
+      if (tx.profile.real?.source === source) delete tx.profile.real;
+    });
   };
   return (
     <Page title="Settings" back={() => back('/you')}>

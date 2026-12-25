@@ -46,7 +46,7 @@ export function pgnToGame(pgn: string, source: Game['source'], username?: string
   };
 }
 
-async function get(url: string, accept?: string): Promise<Response> {
+export async function get(url: string, accept?: string): Promise<Response> {
   if (!navigator.onLine) throw new Error('You are offline. Connect to import games.');
   let r: Response;
   // A plain GET: no cookies, no referrer, nothing that says who is asking.

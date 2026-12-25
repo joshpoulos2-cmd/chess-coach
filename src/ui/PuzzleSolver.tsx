@@ -14,6 +14,7 @@ import { mainTheme, THEMES } from '../core/themes';
 import type { Color, Puzzle } from '../core/types';
 import { buildWalk } from '../core/walk';
 import type { Mark } from '../core/why';
+import { Overlay } from './Overlay';
 import { Board, type Arrow } from './Board';
 import { Button } from './common';
 import { Act, PuzzleShell, ScoreCard, Verdict, ToMove } from './PuzzleShell';
@@ -395,6 +396,11 @@ export function PuzzleSolver(p: Props) {
     <>{hintAct}<span class="gap" />{solutionAct}</>
   );
 
+  const onBoard = view.last?.[1];
+  // On your move only, never on the reply that punishes it.
+  const badge = !onBoard ? null
+    : solved && (cursor === null || cursor === last) ? { square: onBoard, cls: 'right' as const }
+      : status === 'wrong' && miss && !p.strict && view.fen.split(' ')[1] !== color[0] ? { square: onBoard, cls: miss.also ? 'good' as const : 'wrong' as const } : null;
   const marks: Arrow[] = explaining ? step?.marks ?? [] : arrows.length ? arrows : hint.marks;
   const open = status === 'your' || status === 'good' || (status === 'wrong' && !p.strict && !!miss?.judged && view.fen === run.current.chess.fen());
 
@@ -402,7 +408,9 @@ export function PuzzleSolver(p: Props) {
     <PuzzleShell
       title={p.title} sub={p.sub} right={p.right} onBack={p.onBack} gear={!p.strict}
       head={head} tone={tone} say={say}
-      board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove} />}
+      board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove}>
+        <Overlay orientation={color} badge={badge} />
+      </Board>}
       card={<ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
       actions={actions}
       onTap={status === 'wrong' && !p.strict && view.fen !== run.current.chess.fen() ? takeBack : undefined}

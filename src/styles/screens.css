@@ -94,16 +94,6 @@
 .moves button.on { background: var(--raised-2); font-weight: 700; }
 .moves span { color: var(--muted); align-self: center; padding-left: 4px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
-.dot.book { background: #a98d68; }
-.dot.best { background: var(--accent); }
-.dot.good { background: #7ea9a0; }
-.dot.inaccuracy { background: #e6cf55; }
-.dot.mistake { background: #e8913c; }
-.dot.blunder { background: #e0503f; }
-.dot.brilliant { background: #13b5b1; }
-.dot.great { background: #4a82ee; }
-.dot.excellent { background: #62a84a; }
-.dot.miss { background: #9b6ad6; }
 
 .graph { width: 100%; height: 46px; flex: none; border-radius: 10px; background: var(--raised); display: block; touch-action: none; }
 .chart { width: 100%; height: auto; display: block; }
@@ -325,3 +315,17 @@
 .unit-badge { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); animation: rise 0.3s ease-out; }
 .unit-goal { font-size: 18px; font-weight: 650; line-height: 1.4; }
 .play-go { position: sticky; bottom: -28px; margin: 0 -16px -28px; padding: 10px 16px 14px; background: var(--bg); z-index: 2; }
+
+/* Move grades: the same colours as ui/badges.tsx. */
+.dot.brilliant { background: #14b3ad; }
+.dot.great { background: #4a86d8; }
+.dot.best { background: #6fae2e; }
+.dot.excellent { background: #86b84a; }
+.dot.good { background: #7f9f78; }
+.dot.book { background: #b08a63; }
+.dot.inaccuracy { background: #f0b72f; }
+.dot.mistake { background: #ee8a34; }
+.dot.miss { background: #f0695e; }
+.dot.blunder { background: #e0392f; }
+.grade-mark { font: 900 16px/1 -apple-system, system-ui, sans-serif; letter-spacing: -0.5px; }
+.board[data-graded] cg-board square.last-move, [data-board='wood'] .board[data-graded] cg-board square.last-move { background: color-mix(in srgb, var(--grade) 66%, transparent); box-shadow: none; }

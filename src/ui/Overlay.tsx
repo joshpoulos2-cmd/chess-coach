@@ -1,10 +1,11 @@
 import { Chess, type Square } from 'chess.js';
 import type { Threat } from '../core/live';
-import type { Color, MoveClass } from '../core/types';
-import { ClassGlyph } from './badges';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import type { Color } from '../core/types';
+import { ClassGlyph, GRADE_COLOR, type Grade } from './badges';
 
 export interface Suggestion { from: string; to: string; rank: number }
-export interface Badge { square: string; cls: MoveClass }
+export interface Badge { square: string; cls: Grade }
 
 const at = (sq: string, o: Color): [number, number] => {
   const f = sq.charCodeAt(0) - 97;
@@ -42,8 +43,17 @@ interface Props { orientation: Color; suggestions?: Suggestion[]; threat?: Threa
 /** Arrows, rings and the move badge, drawn over the board without touching it. */
 export function Overlay({ orientation: o, suggestions = [], threat, loose = [], badge }: Props) {
   const corner = badge && at(badge.square, o);
+  const svg = useRef<SVGSVGElement>(null);
+  // The squares of the graded move take its colour, on the board underneath.
+  useLayoutEffect(() => {
+    const board = svg.current?.parentElement;
+    if (!board || !badge) return;
+    board.dataset.graded = '';
+    board.style.setProperty('--grade', GRADE_COLOR[badge.cls]);
+    return () => { delete board.dataset.graded; };
+  }, [badge?.square, badge?.cls]);
   return (
-    <svg class="overlay" viewBox="0 0 8 8" aria-hidden="true">
+    <svg class="overlay" ref={svg} viewBox="0 0 8 8" aria-hidden="true">
       {loose.map((sq) => <circle key={sq} class="ring" cx={at(sq, o)[0]} cy={at(sq, o)[1]} r={0.46} />)}
       {[...suggestions.slice(0, 3)].reverse().map((s) => (
         <Arrow key={s.from + s.to} from={s.from} to={s.to} o={o} width={[0.2, 0.13, 0.08][s.rank]!} head={[0.42, 0.34, 0.28][s.rank]!}
@@ -52,8 +62,8 @@ export function Overlay({ orientation: o, suggestions = [], threat, loose = [], 
       {/* Dashed, so it differs from a suggestion without relying on colour. */}
       {threat && <Arrow from={threat.from} to={threat.to} o={o} width={0.13} head={0.4} cls="threat" />}
       {corner && (
-        <g transform={`translate(${Math.min(7.74, corner[0] + 0.34)} ${Math.max(0.26, corner[1] - 0.34)})`}>
-          <g class="pop" key={badge.square + badge.cls}><g transform="scale(0.0235) translate(-12 -12)"><ClassGlyph cls={badge.cls} /></g></g>
+        <g transform={`translate(${Math.min(7.72, corner[0] + 0.37)} ${Math.max(0.28, corner[1] - 0.37)})`}>
+          <g class="pop" key={badge.square + badge.cls}><g transform="scale(0.0245) translate(-12 -12)"><ClassGlyph cls={badge.cls} /></g></g>
         </g>
       )}
     </svg>

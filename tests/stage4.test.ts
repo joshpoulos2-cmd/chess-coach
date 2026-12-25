@@ -17,6 +17,7 @@ const ready = async () => {
   await s.init();
   s.data.profile.onboarded = true;
   s.data.profile.puzzleRd = 350;
+  s.data.profile.ratingsVersion = 10;
   s.data.profile.tc = seedRatings(s.data.profile);
   s.data.profile.roadmapStart = 1;
   return s;

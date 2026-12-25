@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeBackup, readBackup } from '../src/core/backup';
 import { expected } from '../src/core/elo';
 import { heldPuzzle, margin, puzzleStep, puzzleText, RD_NEW, rdAfter, setRatings, uncertainty } from '../src/core/rating';
+import { ratedGames, readStats, startFrom, statsUrl, validName } from '../src/core/realRating';
 import { firstTry, recordPuzzle } from '../src/core/record';
 import { roadmap } from '../src/core/roadmap';
 import { emptyData, memoryBackend, migrate, Store } from '../src/core/store';
@@ -133,18 +134,54 @@ describe('starting again at 800', () => {
   });
 });
 
+describe('untimed ratings from few games', () => {
+  const widened = (patch: object) => {
+    const data = old();
+    Object.assign(data.profile, { rd: 120 }, patch);
+    return migrate(data, 1).profile.rd;
+  };
+  it('widen once, unless earned over ten games or set by you', () => {
+    expect(widened({})).toBe(200);
+    expect(widened({ rd: 260 })).toBe(260);
+    expect(widened({ count: { puzzle: 0, play: 10 } })).toBe(120);
+    expect(widened({ puzzleRd: 90, resets: [{ t: 1, to: 800, puzzle: 1, play: 1, themes: {} }] })).toBe(120);
+    expect(widened({ puzzleRd: 90 })).toBe(200);
+    expect(widened({ puzzleRd: 90, ratingsVersion: 10 })).toBe(120);
+  });
+});
+
+describe('real ratings', () => {
+  it('reads both sites and skips speeds never played', () => {
+    expect(readStats('chesscom', { chess_rapid: { last: { rating: 912 } }, chess_blitz: {}, tactics: {} })).toEqual({ rapid: 912 });
+    expect(readStats('lichess', { perfs: { rapid: { games: 0, rating: 1500 }, blitz: { games: 3, rating: 1301 } } })).toEqual({ blitz: 1301 });
+    expect(readStats('lichess', null)).toEqual({});
+  });
+  it('only ever asks the chosen site, with a plain name', () => {
+    expect(statsUrl('chesscom', 'AbC')).toBe('https://api.chess.com/pub/player/abc/stats');
+    expect(statsUrl('lichess', 'AbC')).toBe('https://lichess.org/api/user/AbC');
+    expect([validName('a_b-1'), validName('a/b'), validName('..'), validName('a b')]).toEqual([true, false, false, false]);
+  });
+  it('starts each clock from its own rating', () => {
+    const p = emptyData().profile;
+    startFrom(p, { rapid: 900, blitz: 800 }, 7);
+    expect([p.elo.play, p.tc!.rapid.elo, p.tc!.blitz.elo, p.tc!.bullet.elo, p.rd, ratedGames(p)]).toEqual([900, 900, 800, 900, 200, 0]);
+  });
+});
+
 describe('backups', () => {
   const data = () => {
     const d = migrate(old(), 1);
     setRatings(d.profile, 800, 5);
+    d.profile.real = { source: 'lichess', name: 'a_b', at: 5, ratings: { rapid: 900 } };
     return d;
   };
   it('keeps the new fields', () => {
     const p = readBackup(makeBackup(data())).data.profile;
-    expect([p.puzzleRd, p.puzzleAt, p.resets![0]!.puzzle, p.offerReset]).toEqual([150, 5, 1400, false]);
+    expect([p.puzzleRd, p.puzzleAt, p.resets![0]!.puzzle, p.offerReset, p.real!.ratings.rapid]).toEqual([150, 5, 1400, false, 900]);
   });
   it('refuses damaged ones', () => {
-    for (const patch of [{ puzzleRd: 'x' }, { puzzleRd: -1 }, { puzzleAt: null }, { offerReset: 1 }, { resets: [{ t: 1 }] }, { resets: {} }]) {
+    for (const patch of [{ puzzleRd: 'x' }, { puzzleRd: -1 }, { puzzleAt: null }, { offerReset: 1 }, { ratingsVersion: 'a' },
+      { real: { source: 'x', name: 'a', at: 1, ratings: {} } }, { real: { source: 'lichess', name: 'a', at: 1, ratings: { rapid: 'a' } } }, { resets: [{ t: 1 }] }, { resets: {} }]) {
       const d = data();
       Object.assign(d.profile, patch);
       expect(() => readBackup(makeBackup(d)), JSON.stringify(patch)).toThrow('damaged');

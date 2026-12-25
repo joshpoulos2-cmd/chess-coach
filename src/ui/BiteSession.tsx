@@ -12,6 +12,7 @@ import type { Color } from '../core/types';
 import { Board, type Arrow } from './Board';
 import { Button } from './common';
 import { Icon } from './icons';
+import { Overlay } from './Overlay';
 import { PlayStep } from './PlayStep';
 
 export interface SessionResult { asked: number; right: number; combo: number; /** Average milliseconds per move answered. */ ms: number }
@@ -395,6 +396,10 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const done = state === 'right' || state === 'wrong';
   const pop = state === 'right' && (bite.k === 'watch' || bite.k === 'move' || bite.k === 'punish' || bite.k === 'two') && view.last ? view.last[1] : null;
 
+  /** A right move wears a tick, in a line too, until the reply is played. */
+  const landed = view.last && ((state === 'right' && bite.k !== 'speed') || (bite.k === 'line' && state === 'ask' && !ready && note && !note.bad && note.text));
+  const mark = landed ? { square: view.last![1], cls: 'right' as const } : null;
+
   const frame = (board: ComponentChildren, panel: ComponentChildren, actions: ComponentChildren, title = bite.k === 'move' && bite.judge ? 'Find the move' : PROMPT[bite.k]) => (
     <main class="bs bite">
       <header class="bs-head">
@@ -434,6 +439,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     <Board key={rev} fen={fen} orientation={orientation} lastMove={view.last} arrows={[...watchArrow, ...shownArrows, ...arrow]}
       movable={movesNow ? turnOf(fen) : false} onMove={(u) => void onMove(u)}>
       {(bite.k === 'tap' || bite.k === 'setup') && <Taps orientation={orientation} onTap={tap} marks={marks} />}
+      <Overlay orientation={orientation} badge={mark} />
       {pop && <Pop square={pop} orientation={orientation} />}
     </Board>,
     done ? (

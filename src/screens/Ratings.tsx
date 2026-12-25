@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
 import { describeRating, puzzleText, ratingOf, setRatings, START_ELO } from '../core/rating';
 import { Button, Page, Sheet } from '../ui/common';
+import { RealRating } from './RealRating';
 
 const CHOICES = Array.from({ length: 17 }, (_, i) => 400 + i * 100);
 const PLAY = [['rapid', 'Play, rapid'], ['blitz', 'Play, blitz'], ['bullet', 'Play, bullet'], ['none', 'Play, no clock']] as const;
@@ -14,6 +15,7 @@ export function Ratings() {
 
   return (
     <Page title="Your ratings" back={() => back('/you')}>
+      <RealRating />
       <section class="panel">
         <h2>In this app</h2>
         <dl class="ratings">
@@ -31,6 +33,14 @@ export function Ratings() {
         </select>
         <Button variant="primary" onClick={() => setAsking(true)}>Set my ratings</Button>
         {done && <p class="small" role="status">{`Your ratings now start at ${to}.`}</p>}
+      </section>
+
+      <section class="panel">
+        <h2>What these numbers mean</h2>
+        <p class="small">Puzzle ratings use Lichess's difficulty scale. They usually sit well above game ratings, because in a puzzle you know there is something to find.</p>
+        <p class="small">Only mixed puzzles and placement change your puzzle rating. Themed practice does not, because you know what to look for.</p>
+        <p class="small">Play is measured against bots whose strength is estimated.</p>
+        <p class="small">Neither is a chess.com rating. The best measure of your level is rated games against people.</p>
       </section>
 
       {asking && (

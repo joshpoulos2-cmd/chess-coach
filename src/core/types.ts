@@ -102,6 +102,10 @@ export interface Profile {
   /** Deviation and last rated puzzle of elo.puzzle. */
   puzzleRd?: number;
   puzzleAt?: number;
+  /** Set once the one-time changes to older ratings have been made. */
+  ratingsVersion?: number;
+  /** Public ratings from chess.com or Lichess, fetched by username. */
+  real?: RealRating;
   /** True until the one offer to start every rating again has been answered. */
   offerReset?: boolean;
   /** Each time you set your ratings yourself, with what they were before. */
@@ -115,6 +119,8 @@ export interface Profile {
   external?: Partial<Record<`${ImportSource}:${'bullet' | 'blitz' | 'rapid'}`, { elo: number; t: number }>>;
 }
 
+export type Speed = 'bullet' | 'blitz' | 'rapid';
+export interface RealRating { source: ImportSource; name: string; at: number; ratings: Partial<Record<Speed, number>> }
 export interface Reset {
   t: number; to: number; puzzle: number; play: number;
   tc?: Record<'bullet' | 'blitz' | 'rapid', Rated>;
