@@ -10,7 +10,7 @@ export default {
   elo: 800,
   style: "rush",
   group: "Unhinged",
-  blurb: "His moon hoax documentary keeps proving the moon landing.",
+  blurb: "The moon hoax documentary keeps proving the moon landing.",
   openings: {"white": ["italian", "vienna"], "black": ["scandi", "budapest"]},
   lines: {"start": "Moon Gary, director of THE BIG FAKE, currently in its ninth year of editing. Let's go FAST.", "win": "Mission accomplished. Real mission. Filmed here, unfaked, unlike SOME things. Probably. Shit.", "lose": "Great. Cut. That's not going in the film. None of that is going in the fucking film."},
   topics: ["space", "sea", "air", "science", "war"],

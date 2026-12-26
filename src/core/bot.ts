@@ -76,11 +76,18 @@ export function engineElo(elo: number): number {
 /** Kept short so a phone still answers in about a second. */
 export const STYLE_SEARCH = { depth: 10, multipv: 6, movetime: 150 };
 
+/**
+ * Two bots whose style made them play above the number on their card, by self-play over 361 and 342 games.
+ * This much is taken off before they choose a move.
+ */
+export const TRIM: Record<string, number> = { olive: 85, anders: 55 };
+
 /** The choice of move never depends on the clock; only `delay`, how long it appears to take, does. */
 export async function botMove(
   engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 400 + Math.random() * 800, bot?: Bot,
 ): Promise<string> {
   const started = Date.now();
+  if (bot && elo < 1400) elo -= TRIM[bot.id] ?? 0;
   const book = bot && bookMove(bot, fen);
   let move: string;
   if (book) {
