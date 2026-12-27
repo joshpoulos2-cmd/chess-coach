@@ -38,6 +38,8 @@ interface Props {
   strict?: boolean;
   /** A timed run: nothing from the rated puzzles, such as your Elo or level, is shown. */
   run?: boolean;
+  /** Rated puzzle training: a run of clean solves is remarked on. */
+  runs?: boolean;
   /** Offers to pass on this puzzle without answering (streak). */
   onSkip?: () => void;
   revealTheme?: boolean;
@@ -440,7 +442,7 @@ export function PuzzleSolver(p: Props) {
       board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove}>
         <Overlay orientation={color} badge={badge} />
       </Board>}
-      card={!p.run && <ScoreCard delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
+      card={!p.run && <ScoreCard runs={p.runs} delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
       actions={actions}
       onTap={status === 'wrong' && !p.strict && view.fen !== run.current.chess.fen() ? takeBack : undefined}
     />

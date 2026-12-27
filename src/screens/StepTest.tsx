@@ -23,10 +23,13 @@ import { buildWalk } from '../core/walk';
 import { Board, type Arrow } from '../ui/Board';
 import { BoardScreen, Button, Feedback, List, Loading, Page, Progress, Row } from '../ui/common';
 import { useTracks } from '../ui/useTracks';
+import { celebrate } from '../ui/Celebrate';
 import '../styles/ladder.css';
 
 /** The last result of each step's test, so that the list of misses is still there on coming back from a lesson. */
 const results = new Map<number, Item[]>();
+/** Tests passed for the first time whose result has not been seen yet. */
+const toCheer = new Set<number>();
 
 interface Frame {
   to: number;
@@ -232,6 +235,8 @@ function Result({ to, items, stops, onAgain }: { to: number; items: Item[]; stop
     }
   }
   const missed = (n: number) => `${n} missed`;
+  // Also when the pass is filed after this page is up: every answer was in and the app was closed.
+  useEffect(() => { if (toCheer.delete(to)) celebrate('big'); }, [profile.steps?.[to]?.passed]);
 
   return (
     <Page title={`The ${to} test`} back={() => back('/learn')}>
@@ -281,7 +286,9 @@ export function StepTest({ to }: { to: number }) {
 
   const finish = (list: Item[]) => {
     results.set(to, list);
-    void finishTest(store, to, list.filter((x) => readItem(x).right).length, list.length, buildCourse(store.data.profile, tracks!).stops);
+    const ok = list.filter((x) => readItem(x).right).length;
+    if (ok >= TEST_PASS && !store.data.profile.steps?.[to]?.passed) toCheer.add(to);
+    void finishTest(store, to, ok, list.length, buildCourse(store.data.profile, tracks!).stops);
   };
   // Every question answered and the app closed before it was filed.
   useEffect(() => {

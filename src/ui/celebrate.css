@@ -1,0 +1,13 @@
+.burst { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
+/* Sideways at a steady pace; the shape inside does the rising and falling. */
+.burst span { position: absolute; left: 50%; top: 42%; width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); animation: burst-across 1.2s cubic-bezier(0.2, 0.55, 0.55, 1) both; }
+.burst span > * { display: block; width: 100%; height: 100%; animation: burst-fly 1.2s both; }
+.burst b { width: 72%; height: 72%; margin: 14%; border-radius: 2px; background: currentColor; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.22); }
+.burst svg { fill: currentColor; stroke: rgba(0, 0, 0, 0.3); stroke-width: 1; overflow: visible; }
+@keyframes burst-across { from { transform: translateX(0); } to { transform: translateX(var(--x)); } }
+@keyframes burst-fly {
+  0% { transform: translateY(0) rotate(0) scale(0.4); opacity: 1; animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); }
+  42% { transform: translateY(var(--up)) rotate(calc(var(--turn) * 0.55)) scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.85, 0.5); }
+  75% { opacity: 0.9; }
+  100% { transform: translateY(var(--down)) rotate(var(--turn)) scale(0.9); opacity: 0; }
+}

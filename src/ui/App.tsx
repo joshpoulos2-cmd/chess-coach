@@ -168,7 +168,7 @@ function screen(route: string[]) {
     case 'play': return b === 'together' ? <Together key={c} playing={c === 'game'} /> : b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
-    case 'step': return c === 'game' ? <StepGame key={b} to={Number(b)} /> : <StepTest key={b} to={Number(b)} />;
+    case 'step': return c === 'game' ? <StepGame key={`${b}${d ?? ''}`} to={Number(b)} calm={d === 'calm'} /> : <StepTest key={b} to={Number(b)} />;
     case 'game': return <Game />;
     case 'friend': return b === 'play' ? <FriendGame /> : <Friend key={b} code={b} secret={c} />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;

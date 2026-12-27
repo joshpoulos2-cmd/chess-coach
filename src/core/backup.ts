@@ -97,7 +97,7 @@ function validate(d: unknown): string | null {
   if (p.banter !== undefined && !validMemory(p.banter)) return 'bot chatter';
   const s = p.settings;
   if (s.textSize !== undefined && !(TEXT_SIZES as readonly unknown[]).includes(s.textSize)) return 'settings';
-  if ([s.swear, s.botChat, s.facts, s.theories, s.autoQueen, s.confirmMove, s.quizzes].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
+  if ([s.swear, s.botChat, s.facts, s.theories, s.autoQueen, s.confirmMove, s.quizzes, s.celebrate].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.dailies !== undefined && !every(p.dailies, (x) => str(x.id) && num(x.rating) && typeof x.solved === 'boolean')) return 'daily puzzles';

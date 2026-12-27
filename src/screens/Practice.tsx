@@ -12,6 +12,7 @@ import type { Color, Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common';
 import { MissList, MissView } from '../ui/Misses';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+import { celebrate } from '../ui/Celebrate';
 
 /** Something to look at before the first puzzle. */
 const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
@@ -28,7 +29,8 @@ export function Streak() {
   const [score, setScore] = useState(was?.score ?? 0);
   const [skipped, setSkipped] = useState(was?.skipped ?? false);
   const [error, setError] = useState('');
-  const tally = useRef({ score: was?.score ?? 0, missed: was?.missed ?? false, skipped: was?.skipped ?? false });
+  /** `before` is the best when the run began: beating it is said once, when the run ends. */
+  const tally = useRef({ score: was?.score ?? 0, missed: was?.missed ?? false, skipped: was?.skipped ?? false, before: was?.before ?? best });
   const misses = useRef<Puzzle[]>(was?.misses ?? []);
   const [going, setGoing] = useState<Puzzle | null>(null);
   const here = useRef(true);
@@ -37,7 +39,11 @@ export function Streak() {
 
   const load = () => {
     current.current = null;
-    if (tally.current.missed) { dropRun('streak'); return setPhase('over'); }
+    if (tally.current.missed) {
+      dropRun('streak');
+      if (tally.current.score > tally.current.before) celebrate('small');
+      return setPhase('over');
+    }
     keepRun();
     setPuzzle(null);
     fetchPuzzle({ target: streakTarget(store.data.profile.elo.puzzle, tally.current.score), seen: seenPuzzles(store.data.log) })
@@ -49,7 +55,7 @@ export function Streak() {
       }, (e: Error) => { setError(e.message); setPhase('ready'); });
   };
   const start = () => {
-    tally.current = { score: 0, missed: false, skipped: false };
+    tally.current = { score: 0, missed: false, skipped: false, before: store.data.profile.best?.streak ?? 0 };
     misses.current = [];
     setScore(0); setSkipped(false); setError('');
     setPhase('run');

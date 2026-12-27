@@ -75,6 +75,7 @@ export function Settings() {
       <Toggle label="Confirm each move" value={!!s.confirmMove} onChange={(v) => set('confirmMove', v)} />
       <p class="muted small">Both are for games only. Puzzles and lessons always ask which piece.</p>
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
+      <Toggle label="Celebrations" value={s.celebrate !== false} onChange={(v) => set('celebrate', v)} />
       {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
       <Toggle label="Quiz questions in lessons" value={!!s.quizzes} onChange={(v) => set('quizzes', v)} />
       <p class="muted small">Multiple-choice questions and a timed round after the moves. With this off you play the moves and read a short note instead.</p>

@@ -107,8 +107,8 @@ function DragRing() {
 }
 
 /** You get a plain figure; everyone else their own portrait. */
-export function Portrait({ id }: { id: string }) {
-  if (id !== 'you') return <Avatar id={id} />;
+export function Portrait({ id, lost }: { id: string; lost?: boolean }) {
+  if (id !== 'you') return <Avatar id={id} lost={lost} />;
   return (
     <svg class="avatar portrait-you" viewBox="0 0 44 44" aria-hidden="true">
       <rect width="44" height="44" />

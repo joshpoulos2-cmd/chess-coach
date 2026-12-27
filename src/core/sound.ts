@@ -1,9 +1,9 @@
-export type Sound = 'move' | 'capture' | 'check' | 'castle' | 'promote' | 'end' | 'success' | 'fail' | 'tick';
+export type Sound = 'move' | 'capture' | 'check' | 'castle' | 'promote' | 'end' | 'success' | 'fail' | 'tick' | 'flourish';
 
 /** The sound a move in standard notation makes. */
 export const moveSound = (san: string): Sound => (/[+#]$/.test(san) ? 'check' : san.startsWith('O-O') ? 'castle'
   : san.includes('=') ? 'promote' : san.includes('x') ? 'capture' : 'move');
-const BUZZ: Partial<Record<Sound, number | number[]>> = { success: 20, fail: [30, 40, 30], end: 20, move: 8, capture: 14, castle: 8, promote: 14, check: 25 };
+const BUZZ: Partial<Record<Sound, number | number[]>> = { success: 20, fail: [30, 40, 30], end: 20, move: 8, capture: 14, castle: 8, promote: 14, check: 25, flourish: 20 };
 
 let ctx: AudioContext | null = null;
 let out: AudioNode | null = null;
@@ -88,6 +88,8 @@ const HITS: Record<Sound, Hit[]> = {
   success: [bar(0, 587, 0.2, 0.18), bar(0.1, 880, 0.2, 0.3)],
   fail: [bar(0, 262, 0.26, 0.16), bar(0.13, 220, 0.26, 0.24)],
   tick: [wood(0, 0.26, 1.7, 0.2), wood(0.14, 0.2, 1.5, 0.2)],
+  // Three quick knocks, each higher than the last, for a big burst.
+  flourish: [wood(0, 0.3, 1, 0.35), wood(0.09, 0.34, 1.26, 0.3), wood(0.18, 0.4, 1.55, 0.3)],
 };
 
 /** The samples of a sound. `take` varies it slightly, as no two moves by hand sound the same. */

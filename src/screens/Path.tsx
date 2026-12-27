@@ -7,6 +7,8 @@ import { startPlayIt } from '../core/playIt';
 import { recordMiss, recordUnit } from '../core/record';
 import { checkKey, dropBegun, finishedKeys, openUnit, placeOf } from '../core/begun';
 import { play } from '../core/sound';
+import { thirdCrown } from '../core/cheer';
+import { celebrate } from '../ui/Celebrate';
 import { BegunBar, doneText } from '../ui/Begun';
 import { IntroPage, Remember, useIntros, Words } from '../ui/Intro';
 import { openingIntro } from '../core/intros';
@@ -88,6 +90,8 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const run = useMemo(() => openUnit(store, key, entry, (m, rng) => (o ? buildUnit(o, n, { mode: m, rng, quizzes: store.data.profile.settings.quizzes }) : [])), [id, n, round]);
   const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
+  /** Crowns held before this go, so that a new one can be seen to arrive. */
+  const [had, setHad] = useState(0);
   const plan = usePlanStep('opening');
   useTracks();
   const intros = useIntros();
@@ -109,12 +113,17 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
     setResult(r);
     const passed = mode !== 'check' || r.asked - r.right <= 1;
     void run.end();
+    const before = crownOf(store.data.profile, unit);
+    setHad(before);
+    let third = false;
     if (passed) {
       void recordUnit(store, o, unit, mode, r);
+      third = thirdCrown(before, crownOf(store.data.profile, unit));
       const cleared = mode === 'check' ? units.slice(0, n + 1) : [unit];
       void dropBegun(store, finishedKeys(cleared.map((u) => u.key)));
     }
-    play(passed ? 'success' : 'fail');
+    // A third crown brings its own burst and sound.
+    if (!(third && celebrate('big'))) play(passed ? 'success' : 'fail');
   };
 
   if (result) {
@@ -124,7 +133,7 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
       <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Lesson complete') : 'Not yet'} back={toPath}>
         {passed && intro && <Remember title={unit.title} can={unit.goal} intro={intro} missed={result.asked - result.right} again={missed.current || undefined} />}
         <div class="unit-end">
-          {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={crownOf(store.data.profile, unit)} big /></>}
+          {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={crownOf(store.data.profile, unit)} had={had} big /></>}
           <p class="unit-goal">{passed ? `You can now ${unit.goal}.` : 'Work through the lesson and it will stick.'}</p>
           <div class="stats">
             <div class="stat"><b>{accuracy}%</b><span>Right first time</span></div>

@@ -5,6 +5,7 @@ import { PATH_THEMES } from '../core/puzzlePath';
 import { themeLabel } from '../core/stats';
 import { ThemeIcon } from './themeIcons';
 import { Icon } from './icons';
+import { Avatar } from './Avatar';
 
 /** Distance between neighbouring tiles, matched by the floor pattern in puzzletab.css. */
 const DX = 87, DY = 70;
@@ -16,7 +17,9 @@ export const roundOf = (level: number) => Math.floor((level - 1) / PATH_THEMES.l
 export const themeAt = (level: number) => PATH_THEMES[(level - 1) % PATH_THEMES.length]!;
 
 /** A diamond tile: a rounded square turned and flattened, with a thick lower edge. */
-export function Tile({ theme, state, size = 128 }: { theme: string; state: 'done' | 'now' | 'later'; size?: number }) {
+export function Tile({ theme, state, size = 128, face: who }: {
+  theme: string; state: 'done' | 'now' | 'later'; size?: number; /** A portrait in place of the glyph. */ face?: string;
+}) {
   const face = (y: number, cls: string) =>
     <rect class={cls} x="-47" y="-47" width="94" height="94" rx="15" transform={`translate(64 ${y}) scale(1 0.780) rotate(45)`} />;
   return (
@@ -25,7 +28,7 @@ export function Tile({ theme, state, size = 128 }: { theme: string; state: 'done
       {face(61, 'pzt-edge')}
       {face(52, 'pzt-face')}
       <g class="pzt-glyph" transform="translate(42 30)">
-        {theme === 'flag' || theme === 'play' ? <Icon name={theme} size={44} /> : <ThemeIcon theme={theme} size={44} />}
+        {who ? <svg class="pzt-face-of" width="44" height="44"><Avatar id={who} /></svg> : theme === 'flag' || theme === 'play' ? <Icon name={theme} size={44} /> : <ThemeIcon theme={theme} size={44} />}
       </g>
     </svg>
   );

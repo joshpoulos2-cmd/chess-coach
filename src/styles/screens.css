@@ -320,6 +320,7 @@
 .crowns svg { width: 18px; height: 15px; fill: var(--raised-2); }
 .crowns svg.on { fill: var(--warn); }
 .crowns.big svg { width: 40px; height: 34px; }
+.crowns svg.new { animation: pop 0.45s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
 .unit-end { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .unit-end .stats { width: 100%; }
 .unit-badge { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); animation: rise 0.3s ease-out; }

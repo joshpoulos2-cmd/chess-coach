@@ -8,6 +8,7 @@ import { BoardScreen, Button, Feedback, Loading, Segmented } from '../ui/common'
 import { MissList, MissView } from '../ui/Misses';
 import { MiniBoard } from '../ui/MiniBoard';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
+import { celebrate } from '../ui/Celebrate';
 
 /** Something to look at before the clock starts. */
 const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
@@ -42,6 +43,8 @@ export function Rush() {
   const finish = () => {
     running.current = false;
     setPhase('over');
+    const p = store.data.profile;
+    if (tally.current.score > (minutes === 3 ? p.rushBest : p.best?.rush5 ?? 0)) celebrate('small');
     void store.commit((tx) => {
       const score = tally.current.score;
       if (minutes === 3) tx.profile.rushBest = Math.max(tx.profile.rushBest, score);

@@ -77,7 +77,7 @@ export function Train({ theme }: { theme?: string }) {
   const step = store.data.profile.plan?.steps.find((x) => x.kind === 'puzzles');
   return (
     <PuzzleSolver
-      key={puzzle.id} puzzle={puzzle} focusTheme={shown.theme} title={title} onBack={() => back('/puzzles')}
+      key={puzzle.id} puzzle={puzzle} runs focusTheme={shown.theme} title={title} onBack={() => back('/puzzles')}
       sub={step && step.done < step.target ? `Today: ${step.done} of ${step.target}` : undefined}
       onResult={(r) => {
         const ok = firstTry(r);

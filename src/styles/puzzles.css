@@ -35,6 +35,8 @@
 .score em.down { color: var(--bad); }
 .score .run, .score .time { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
 .score .run { color: var(--puzzle); }
+.score .run-say { display: contents; }
+.score .run-chip { padding: 1px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: calc(13px * var(--ts-s, 1)); font-weight: 800; animation: pop 0.25s ease-out; }
 .score .time { margin-left: auto; color: var(--muted); font-size: calc(14px * var(--ts-s, 1)); }
 .score .bar { flex: 1; height: 6px; border-radius: 9px; background: var(--raised-2); overflow: hidden; }
 .score .bar i { display: block; height: 100%; background: var(--bar); border-radius: 9px; transition: width 0.25s; }

@@ -1,11 +1,13 @@
 import { Sure } from './Sure';
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { pathLevel } from '../core/puzzlePath';
 import { unlockAudio } from '../core/sound';
 import type { Color, Profile } from '../core/types';
 import { Button, Segmented, Sheet } from './common';
+import { Count } from './Count';
+import { cheering, runMilestone } from '../core/cheer';
 import { Icon, type IconName } from './icons';
 import { pieceUrl } from './piece';
 import '../styles/puzzles.css';
@@ -55,14 +57,29 @@ export function Act({ icon, label, onClick, disabled }: { icon: IconName; label:
 const clockText = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Elo, its change, the current run, the time and the bar towards the next level. */
-export function ScoreCard({ delta = 0, ms }: { delta?: number; ms?: number }) {
+export function ScoreCard({ delta = 0, ms, runs }: { delta?: number; ms?: number; /** Says when a run of clean solves reaches a round number. */ runs?: boolean }) {
   const p = useStore().data.profile;
   const level = pathLevel(p);
+  const run = p.pathRun ?? 0;
+  const was = useRef(run);
+  const [chip, setChip] = useState(0);
+  useEffect(() => {
+    const before = was.current;
+    was.current = run;
+    if (run < before) setChip(0);
+    else if (runs && run > before && runMilestone(run) && cheering(p.settings)) setChip(run);
+  }, [run]);
+  useEffect(() => {
+    if (!chip) return;
+    const t = setTimeout(() => setChip(0), 1500);
+    return () => clearTimeout(t);
+  }, [chip]);
   return (
     <div class="score">
       <div class="score-row">
-        <b>{p.elo.puzzle}<Sure p={p} /></b>
+        <b><Count to={p.elo.puzzle} /><Sure p={p} /></b>
         {delta !== 0 && <em class={delta > 0 ? 'up' : 'down'}>{delta > 0 ? '+' : ''}{delta}</em>}
+        <span class="run-say" role="status">{chip > 0 && <span class="run-chip">{chip} in a row</span>}</span>
         <span class="run" aria-label={`${p.pathRun ?? 0} clean solves in a row`}><Icon name="flame" size={16} />{p.pathRun ?? 0}</span>
         {ms !== undefined && <span class="time"><Icon name="clock" size={14} />{clockText(ms)}</span>}
       </div>

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { dropBegun } from '../core/begun';
 import { aRating, buildCourse, type Stop } from '../core/course';
-import { putOff, stepBot, stepRange, stepsOf } from '../core/ladder';
+import { bossOf, jumpRows, putOff, stepBot, stepRange, stepsOf, stopTitle, type JumpRow } from '../core/ladder';
 import { BegunBar, doneText } from '../ui/Begun';
 import { Bubble, TIPS, useTip } from '../ui/CoachTip';
 import { List, Loading, Row, Sheet } from '../ui/common';
@@ -26,23 +26,35 @@ const isCheck = (s: Stop) => s.kind === 'test' || s.kind === 'game';
 function CheckSheet({ stop, next, onClose }: { stop: Stop; next: Stop | null; onClose: () => void }) {
   const to = Number(stop.ref);
   const bot = stepBot(to);
+  const { profile } = useStore().data;
+  const boss = stop.kind === 'game' ? bossOf(profile, to) : undefined;
   return (
-    <Sheet title={stop.title} onClose={onClose}>
+    <Sheet title={stopTitle(profile, stop)} onClose={onClose}>
       <div class="pzs-head">
-        <Tile theme={stop.icon} state={tileState(stop, next)} size={88} />
+        <Tile theme={stop.icon} state={tileState(stop, next)} size={88} face={boss?.id} />
         <div>
           <p class="pzs-level">Step {stop.part.n}: {stop.chapter.title}</p>
           <p>{stop.kind === 'test' ? '12 positions, one try each, no hints. 9 right passes.'
-            : `Your opponent is ${bot.name}, rated ${bot.elo}. Win or draw, with no hints, takebacks or undo.`}</p>
+            : `${boss ? `${boss.name} is rated ${boss.elo}.` : `Your opponent is ${bot.name}, rated ${bot.elo}.`} Win or draw, with no hints, takebacks or undo.`}</p>
         </div>
       </div>
       {stop.begun && <p class="begun-text">{doneText(stop.begun)}</p>}
       {stop.crowns > 0 && <p class="muted">{stop.kind === 'test' ? 'Passed.' : 'Done.'}</p>}
       <div class="pzs-actions">
         <button type="button" class="pz-btn" onClick={() => go(stop.to)}>
-          {stop.begun ? 'Continue' : stop.kind === 'game' ? `Play ${bot.name}` : stop.crowns ? 'Take it again' : 'Take the test'}
+          {stop.begun ? 'Continue' : stop.kind === 'game' ? `Play ${(boss ?? bot).name}` : stop.crowns ? 'Take it again' : 'Take the test'}
         </button>
       </div>
+      {boss && <button type="button" class="btn btn-ghost begun-again" onClick={() => go(`${stop.to}/calm`)}>Or play {bot.name}, {bot.elo}</button>}
+    </Sheet>
+  );
+}
+
+/** "Too easy?": the ways to jump ahead, smallest first unless your puzzles say you belong higher. */
+function JumpSheet({ rows, onClose }: { rows: JumpRow[]; onClose: () => void }) {
+  return (
+    <Sheet title="Too easy?" onClose={onClose}>
+      <List>{rows.map((r) => <Row key={r.id} title={r.title} sub={r.sub} onClick={() => go(r.to)} />)}</List>
     </Sheet>
   );
 }
@@ -80,7 +92,7 @@ function ListSheet({ next, onClose }: { next: Stop | null; onClose: () => void }
   return (
     <Sheet title="Learn" onClose={onClose}>
       <List>
-        {next && big(next.begun ? 'Continue' : isCheck(next) ? 'Next' : 'Next lesson', next.begun ? `${next.title}, ${doneText(next.begun)}` : next.title, 'arrow', next.to)}
+        {next && big(next.begun ? 'Continue' : isCheck(next) ? 'Next' : 'Next lesson', next.begun ? `${next.title}, ${doneText(next.begun)}` : stopTitle(store.data.profile, next), 'arrow', next.to)}
         {big('Play the coach', 'A game with help when you slip', 'play', '/play/coach')}
         {big('Learn an opening', 'Plans and lines for White and Black', 'flag', '/learn/openings')}
         {big('Lesson library', 'Everything else, by kind', 'learn', '/learn/library')}
@@ -95,6 +107,7 @@ export function LearnHome() {
   const course = useMemo(() => (tracks ? buildCourse(data.profile, tracks) : null), [tracks, version]);
   const [picked, setPicked] = useState<Stop | null>(null);
   const [list, setList] = useState(false);
+  const [jump, setJump] = useState(false);
   const [stepAt, setStep] = useState<number | null>(null);
   const [tip, closeTip] = useTip('learn');
   const next = course?.next ?? null;
@@ -135,14 +148,15 @@ export function LearnHome() {
     }
     if (s === (next ?? course.stops.at(-1))) at = items.length;
     const state = tileState(s, next);
+    const boss = s.kind === 'game' ? bossOf(data.profile, Number(s.ref)) : undefined;
     items.push({
       key: s.key, h: STOP_H, draw: () => (
         <>
           <Decor i={i} later={state === 'later'} />
           <button type="button" class={`pzt-stop ${state}${isCheck(s) ? ' check' : ''}`} data-unit={s.ref} style={{ left: `calc(50% + ${trailX(i)}px)` }}
             aria-current={s === next ? 'step' : undefined} onClick={() => setPicked(s)}
-            aria-label={`${s.title}, ${s.begun ? doneText(s.begun) : s.crowns ? 'passed' : s === next ? 'next' : 'ahead'}`}>
-            <Tile theme={s.icon} state={state} />
+            aria-label={`${stopTitle(data.profile, s)}, ${s.begun ? doneText(s.begun) : s.crowns ? 'passed' : s === next ? 'next' : 'ahead'}`}>
+            <Tile theme={s.icon} state={state} face={boss?.id} />
             {s === next && <span class="pzt-next">{s.begun ? 'Continue' : 'Next'}</span>}
             {s.begun && <BegunBar {...s.begun} />}
           </button>
@@ -153,7 +167,8 @@ export function LearnHome() {
 
   // The teacher: where you left off, what a new chapter is for, or what the next lesson teaches.
   const said = next?.begun ? `You are part way through ${next.title}: ${doneText(next.begun)}.`
-    : next?.kind === 'game' ? `Now use it in a real game against ${aRating(Number(next.ref))} bot.`
+    : next?.kind === 'game' ? (bossOf(data.profile, Number(next.ref)) ? `Now use it in a real game. ${bossOf(data.profile, Number(next.ref))!.name} is waiting.`
+      : `Now use it in a real game against ${aRating(Number(next.ref))} bot.`)
     : next ? (next.lesson.n === 1 && next.chapter.say) || `Next you will learn to ${next.can}.`
     : course ? 'You have passed every lesson. Tap any tile to play it again.' : 'One moment.';
 
@@ -166,7 +181,7 @@ export function LearnHome() {
       </header>
       {course ? <Trail items={items} at={at} label="Course trail" /> : <div class="pzt"><Loading /></div>}
       <section class="learn-part" aria-label="Where you are">
-        <h2>{next ? next.title : 'Every lesson passed'}</h2>
+        <h2>{next ? stopTitle(data.profile, next) : 'Every lesson passed'}</h2>
         {next && <p>Step {next.part.n} of {of}, chapter {next.chapter.n} of {next.chapter.of}: {next.chapter.title}.{!isCheck(next) && ` Lesson ${next.lesson.n} of ${next.lesson.of}.`}</p>}
         {also?.begun && (
           <button type="button" class="learn-quiet" onClick={() => go(also.to)}>Also started: {also.title}, {doneText(also.begun)}</button>
@@ -175,7 +190,7 @@ export function LearnHome() {
       <div class="pz-actions">
         <button type="button" class="pz-btn plain pz-list" aria-label="Lesson list" onClick={() => setList(true)}><ListIcon /></button>
         {next && isCheck(next) ? <button type="button" class="learn-quiet" onClick={() => void putOff(store, Number(next.ref))}>Later</button>
-          : next && !next.begun && <button type="button" class="learn-quiet" onClick={() => go(next.check)}>I know this already</button>}
+          : next && !next.begun && <button type="button" class="learn-quiet" onClick={() => setJump(true)}>Too easy?</button>}
         <button type="button" class="pz-btn" disabled={!course} onClick={() => (next ? go(next.to) : go('/learn/library'))}>
           {next?.begun ? 'Continue' : next?.kind === 'test' ? 'Start the test' : next?.kind === 'game' ? 'Play the game' : next || !course ? 'Start lesson' : 'Lesson library'}
         </button>
@@ -186,6 +201,7 @@ export function LearnHome() {
         <StopSheet stop={picked} next={next} onClose={() => setPicked(null)}
           ahead={nextAt >= 0 && course!.stops.findIndex((x) => x.key === picked.key) > nextAt} />
       )}
+      {jump && next && <JumpSheet rows={jumpRows(data.profile, next, course!.stops)} onClose={() => setJump(false)} />}
       {list && <ListSheet next={next} onClose={() => setList(false)} />}
     </main>
   );

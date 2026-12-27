@@ -38,3 +38,18 @@
 .ladder .marks span:not(.on) { opacity: 0.45; }
 .ladder .marks .on { color: var(--accent); }
 .ladder li.gold .marks .on, .ladder li.gold .rung { color: #d99a06; }
+
+/* The boss of a step: a small portrait wherever its game is shown. */
+.step-chapters li:has(.calm) { flex-direction: column; gap: 0; }
+.step-chapters button .avatar { width: 36px; height: 36px; border-radius: 9px; }
+.step-chapters button .boss-name { flex: 1; }
+.step-chapters button.calm { min-height: 44px; justify-content: flex-start; padding-left: 46px; color: var(--muted); font-weight: 500; font-size: calc(14px * var(--ts, 1)); }
+.pzt-face-of { clip-path: inset(0 round 11px); }
+.ladder .marks { align-items: center; }
+.ladder .marks .avatar { width: 28px; height: 28px; border-radius: 7px; }
+
+/* How far up the step you are, along the bottom of Home's lesson row. */
+.home-card:has(.climb) { position: relative; overflow: hidden; }
+.home-card > .climb { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); }
+.home-card > .climb > span { display: block; height: 100%; background: var(--accent); }
+.home-card:has(.climb) small { line-height: 1.25; }

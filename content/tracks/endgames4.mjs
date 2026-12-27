@@ -31,7 +31,7 @@ const cutfile=U('cutfile','Cut the king off by a file','judge how far their king
   ['b4c4','Come back beside the pawn. It is guarded, and the wall still stands.']),
  T('7r/4k3/8/8/1KP5/8/8/6R1 w - - 0 1','Tap the square where your rook cuts the king off and wins.','d1',
   'On d1 the rook shuts the d-file. No other move wins here.'),
- P('6r1/5k2/8/8/2KP4/8/8/7R w - - 0 1','win',45,'Cut the king off first, then bring the pawn home.')]);
+ P('6r1/5k2/8/8/2KP4/8/8/7R w - - 0 1','win',60,'Cut the king off first, then bring the pawn home.')]);
 
 const front=U('front','Checks from the front','draw by checking from in front of the pawn, and know when it is too late',[
  S('7r/8/5k2/8/2KP4/8/8/4R3 b - - 0 1','Your king is cut off and cannot get in front. Your rook still can. The pawn has only reached its fourth rank, so there is room to check from the far end.',['h8c8']),
@@ -188,7 +188,7 @@ const behind=U('behind','Rook behind, king to the pawn','win with a far passed p
   'In front of its own pawn the rook cannot move away. The easy win is gone and only a small edge is left.'),
  T('8/5pk1/r5p1/P6p/7P/4KPP1/8/4R3 w - - 0 1','Tap the square where your rook belongs.','a1',
   'On a1 the rook is behind the passed pawn, and gets freer with every step the pawn takes.'),
- P('8/5pk1/r5p1/P6p/7P/4KPP1/8/R7 w - - 0 1','win',50,'Win it against the engine.')]);
+ P('8/5pk1/r5p1/P6p/7P/4KPP1/8/R7 w - - 0 1','win',60,'Win it against the engine.')]);
 
 const infront=U('infront','Rook in front of its pawn','know why the rook in front usually draws, and the one break that wins',[
  S('R7/6k1/6p1/P7/8/6P1/6K1/r7 w - - 0 1','Your rook sits in front of your own pawn and cannot leave without losing it. Their rook waits behind. As a rule this is only a draw.',['a1a5']),
@@ -229,7 +229,7 @@ const beside=U('beside','Guard the pawn from the side','use your rook along the 
   ['f4b4','The rook keeps the guard and moves closer to the pawn.'],'f7f6',
   ['g2f3','The king starts forward while the rook does the guarding.'],'g6g5',
   ['f3e3','Head for the queenside. That is where the game will be decided.']),
- P('8/6k1/r5p1/P4R2/8/6P1/6K1/8 w - - 0 1','win',60,'Win it against the engine.')]);
+ P('8/6k1/r5p1/P4R2/8/6P1/6K1/8 w - - 0 1','win',75,'Win it against the engine.')]);
 
 // ---------- Activity first ----------
 const givepawn=U('givepawn','Give a pawn for activity','give up a pawn in defence when your rook and king gain real work',[
@@ -266,7 +266,7 @@ const seventh=U('seventh','Seventh rank: hunt the king','use a rook on the seven
   ['g7h7','Chase the next one. The rook attacks h5 from behind.']),
  T('4k3/R5pp/4P3/8/8/6P1/1r3P1P/6K1 w - - 0 1','Tap the black pawn your rook can take along the seventh.','g7',
   'The rook on a7 looks along the empty rank to g7.'),
- P('4k3/R5pp/4P3/8/8/6P1/1r3P1P/6K1 w - - 0 1','win',40,'Win it against the engine.')]);
+ P('4k3/R5pp/4P3/8/8/6P1/1r3P1P/6K1 w - - 0 1','win',70,'Win it against the engine.')]);
 
 const four=U('four','Two rooks each','use two rooks on the seventh, and see what the defender must stop',[
  S('8/4RR2/6kp/4p3/2r3PK/rp6/8/8 w - - 0 1','Two rooks on the seventh can mate on their own. Black’s b-pawn is close to queening, so every move of yours has to be a check or a threat.',['e7g7']),
@@ -287,7 +287,7 @@ const four=U('four','Two rooks each','use two rooks on the seventh, and see what
   ['h2h7','Your other rook did the guarding, so this check is answered.']),
  T('6k1/4R3/8/6K1/2P2r2/8/8/8 b - - 0 1','After the rook trade, tap the white pawn your rook can now collect.','c4',
   'c4 has no defender. With one white rook gone, your rook takes it and the game is level.'),
- P('8/2p1R1R1/ppp2r1k/8/8/3P3p/PPP2r2/6K1 w - - 0 1','win',40,'Turn your two rooks into a win.')]);
+ P('8/2p1R1R1/ppp2r1k/8/8/3P3p/PPP2r2/6K1 w - - 0 1','win',50,'Turn your two rooks into a win.')]);
 
 // ---------- Rook against pawns ----------
 const connected=U('connected','Rook against two joined pawns','know when two joined passed pawns beat a rook and when they do not',[
@@ -376,7 +376,7 @@ const rooktest=U('rooktest','Rook endings test','solve eight new rook endings wi
  L('8/8/5k2/8/2K5/3P4/7r/4R3 b - - 0 1','You are Black. Hold.',
   ['h2c2','The check from the side drives the white king off.'],'c4b3',
   ['c2c8','Then go to the far end, ready to check from in front.']),
- P('8/p1p1R2p/1p4p1/8/2PR4/7k/4r2r/6K1 w - - 0 1','win',40,'Two rooks each. Finish the test by winning this.')]);
+ P('8/p1p1R2p/1p4p1/8/2PR4/7k/4r2r/6K1 w - - 0 1','win',50,'Two rooks each. Finish the test by winning this.')]);
 
 export default {id:'endgames4',name:'Endgames: rooks',blurb:'Rook endings in depth: cut off, break through, hold.',sections:[
  sec('rook-cut','Rook endings: cut off and check',4,[cutfile,front,philwrong]),

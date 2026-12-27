@@ -45,6 +45,8 @@ export interface StreakRun {
   score: number;
   skipped: boolean;
   missed: boolean;
+  /** The best when the run began. Absent in a run saved by an older version. */
+  before?: number;
   /** The one on the board. Null between puzzles. */
   puzzle: Puzzle | null;
   misses: Puzzle[];

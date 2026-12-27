@@ -84,7 +84,7 @@ export function Remember({ title, can, intro, missed, again, lesson }:
   return (
     <section class="remember">
       <p class="remember-keep"><strong>Remember:</strong> {intro.keep}</p>
-      {missed > 0 && <p>You missed {missed}. Look at this again: {again ?? intro.slip}</p>}
+      {missed > 0 ? <p>You missed {missed}. Look at this again: {again ?? intro.slip}</p> : <p>No misses.</p>}
       <Button variant="ghost" icon="info" onClick={() => setOpen(true)}>What this lesson teaches</Button>
       {open && (
         <Sheet title={title} onClose={() => setOpen(false)}>

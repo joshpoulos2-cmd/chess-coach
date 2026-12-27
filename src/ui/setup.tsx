@@ -170,7 +170,7 @@ export interface Start extends Omit<GameChoice, 'aided' | 'control'> {
   /** Set when coach mode was chosen by hand; remembered for untimed games. */
   coachChoice?: boolean | null;
   /** A step's game: no aids whatever is switched on, the setup's memory is left alone, and it takes this screen's place. */
-  step?: boolean;
+  step?: number;
 }
 
 /** Starts the game, asking first if that would lose a rated one. Render `asking` somewhere on the screen. */
@@ -187,9 +187,10 @@ export function useStartGame(onKeep?: () => void) {
       const elo = lesson && s.strength === undefined ? coachElo(ratingOf(tx.profile, 'none').elo, tx.profile.coachRun) : choice.elo;
       // A quiet coach game has no aids on the board, so none of them can unrate it.
       const aided = kind === 'coach' || step ? false : Object.values(s.aids).some(Boolean);
-      tx.current(newGame({ ...choice, elo, ...(kind === 'coach' ? { coach: true } : {}), ...(lesson ? { lesson } : {}), control, aided }, newId(), Date.now()));
+      const game = newGame({ ...choice, elo, ...(kind === 'coach' ? { coach: true } : {}), ...(lesson ? { lesson } : {}), control, aided }, newId(), Date.now());
+      tx.current(step ? { ...game, step } : game);
     });
-    go('/game', step);
+    go('/game', !!step);
   };
   const start = (s: Start) => {
     const current = store.data.current;

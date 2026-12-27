@@ -8,6 +8,8 @@ import './styles/trainers.css';
 import './styles/fixes.css';
 import './styles/text.css';
 import { App } from './ui/App';
+import { celebrate } from './ui/Celebrate';
+import { watchPlan } from './core/cheer';
 import { store } from './app';
 import { getEngine } from './core/engine';
 import { OWNER } from './core/owner';
@@ -32,4 +34,5 @@ void store.init().then(() => {
   addEventListener('focus', check);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   reviewing.resume();
+  watchPlan(store, () => celebrate('small'));
 });

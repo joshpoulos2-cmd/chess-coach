@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Color, Game, Result } from '../core/types';
 import { Button } from './common';
+import { Count } from './Count';
 import { Portrait } from './GameFrame';
 import { Icon } from './icons';
 import { reviewJob } from './reviewJob';
@@ -20,29 +21,16 @@ export interface Over {
   lesson?: { text: string; button?: string; go?: () => void };
 }
 
-/** Counts from the old rating to the new one. */
-function useCount(from: number, to: number) {
-  const [n, set] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? to : from));
-  useEffect(() => {
-    if (n === to) return;
-    const start = performance.now();
-    let frame = 0;
-    const step = (t: number) => {
-      const p = Math.min(1, Math.max(0, (t - start - 250) / 700));
-      set(Math.round(from + (to - from) * p));
-      if (p < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [to]);
-  return n;
-}
+/** Ratings already counted up, so that opening the card again shows where they ended. */
+const counted = new WeakSet<object>();
 
-function Rating({ label, now, delta, sure }: NonNullable<Over['rating']>) {
-  const shown = useCount(now - delta, now);
+function Rating({ rating }: { rating: NonNullable<Over['rating']> }) {
+  const { label, now, delta, sure } = rating;
+  const [from] = useState(() => (counted.has(rating) ? now : now - delta));
+  useEffect(() => { counted.add(rating); }, []);
   return (
     <p class="over-rating">
-      <span>{label}</span><b>{shown}{sure ? '?' : ''}</b>
+      <span>{label}</span><b><Count from={from} to={now} wait={250} />{sure ? '?' : ''}</b>
       <em class={delta > 0 ? 'up' : delta < 0 ? 'down' : ''}>{delta >= 0 ? '+' : ''}{delta}</em>
       {sure && <small class="settling">Your rating is still settling, so early games move it a lot.</small>}
     </p>
@@ -70,7 +58,7 @@ export function GameOver({ over, me, them, game, onClose, onReview, onRematch, o
 
   const face = (s: Side, winner: boolean, color: Color) => (
     <div class={`over-face${winner ? ' winner' : ''}`}>
-      <Portrait id={s.who} />
+      <Portrait id={s.who} lost={won && s === them} />
       <b>{s.name}</b>
       <span class={`over-acc${accuracy ? ' in' : ''}`}>{accuracy ? `${accuracy[color]}% accuracy` : '\u00a0'}</span>
     </div>
@@ -85,7 +73,7 @@ export function GameOver({ over, me, them, game, onClose, onReview, onRematch, o
         <strong>{score}</strong>
         {face(them, !won && !drawn && !stopped, over.me === 'white' ? 'black' : 'white')}
       </div>
-      {over.rating ? <Rating {...over.rating} /> : <p class="over-rating"><span>Unrated</span></p>}
+      {over.rating ? <Rating rating={over.rating} /> : <p class="over-rating"><span>Unrated</span></p>}
       {over.lesson ? (
         <div class="over-lesson">
           <p>{over.lesson.text}</p>

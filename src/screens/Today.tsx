@@ -11,6 +11,7 @@ import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
 import { doneText } from '../ui/Begun';
+import { bossOf, stepsOf, stopTitle } from '../core/ladder';
 import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { RestNote } from '../ui/Habits';
@@ -21,6 +22,7 @@ import { useTracks } from '../ui/useTracks';
 import '../styles/library.css';
 import '../styles/puzzletab.css';
 import '../styles/simple.css';
+import '../styles/ladder.css';
 
 /** Pictures for cards with no position of their own: a knight fork, and the board before a game. */
 const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
@@ -28,7 +30,7 @@ const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
 const hello = (hour: number) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-interface Shown { title: string; line: string; fen: string; to: string; start: string }
+interface Shown { title: string; line: string; fen: string; to: string; start: string; /** A line of its own for how far up the step you are. */ where?: string; /** A thin bar along the bottom, 0 to 1. */ share?: number }
 
 export function Today() {
   const s = useStore();
@@ -43,7 +45,12 @@ export function Today() {
     });
   }, [p.settings.minutes, !p.plan, new Date().toDateString()]);
 
-  const next = tracks ? buildCourse(p, tracks).next : null;
+  const course = tracks ? buildCourse(p, tracks) : null;
+  const next = course?.next ?? null;
+  // How far up its step the next lesson is.
+  const step = course && next ? stepsOf(p, course.stops).find((x) => x.n === next.part.n) : undefined;
+  const climbed = step ? { n: step.n, done: step.lessons.filter((l) => l.crowns).length, of: step.lessons.length } : null;
+  const boss = next?.kind === 'game' ? bossOf(p, Number(next.ref)) : undefined;
   const home = homeCards(s.data);
   const bot = findBot(p.settings.bot);
   const kind = p.settings.lastPlay ?? 'bot';
@@ -57,13 +64,20 @@ export function Today() {
         const fen = replay(current!.startFen, current!.moves).fens.at(-1)!;
         return { title: 'Resume your game', line: `Against ${opponentName(current!)}`, fen, to: '/game', start: 'Resume your game' };
       }
-      case 'lesson': return {
-        title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
-        line: !next ? (tracks ? 'Every lesson passed' : 'One moment')
-          : next.begun ? `${next.title}, ${doneText(next.begun)}` : c.done ? `Done. Next: ${next.title}` : next.title,
-        start: next?.begun ? (next.title.length <= 21 ? `Continue: ${next.title}` : 'Continue lesson')
-          : next && next.title.length <= 24 ? `Start: ${next.title}` : 'Start: next lesson',
-      };
+      case 'lesson': {
+        const check = next?.kind === 'test' || next?.kind === 'game';
+        const title = next ? stopTitle(p, next) : '';
+        const where = climbed && !check && !next!.begun ? `Step ${climbed.n}, ${climbed.done} of ${climbed.of} done` : undefined;
+        const short = boss ? `Play ${boss.name}` : next && next.title.length <= 24 ? `Start: ${next.title}` : null;
+        return {
+          title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
+          line: !next ? (tracks ? 'Every lesson passed' : 'One moment')
+            : next.begun ? `${title}, ${doneText(next.begun)}` : `${c.done ? 'Next: ' : ''}${title}`,
+          where,
+          start: next?.begun ? (title.length <= 21 ? `Continue: ${title}` : 'Continue lesson') : short ?? 'Start: next lesson',
+          share: climbed && !check ? climbed.done / climbed.of : undefined,
+        };
+      }
       case 'puzzles': {
         const n = left > 0 ? left : 8;
         return {
@@ -124,8 +138,9 @@ export function Today() {
             return (
               <button type="button" key={c.id} class={`home-card${c.done ? ' done' : ''}`} onClick={() => go(x.to)}>
                 <MiniBoard fen={x.fen} />
-                <span><b>{x.title}</b><small>{x.line}</small></span>
+                <span><b>{x.title}</b><small>{x.line}</small>{x.where && <small>{x.where}</small>}</span>
                 <i aria-label={c.done ? 'Done' : undefined}><Icon name={c.done ? 'check' : 'next'} size={18} /></i>
+                {x.share !== undefined && <span class="climb" aria-hidden="true"><span style={{ width: `${x.share * 100}%` }} /></span>}
               </button>
             );
           })}

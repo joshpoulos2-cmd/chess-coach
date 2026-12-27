@@ -5,6 +5,8 @@ import { back, go, store, useStore } from '../app';
 import type { Bite } from '../core/bites';
 import { checkKey, dropBegun, finishedKeys, openUnit, placeOf } from '../core/begun';
 import { play } from '../core/sound';
+import { thirdCrown } from '../core/cheer';
+import { celebrate } from '../ui/Celebrate';
 import { buildTrackUnit } from '../core/trackBites';
 import { recordTrackMiss, recordTrackUnit } from '../core/trackRecord';
 import { crownKey, findUnit, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
@@ -133,6 +135,8 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   const run = useMemo(() => openUnit(store, key, entry, (m, rng) => buildTrackUnit(at, m, rng, store.data.profile.settings.quizzes)), [round]);
   const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
+  /** Crowns held before this go, so that a new one can be seen to arrive. */
+  const [had, setHad] = useState(0);
   const plan = usePlanStep('unit');
   const intros = useIntros();
   // The words come before a first go only: not when a place is being taken up again.
@@ -152,13 +156,18 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   const end = (r: SessionResult) => {
     setResult(r);
     void run.end();
+    const before = unitCrowns(store.data.profile, unit.id);
+    setHad(before);
+    let third = false;
     if (passes(r)) {
       void recordTrackUnit(store, track, n, mode, r);
+      third = thirdCrown(before, unitCrowns(store.data.profile, unit.id));
       // A passed test clears the units before this one too.
       const cleared = mode === 'check' ? clearedBy(store.data.profile, track, n) : [at];
       void dropBegun(store, finishedKeys(cleared.map((u) => crownKey(u.unit.id))));
     }
-    play(passes(r) ? 'success' : 'fail');
+    // A third crown brings its own burst and sound.
+    if (!(third && celebrate('big'))) play(passes(r) ? 'success' : 'fail');
   };
 
   if (!bites.length) { go(`/track/${track.id}`, true); return null; }
@@ -187,7 +196,7 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
     <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Lesson complete') : 'Not yet'} back={toTrack}>
       {passed && intro && <Remember title={unit.title} can={unit.can} intro={intro} missed={result.asked - result.right} lesson={lesson?.id} />}
       <div class="unit-end">
-        {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={unitCrowns(store.data.profile, unit.id)} big /></>}
+        {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={unitCrowns(store.data.profile, unit.id)} had={had} big /></>}
         <p class="unit-goal">{passed ? `You can now ${unit.can}.` : 'Work through the lesson and it will stick.'}</p>
         <div class="stats">
           <div class="stat"><b>{accuracy}%</b><span>Right first time</span></div>

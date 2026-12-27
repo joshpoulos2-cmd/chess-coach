@@ -1,4 +1,9 @@
-/** Each opponent's portrait, drawn from its id: a colour, a background pattern and a piece outline. */
+import { Face, faceOf } from './Face';
+
+/**
+ * Each opponent's picture, on a tile colour taken from its id. Bots have a drawn face (Face.tsx);
+ * the coach, the practice bot and anyone unknown get a background pattern and a piece outline.
+ */
 const SHAPES = [
   'M22 9a6 6 0 0 1 3.5 10.9L29 33H15l3.5-13.1A6 6 0 0 1 22 9zM12 35h20v4H12z',
   'M15 33l2-9-6 1-1-5 9-10 2-4 3 4c7 3 9 10 7 23zM12 35h22v4H12z',
@@ -21,9 +26,11 @@ function hash(id: string) {
   return h >>> 0;
 }
 
-export function Avatar({ id }: { id: string }) {
+export function Avatar({ id, lost }: { id: string; /** You beat it: the face it pulls then. */ lost?: boolean }) {
   const h = hash(id);
   const hue = h % 360;
+  const look = faceOf(id);
+  if (look) return <Face look={look} tile={`hsl(${hue} 38% 38%)`} lost={lost} />;
   const pattern = (h >>> 9) % PATTERNS.length;
   return (
     <svg class="avatar" viewBox="0 0 44 44" aria-hidden="true">

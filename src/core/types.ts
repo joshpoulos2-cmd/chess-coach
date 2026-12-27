@@ -45,6 +45,8 @@ export interface Settings {
   readAloud?: boolean;
   /** Multiple-choice questions and the speed round in lessons. Absent is off. */
   quizzes?: boolean;
+  /** Bursts, counting numbers and runs. On unless false. */
+  celebrate?: boolean;
   /** Bots that swear; on unless switched off. */
   swear?: boolean;
   /** What opponents say during a game, and which kinds of rant; all on unless switched off. */
@@ -331,6 +333,8 @@ export interface CurrentGame {
   from?: number;
   /** A game with the coach: unrated, with everything on. */
   lesson?: boolean;
+  /** Started as the game of this step of the ladder. */
+  step?: number;
   /** What went wrong so far, for the one lesson at the end. */
   causes?: string[];
 }

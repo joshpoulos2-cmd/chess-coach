@@ -1,5 +1,8 @@
 import { forget, keep as keepItem } from '../core/owner';
 import { useTracks } from '../ui/useTracks';
+import { buildCourse } from '../core/course';
+import { countedNote } from '../core/ladder';
+import { loadedTracks } from '../core/tracks';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
@@ -25,6 +28,8 @@ import { gameRating, ratingOf, uncertainty } from '../core/rating';
 import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
 import { terminalEval, winDrop } from '../core/review';
 import { moveSound, play } from '../core/sound';
+import { gameBurst } from '../core/cheer';
+import { celebrate } from '../ui/Celebrate';
 import type { Aids, Color, CurrentGame, Evaluation, Game as GameRecord, MoveClass, Result } from '../core/types';
 import { Chess, type Square } from 'chess.js';
 import { anyAid } from '../ui/AidsSheet';
@@ -228,6 +233,8 @@ function Table({ game }: { game: CurrentGame }) {
     const taken = captures(g.startFen, g.moves).taken[mine].length;
     const learned = g.lesson ? takeaway((g.causes ?? []) as Lesson[], movesMade(g)) : null;
     if (g.lesson && movesMade(g) >= 2) void store.commit((tx) => { tx.profile.coachRun = afterResult(tx.profile.coachRun, score); });
+    const note = countedNote(store.data.profile, buildCourse(store.data.profile, loadedTracks()).stops, counted.map(Number), g.bot, score)
+      ?? (g.step && g.rated && score === 0 ? 'Not this time. The review shows where it turned.' : undefined);
     setDemo(null);
     setStep(null);
     setSheet(false);
@@ -236,7 +243,7 @@ function Table({ game }: { game: CurrentGame }) {
     setEnding({
       gameId: g.id, said: learned?.text ?? said, result, me: mine, how: text,
       ...(learned ? { lesson: { text: learned.text, button: learned.button, go: learned.path ? () => go(learned.path!) : undefined } } : {}),
-      ...(counted.length ? { note: `This game counts for the ${counted.join(' and ')} ${counted.length > 1 ? 'steps' : 'step'}.` } : {}),
+      ...(note ? { note } : {}),
       rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta, sure: uncertainty(ratingOf(store.data.profile, cat)) } : null,
       facts: [
         ['Moves', String(Math.ceil(g.moves.length / 2))],
@@ -244,7 +251,9 @@ function Table({ game }: { game: CurrentGame }) {
         frozen.current ? ['Time left', formatClock(frozen.current[mine])] : ['Pieces taken', String(taken)],
       ],
     });
-    play(score === 0 ? 'fail' : score === 1 ? 'success' : 'end');
+    const burst = gameBurst(counted.length, g.rated, score);
+    // A big burst brings its own sound.
+    if (!(burst && celebrate(burst) && burst === 'big')) play(score === 0 ? 'fail' : score === 1 ? 'success' : 'end');
     const name = openingName(await loadEco(), replay(g.startFen, g.moves).fens);
     const saved = store.data.games[g.id];
     if (name && saved) void store.commit((tx) => tx.game({ ...saved, opening: name }));

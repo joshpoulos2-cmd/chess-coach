@@ -3,6 +3,7 @@ import roster from '#bots';
 import type { Bot } from '#bots';
 import openings, { type Opening } from '#openings';
 import unclear from '../../content/unclear.mjs';
+import { UNHINGED } from '../content/unhinged';
 import { asks } from './bites';
 import { checkKey, finishedKeys, seeded } from './begun';
 import { START_FEN, tryMove, uciOf } from './chess';
@@ -66,6 +67,61 @@ export function stepBot(to: number, bots: Bot[] = roster): Bot {
   const sorted = [...bots].sort((a, b) => a.elo - b.elo);
   const at = sorted.find((b) => b.elo >= to)?.elo ?? sorted.at(-1)!.elo;
   return sorted.find((b) => b.elo === at && b.style === 'balanced') ?? sorted.find((b) => b.elo === at)!;
+}
+
+/** How far above its step a boss may be rated. */
+const BOSS_REACH = 150;
+
+/** The character of a step's game: the weakest unhinged one at the step's rating or a little above, if any is. */
+export function stepBoss(to: number, bots: Bot[] = UNHINGED): Bot | undefined {
+  const found = [...bots].sort((a, b) => a.elo - b.elo).find((b) => b.elo >= to);
+  return found && found.elo <= to + BOSS_REACH ? found : undefined;
+}
+
+/** With "Bots that swear" off the characters are not offered anywhere, so there is no boss. */
+export const bossOf = (p: Profile, to: number) => (p.settings.swear === false ? undefined : stepBoss(to));
+
+/** What a stop is called on screen: a step's game goes by its boss. */
+export function stopTitle(p: Profile, s: Stop): string {
+  const boss = s.kind === 'game' ? bossOf(p, Number(s.ref)) : undefined;
+  return boss ? `Boss: ${boss.name}` : s.title;
+}
+
+/** The line on the result card of a game that has just counted for these steps. */
+export function countedNote(p: Profile, stops: Stop[], counted: number[], bot: string | undefined, score: number): string | undefined {
+  if (!counted.length) return undefined;
+  const to = Math.max(...counted);
+  const steps = stepsOf(p, stops);
+  const at = steps.findIndex((s) => s.to === to);
+  const beaten = bot && stepBoss(to)?.id === bot ? (score === 1 ? 'Boss beaten. ' : 'A draw counts. ') : '';
+  if (steps[at]?.gold) return `${beaten}Step ${to} finished.${steps[at + 1] ? ` Next: ${steps[at + 1]!.title}.` : ''}`;
+  return `${beaten}That is the ${to} step's game done.`;
+}
+
+/* Jumping ahead */
+
+/** Rated puzzles needed before the puzzle rating is trusted to say where to start. */
+const PUZZLES_TRUSTED = 10;
+const NEARER_BY = 150;
+
+export interface JumpRow { id: 'near' | 'lesson' | 'step' | 'ladder'; title: string; sub: string; to: string }
+
+/** The rows of "Too easy?", for the lesson that is next. */
+export function jumpRows(p: Profile, next: Stop, stops: Stop[]): JumpRow[] {
+  const steps = stepsOf(p, stops);
+  const here = next.part.to;
+  const rows: JumpRow[] = [];
+  if (here && p.count.puzzle >= PUZZLES_TRUSTED && p.elo.puzzle >= here + NEARER_BY) {
+    const near = steps.filter((s) => s.to <= p.elo.puzzle && !s.state.passed).at(-1);
+    if (near && near.to > here) {
+      rows.push({ id: 'near', title: 'Start nearer your level', to: `/step/${near.to}/test`,
+        sub: `Your puzzles are at about ${Math.round(p.elo.puzzle / 10) * 10}. Take the ${near.to} test` });
+    }
+  }
+  rows.push({ id: 'lesson', title: 'Skip this lesson', sub: 'A short check, then it is ticked off', to: next.check });
+  if (here) rows.push({ id: 'step', title: 'Skip this step', sub: `Take the ${here} test, 12 positions`, to: `/step/${here}/test` });
+  rows.push({ id: 'ladder', title: 'Jump further', sub: `See all ${steps.length} steps`, to: '/roadmap' });
+  return rows;
 }
 
 /* Lessons ticked off by a test */
