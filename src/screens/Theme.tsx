@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { back, go, store, useStore } from '../app';
+import { back, cameFrom, go, leave, store, useStore } from '../app';
+import { isPuzzle, listsPuzzles } from '../core/trail';
 import { findClue } from '../core/clue';
 import { EXAMPLES } from '../core/examples';
 import { pause, stepsDone, unpause } from '../core/paused';
@@ -35,6 +36,9 @@ async function guided(theme: string, used: Set<string>): Promise<Puzzle> {
   return puzzle;
 }
 
+/** Back to the puzzle that sent for the lesson, else to the Puzzles page: never into training gone by. */
+const out = () => (isPuzzle(cameFrom()) ? back('/puzzles') : leave(listsPuzzles, '/puzzles'));
+
 /** The worked example, playing itself until you take over. */
 function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolean; onDone: () => void; onSkip: () => void }) {
   const { profile, log } = useStore().data;
@@ -59,7 +63,7 @@ function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolea
 
   return (
     <PuzzleShell
-      title={themeLabel(theme)} sub="Lesson" onBack={() => back('/puzzles')}
+      title={themeLabel(theme)} sub="Lesson" onBack={out}
       head={step === 0 ? <strong>{short ? 'A quick reminder' : 'How it works'}</strong>
         : now?.kind === 'you' ? <Verdict tone="good" san={now.san} color={color} title="Example" />
           : now?.kind === 'clue' ? <strong>The clue</strong> : <ToMove color={color} text="Example" />}
@@ -94,7 +98,8 @@ function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolea
 
 /**
  * One theme: the idea, a worked example, then three guided puzzles.
- * `how` is "back" or "short" when another screen sent you here and expects you back.
+ * `how` is "back" or "short" when another screen sent you here and expects you back, and "first" when mixed
+ * training opened it before a puzzle.
  */
 export function Theme({ theme, how }: { theme: string; how?: string }) {
   // A short reminder has no guided puzzles, so it neither reads nor forgets the place.
@@ -117,7 +122,12 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
   useEffect(() => { if (phase === 'done') forget(); }, [phase]);
 
   const practise = () => go(`/puzzles/train/${theme}`, true);
-  const leave = () => { forget(); if (how) back('/puzzles'); else practise(); };
+  const skip = () => {
+    forget();
+    if (how === 'first') go('/puzzles/train', true);
+    else if (how) back('/puzzles');
+    else practise();
+  };
   const load = (i: number) => {
     setError('');
     setPuzzle(null);
@@ -128,14 +138,14 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
 
   if (!known) return null;
   if (phase === 'lesson') {
-    return <Lesson theme={theme} short={how === 'short'} onSkip={leave} onDone={how === 'short' ? leave : () => load(0)} />;
+    return <Lesson theme={theme} short={how === 'short'} onSkip={skip} onDone={how === 'short' ? skip : () => load(0)} />;
   }
   const title = themeLabel(theme);
   if (phase === 'guided' && puzzle) {
     return (
       <PuzzleSolver
         key={puzzle.id} puzzle={puzzle} focusTheme={theme} clueNamed title={title} sub={`Guided ${n + 1} of ${GUIDED}`}
-        onBack={() => back('/puzzles')}
+        onBack={out}
         onResult={(r) => {
           void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' });
           if (keepAs) void pause(store, keepAs, { fen: '', moves: [], n: n + 1 });
@@ -146,7 +156,7 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
   }
   return (
     <PuzzleShell
-      title={title} onBack={() => back('/puzzles')} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
+      title={title} onBack={out} board={<Board fen="8/8/8/8/8/8/8/8 w - - 0 1" orientation="white" />}
       head={<strong>{phase === 'done' ? 'Lesson done' : error ? 'No puzzle yet' : 'Finding a puzzle'}</strong>}
       say={
         phase === 'done' ? <><p>Now find them without being told.</p><p>Remember: {THEMES[theme]!.remember}</p></>
@@ -154,7 +164,7 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
       }
       card={<ScoreCard />}
       actions={
-        phase === 'done' ? <><Button onClick={() => back('/puzzles')}>Done</Button><Button variant="primary" onClick={practise}>Practise</Button></>
+        phase === 'done' ? <><Button onClick={out}>Done</Button><Button variant="primary" onClick={practise}>Practise</Button></>
           : error ? <><Button onClick={() => { forget(); practise(); }}>Skip</Button><Button variant="primary" onClick={() => load(n)}>Try again</Button></> : null
       }
     />

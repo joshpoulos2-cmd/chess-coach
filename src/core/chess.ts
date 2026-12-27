@@ -8,6 +8,20 @@ export const posKey = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 export const uciOf = (m: { from: string; to: string; promotion?: string }) => m.from + m.to + (m.promotion ?? '');
 export const parseUci = (u: string) => ({ from: u.slice(0, 2) as Square, to: u.slice(2, 4) as Square, promotion: u[4] });
 
+/**
+ * Castling may be made by putting the king on its rook. Where `from` to `to` is that, and castling that way is
+ * legal, this is the square the king goes to.
+ */
+export function castleTarget(fen: string, from: string, to: string): string | null {
+  if (from[1] !== to[1] || (to[0] !== 'a' && to[0] !== 'h')) return null;
+  const chess = new Chess(fen, { skipValidation: true });
+  const king = chess.get(from as Square), rook = chess.get(to as Square);
+  if (king?.type !== 'k' || rook?.type !== 'r' || rook.color !== king.color || chess.turn() !== king.color) return null;
+  const target = `${to[0] === 'h' ? 'g' : 'c'}${from[1]}`;
+  const flag = to[0] === 'h' ? 'k' : 'q';
+  return chess.moves({ square: from as Square, verbose: true }).some((m) => m.to === target && m.flags.includes(flag)) ? target : null;
+}
+
 export function tryMove(chess: Chess, uci: string): Move | null {
   try { return chess.move(parseUci(uci)); } catch { return null; }
 }

@@ -218,3 +218,14 @@ export function clearedBy(p: Profile, track: Track, n: number): Placed[] {
   const here = place.get(all[n]!.unit.id)!;
   return all.slice(0, n + 1).filter((u) => place.get(u.unit.id)! <= here);
 }
+
+const isLesson = (s: Stop) => s.kind === 'unit' || s.kind === 'opening';
+
+/** The lesson before `key` on the trail, tests and games passed over. With no key, the last lesson of all. */
+export function prevLesson(stops: Stop[], key: string | null): Stop | null {
+  const end = key === null ? stops.length : stops.findIndex((s) => s.key === key);
+  return end < 0 ? null : stops.slice(0, end).reverse().find(isLesson) ?? null;
+}
+
+/** Where to go to do a lesson again: one passed starts over with its explanations, any other carries on as it is. */
+export const redo = (s: Pick<Stop, 'to' | 'crowns' | 'begun'>) => (s.begun || !s.crowns ? s.to : `${s.to}/again`);

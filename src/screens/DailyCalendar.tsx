@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
-import { back, go, useStore } from '../app';
+import { go, leave, useStore } from '../app';
+import { listsPuzzles } from '../core/trail';
 import { addMonths, DAILY_START, monthCells } from '../core/dailyPuzzle';
 import { dayKey } from '../core/stats';
 import { Button, Page } from '../ui/common';
@@ -23,7 +24,7 @@ export function DailyCalendar() {
   const name = new Date(`${month}-01T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
   return (
-    <Page title="Daily puzzles" back={() => back('/puzzles')}>
+    <Page title="Daily puzzles" back={() => leave(listsPuzzles, '/puzzles')}>
       <div class="month-head">
         <Button variant="ghost" icon="back" label="Month before" disabled={month <= first} onClick={() => move(-1)} />
         <h2>{name}</h2>

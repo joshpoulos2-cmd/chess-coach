@@ -6,6 +6,7 @@ import { loadedIntros, loadIntros, type Intro, type Intros } from '../core/intro
 import type { Color } from '../core/types';
 import { Board, type Arrow } from './Board';
 import { Button, Sheet } from './common';
+import type { Previous } from './usePrevious';
 import '../styles/intro.css';
 
 /** null while the words are on their way. */
@@ -38,6 +39,11 @@ export function Words({ intro, can, brief }: { intro: Intro; can: string; brief?
   );
 }
 
+/** The way to the lesson before, by name. */
+export function PreviousLesson({ title, to }: Previous) {
+  return <div class="intro-previous"><Button variant="ghost" icon="back" onClick={() => go(to, true)}>Previous lesson: {title}</Button></div>;
+}
+
 const move = (u: string): Arrow => ({ from: u.slice(0, 2), to: u.slice(2, 4) });
 
 /** The position that pictures a unit: its first worked example, else its first position. */
@@ -53,8 +59,8 @@ export function example(bites: Bite[]): { fen: string; arrows: Arrow[] } | null 
   return { fen, arrows: [] };
 }
 
-export function IntroPage({ title, can, intro, bites, orientation, onStart, onBack }:
-{ title: string; can: string; intro: Intro; bites: Bite[]; orientation?: Color; onStart: () => void; onBack: () => void }) {
+export function IntroPage({ title, can, intro, bites, orientation, onStart, onBack, previous }:
+{ title: string; can: string; intro: Intro; bites: Bite[]; orientation?: Color; onStart: () => void; onBack: () => void; previous?: Previous | null }) {
   const at = example(bites);
   return (
     <main class="bs intro">
@@ -71,6 +77,7 @@ export function IntroPage({ title, can, intro, bites, orientation, onStart, onBa
           </div>
         )}
         <Words intro={intro} can={can} brief />
+        {previous && <PreviousLesson {...previous} />}
       </div>
       <footer class="bs-actions"><Button variant="primary" onClick={onStart}>Start</Button></footer>
     </main>

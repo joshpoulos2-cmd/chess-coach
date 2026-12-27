@@ -25,3 +25,9 @@
 .remember { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--raised); font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
 .remember-keep { font-size: calc(18px * var(--ts, 1)); line-height: 1.35; }
 .remember > .btn { align-self: flex-start; }
+/* A lesson's name can be long: it takes a second line. */
+.intro-previous { display: flex; justify-content: center; }
+.intro-previous .btn { white-space: normal; line-height: 1.25; padding-block: 6px; }
+.set-end > .btn { flex: none; white-space: normal; line-height: 1.25; }
+.onward-two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.onward-two .btn { white-space: normal; line-height: 1.2; padding-inline: 8px; }

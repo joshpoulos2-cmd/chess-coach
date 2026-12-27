@@ -1,7 +1,7 @@
 // A step's test: twelve positions, one try each, no hints. Kept as it goes, so that it can be left and carried on.
 import { Chess } from 'chess.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { back, go, store, useStore } from '../app';
+import { leave, go, store, useStore } from '../app';
 import { sanOf, tryMove } from '../core/chess';
 import { buildCourse, type Stop } from '../core/course';
 import { getEngine } from '../core/engine';
@@ -239,7 +239,7 @@ function Result({ to, items, stops, onAgain }: { to: number; items: Item[]; stop
   useEffect(() => { if (toCheer.delete(to)) celebrate('big'); }, [profile.steps?.[to]?.passed]);
 
   return (
-    <Page title={`The ${to} test`} back={() => back('/learn')}>
+    <Page title={`The ${to} test`} back={() => leave()}>
       <div role="status"><h2 class="test-score">{ok} of {items.length}. {passed ? `You passed the ${to} test.` : `You need ${TEST_PASS}.`}</h2></div>
       {passed && <p>The lessons in this step are ticked off.</p>}
       {(earlier.length > 0 || cleared) && (
@@ -295,7 +295,7 @@ export function StepTest({ to }: { to: number }) {
     if (tracks && asked && items && open(items) < 0) { finish(items); setAsked(false); }
   }, [!!tracks]);
 
-  if (!tracks) return <Page title={`The ${to} test`} back={() => back('/learn')}><Loading /></Page>;
+  if (!tracks) return <Page title={`The ${to} test`} back={() => leave()}><Loading /></Page>;
   const stops = buildCourse(data.profile, tracks).stops;
   if (!stops.some((s) => s.part.to === to)) { go('/learn', true); return null; }
 
@@ -320,7 +320,7 @@ export function StepTest({ to }: { to: number }) {
   if (asked && items && at >= 0) {
     const answered = marked.current.filter((x) => readItem(x).right !== undefined).length;
     const frame: Frame = {
-      to, title: `Question ${at + 1} of ${items.length}`, progress: answered / items.length, onBack: () => back('/learn'),
+      to, title: `Question ${at + 1} of ${items.length}`, progress: answered / items.length, onBack: () => leave(),
       onNext: () => {
         const n = open(marked.current);
         if (n < 0) { setItems(marked.current); setAsked(false); } else setAt(n);
@@ -345,7 +345,7 @@ export function StepTest({ to }: { to: number }) {
   if (items && open(items) < 0) return <Result to={to} items={items} stops={stops} onAgain={() => void start()} />;
 
   return (
-    <Page title={`The ${to} test`} back={() => back('/learn')}>
+    <Page title={`The ${to} test`} back={() => leave()}>
       <p class="test-score">{TEST_COUNT} positions, one try each, no hints. {TEST_PASS} right passes.</p>
       <p>Six come from the lessons of this step and six are puzzles you have not seen. You can leave and carry on later.</p>
       {state?.test && <p class="muted">{state.passed ? 'You have passed it.' : 'Not passed yet.'} Last time: {state.test.ok} of {state.test.of}.</p>}

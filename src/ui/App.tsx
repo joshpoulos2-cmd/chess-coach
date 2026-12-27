@@ -155,7 +155,7 @@ function screen(route: string[]) {
     case 'practice': return <PracticeRoute key={b} id={b ?? ''} />;
     case 'learn': return <Learn tab={b ?? ''} />;
     case 'track': return <TrackScreen key={b} id={b ?? ''} show={c} />;
-    case 'drill': return <DrillScreen key={route.join('/')} id={b ?? ''} check={c === 'check'} />;
+    case 'drill': return <DrillScreen key={route.join('/')} id={b ?? ''} check={c === 'check'} again={c === 'again'} />;
     case 'lesson': return <Lesson id={b ?? ''} />;
     case 'endgame': return <Endgame key={b} id={b ?? ''} />;
     case 'model': return <Model key={b} id={b ?? ''} />;
@@ -164,7 +164,7 @@ function screen(route: string[]) {
       if (c === 'practise') return <OpeningTrain key="practise" id={b!} line={null} focus={d === undefined ? undefined : Number(d)} />;
       return <Opening id={b ?? ''} />;
     case 'path': return <PathScreen key={b} id={b ?? ''} />;
-    case 'unit': return <UnitScreen key={route.join('/')} id={b ?? ''} n={Number(c ?? 0)} check={d === 'check'} />;
+    case 'unit': return <UnitScreen key={route.join('/')} id={b ?? ''} n={Number(c ?? 0)} check={d === 'check'} again={d === 'again'} />;
     case 'play': return b === 'together' ? <Together key={c} playing={c === 'game'} /> : b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;

@@ -62,3 +62,16 @@ export class PuzzleRun {
   /** Score for Elo: clean solve 1, anything else 0. */
   get score(): 0 | 1 { return this.solved && !this.failed && !this.usedHelp ? 1 : 0; }
 }
+
+/** Nothing has been done to the puzzle on screen, and nothing recorded: only then may the last one be looked at. */
+export const untouched = (at: { status: string; moved: boolean; hint: number; reported: boolean }) =>
+  !at.moved && !at.hint && !at.reported && (at.status === 'waiting' || at.status === 'your');
+
+/** The whole line played out. */
+export function playedOut(puzzle: Puzzle): PuzzleRun {
+  const run = new PuzzleRun(puzzle);
+  while (!run.solved) {
+    if (run.waiting ? !run.advance() : !run.expected || run.attempt(run.expected) === 'wrong') break;
+  }
+  return run;
+}

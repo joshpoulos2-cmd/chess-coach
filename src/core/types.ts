@@ -105,6 +105,8 @@ export interface Paused {
   missed?: boolean;
   /** An endgame whose method was opened after the first move. */
   helped?: boolean;
+  /** A set of pattern puzzles asked for at a harder level. */
+  harder?: boolean;
   /** Where the place is a count: steps done, how many of them were right, and how many were asked. */
   n?: number;
   found?: number;
@@ -186,6 +188,8 @@ export interface Profile {
   /** Puzzle difficulty (rating offset) and which side to play. */
   puzzlePrefs?: { difficulty: -300 | 0 | 200; side: 'any' | 'white' | 'black' };
   lastBackup: number;
+  /** Home's reminder to save a copy stays away until then. */
+  backupLater?: number;
   installDismissed: boolean;
   /** Roadmap stage placement put the user in (1-5). Set once. */
   roadmapStart?: number;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import plan from '../content/course.mjs';
 import { buildCourse, clearedBy, nextIn } from '../src/core/course';
 import { buildPlan, topUpPlan } from '../src/core/daily';
-import { backupDue, firstUndone, homeCards, unreviewedLast } from '../src/core/home';
+import { backupCardDue, backupDue, firstUndone, homeCards, unreviewedLast } from '../src/core/home';
 import { pathOpenings, unitsOf } from '../src/core/path';
 import { recordTrackUnit } from '../src/core/trackRecord';
 import { dayKey } from '../src/core/stats';
@@ -274,6 +274,17 @@ describe('Home', () => {
     expect(backupDue(d)).toBe(true);
     d.profile.lastBackup = Date.now();
     expect(backupDue(d)).toBe(false);
+  });
+
+  it('asks for a copy three days after starting, then a week after the last one, and can be put off', () => {
+    const d = data(), day = 86_400_000;
+    d.log = Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, t: 1, k: 'play' as const, elo: 800, opp: 800, score: 1 }));
+    d.profile.created = 0;
+    expect([backupDue(d, 3 * day), backupDue(d, 3 * day + 1)]).toEqual([false, true]);
+    d.profile.lastBackup = 10 * day;
+    expect([backupDue(d, 17 * day), backupDue(d, 17 * day + 1)]).toEqual([false, true]);
+    d.profile.backupLater = 21 * day;
+    expect([backupCardDue(d, 20 * day), backupCardDue(d, 21 * day)]).toEqual([false, true]);
   });
 });
 

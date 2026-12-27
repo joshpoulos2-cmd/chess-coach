@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { dropBegun } from '../core/begun';
-import { aRating, buildCourse, type Stop } from '../core/course';
+import { aRating, buildCourse, prevLesson, type Stop } from '../core/course';
 import { bossOf, jumpRows, putOff, stepBot, stepRange, stepsOf, stopTitle, type JumpRow } from '../core/ladder';
 import { BegunBar, doneText } from '../ui/Begun';
 import { Bubble, TIPS, useTip } from '../ui/CoachTip';
@@ -60,6 +60,8 @@ function JumpSheet({ rows, onClose }: { rows: JumpRow[]; onClose: () => void }) 
 }
 
 function StopSheet({ stop, next, ahead, onClose }: { stop: Stop; next: Stop | null; ahead: boolean; onClose: () => void }) {
+  /** Passed, and not part way through another go. */
+  const passed = stop.crowns > 0 && !stop.begun;
   return (
     <Sheet title={stop.title} onClose={onClose}>
       <div class="pzs-head">
@@ -74,10 +76,12 @@ function StopSheet({ stop, next, ahead, onClose }: { stop: Stop; next: Stop | nu
       {ahead && !stop.crowns && <p class="muted small">This comes later in the course. You can take it now, or carry on with {next!.title}. If you know it, the test also clears the lessons before it on the same subject.</p>}
       <div class="pzs-actions">
         {!stop.crowns && !stop.begun && <button type="button" class="pz-btn plain" onClick={() => go(stop.check)}>I know this</button>}
-        <button type="button" class="pz-btn" onClick={() => go(stop.to)}>
-          {stop.begun ? 'Continue' : stop.crowns ? 'Play it again' : 'Start'}
+        {passed && <button type="button" class="pz-btn plain" onClick={() => go(stop.to)}>Quick practice</button>}
+        <button type="button" class="pz-btn" onClick={() => go(passed ? `${stop.to}/again` : stop.to)}>
+          {stop.begun ? 'Continue' : passed ? 'Do it again' : 'Start'}
         </button>
       </div>
+      {passed && <p class="muted small">Do it again has all the explanations. Quick practice is from memory and earns crowns.</p>}
       {stop.begun && (
         <button type="button" class="btn btn-ghost begun-again" onClick={() => { void dropBegun(store, [stop.key]); go(stop.to); }}>Start again</button>
       )}
@@ -112,6 +116,9 @@ export function LearnHome() {
   const [tip, closeTip] = useTip('learn');
   const next = course?.next ?? null;
   const also = course?.also ?? null;
+  const last = course ? prevLesson(course.stops, next?.key ?? null) : null;
+  // One already offered as "Also started" is not named twice.
+  const previous = last && !(also?.begun && also.key === last.key) ? last : null;
   const nextAt = course && next ? course.stops.indexOf(next) : -1;
   const steps = course ? stepsOf(data.profile, course.stops) : [];
   const of = course?.stops.at(-1)?.part.n ?? 0;
@@ -176,6 +183,7 @@ export function LearnHome() {
     <main class="pz teal">
       <header class="learn-head">
         <h1>Learn</h1>
+        <button type="button" class="learn-search" aria-label="Search lessons" onClick={() => go('/search')}><Icon name="search" /></button>
         {tip ? <Bubble onClose={closeTip}>{TIPS.learn}</Bubble>
           : <Bubble>{said}</Bubble>}
       </header>
@@ -183,9 +191,16 @@ export function LearnHome() {
       <section class="learn-part" aria-label="Where you are">
         <h2>{next ? stopTitle(data.profile, next) : 'Every lesson passed'}</h2>
         {next && <p>Step {next.part.n} of {of}, chapter {next.chapter.n} of {next.chapter.of}: {next.chapter.title}.{!isCheck(next) && ` Lesson ${next.lesson.n} of ${next.lesson.of}.`}</p>}
-        {also?.begun && (
-          <button type="button" class="learn-quiet" onClick={() => go(also.to)}>Also started: {also.title}, {doneText(also.begun)}</button>
-        )}
+        <div class="learn-more">
+          {also?.begun && (
+            <button type="button" class="learn-quiet" onClick={() => go(also.to)}>Also started: {also.title}, {doneText(also.begun)}</button>
+          )}
+          {previous && (
+            <button type="button" class="learn-quiet learn-previous" aria-label={`Previous lesson: ${previous.title}`} onClick={() => setPicked(previous)}>
+              Previous lesson: {previous.title}
+            </button>
+          )}
+        </div>
       </section>
       <div class="pz-actions">
         <button type="button" class="pz-btn plain pz-list" aria-label="Lesson list" onClick={() => setList(true)}><ListIcon /></button>

@@ -1,12 +1,14 @@
 import { Chess, type PieceSymbol, type Square } from 'chess.js';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
+import { getKeyAtDomPos, whitePov } from 'chessground/board';
 import { premove as premoveSquares } from 'chessground/premove';
-import type { Key } from 'chessground/types';
+import type { Key, MouchEvent as Press } from 'chessground/types';
+import { eventPosition } from 'chessground/util';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
-import { dests } from '../core/chess';
+import { castleTarget, dests } from '../core/chess';
 import { describeBoard } from '../core/describe';
 import { saidMove } from '../core/moveEntry';
 import type { Color } from '../core/types';
@@ -49,6 +51,15 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   const coords = useStore().data.profile.settings.coords;
   /** A promotion already chosen in the move lists, so the board does not ask again. */
   const chosen = useRef<PieceSymbol | null>(null);
+  /** The queued move was dragged: tapped, king then rook only chooses the rook. */
+  const dragged = useRef(false);
+
+  /** Lets the king be put on the rook, where it may castle that way. */
+  const allowRook = (from: Key, to: Key) => {
+    const list = api.current?.state.movable.dests?.get(from);
+    const target = castleTarget(latest.current.fen, from, to);
+    if (list && target && list.includes(target as Key)) api.current!.state.movable.dests!.set(from, [...list, to]);
+  };
 
   useLayoutEffect(() => {
     api.current = Chessground(el.current!, {
@@ -60,7 +71,9 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       movable: {
         free: false,
         events: {
-          after: (from, to, meta) => {
+          after: (from, dropped, meta) => {
+            // Put on its rook, the king is reported on the square it castles to, like any other move.
+            const to = castleTarget(latest.current.fen, from, dropped) ?? dropped;
             const chess = new Chess(latest.current.fen, { skipValidation: true });
             const piece = chess.get(from as Square);
             const promotes = piece?.type === 'p' && (to[1] === '8' || to[1] === '1');
@@ -76,14 +89,29 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
           },
         },
       },
-      premovable: { enabled: false },
+      premovable: { enabled: false, events: { set: () => { dragged.current = !!api.current?.state.stats.dragged; } } },
       draggable: { showGhost: true },
       drawable: { enabled: false, visible: true },
     });
     // Chessground has no touchcancel: a call or the home swipe mid-drag would leave the piece in the air.
     const cancelled = () => { if (api.current?.state.draggable.current) api.current.cancelMove(); };
     document.addEventListener('touchcancel', cancelled);
-    return () => { document.removeEventListener('touchcancel', cancelled); api.current?.destroy(); };
+    // The rook is no destination until the king is let go on it, so that there is no dot there and a tap on the
+    // rook still picks the rook. This runs before Chessground sees the drop.
+    const dropped = (e: Event) => {
+      const s = api.current?.state, held = s?.draggable.current;
+      if (!s || !held?.started || (e.type === 'touchend' && e.target !== held.originTarget)) return;
+      const to = getKeyAtDomPos(eventPosition(e as unknown as Press) ?? held.pos, whitePov(s), s.dom.bounds());
+      if (to) allowRook(held.orig, to);
+    };
+    document.addEventListener('mouseup', dropped, true);
+    document.addEventListener('touchend', dropped, true);
+    return () => {
+      document.removeEventListener('touchcancel', cancelled);
+      document.removeEventListener('mouseup', dropped, true);
+      document.removeEventListener('touchend', dropped, true);
+      api.current?.destroy();
+    };
   }, [coords]);
 
   useLayoutEffect(() => {
@@ -100,7 +128,11 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     });
     // A queued move plays the moment it is your turn; an illegal one is dropped.
     if (!premove || !movable) api.current?.cancelPremove();
-    else if (movable === turn) api.current?.playPremove();
+    else if (movable === turn) {
+      const queued = api.current?.state.premovable.current;
+      if (queued && dragged.current) allowRook(queued[0], queued[1]);
+      api.current?.playPremove();
+    }
   }, [fen, orientation, movable, premove, lastMove?.join(), resync, coords]);
 
   useLayoutEffect(() => {

@@ -1,8 +1,8 @@
 import { dropRuns } from '../core/resume';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
-import { exportJson, readBackup, shareBackup, summarise } from '../core/backup';
-import { applyExtras, readExtras, type Extras } from '../core/extras';
+import { readBackup, summarise } from '../core/backup';
+import { applyExtras, type Extras } from '../core/extras';
 import { forget } from '../core/owner';
 import { play, unlockAudio } from '../core/sound';
 import { canSpeak } from '../core/speech';
@@ -13,6 +13,7 @@ import { BEFORE, keepBeforeRestore, listSnapshots, snapshots } from '../core/sna
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { pieceUrl } from '../ui/piece';
+import { saveCopy } from '../ui/saveCopy';
 
 const set = <K extends keyof S>(key: K, value: S[K]) => void store.commit((tx) => { tx.profile.settings[key] = value; });
 
@@ -115,8 +116,7 @@ export function Backup() {
   const exportFile = async () => {
     setMessage('');
     try {
-      if (!(await shareBackup(exportJson(store.data, Date.now(), readExtras())))) return;
-      await store.commit((tx) => { tx.profile.lastBackup = Date.now(); });
+      if (!(await saveCopy())) return;
       setMessage('Backup saved. Keep the file in Files or iCloud Drive.');
     } catch (e) { setMessage((e as Error).message); }
   };

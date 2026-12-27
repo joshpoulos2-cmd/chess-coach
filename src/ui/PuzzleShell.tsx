@@ -63,6 +63,7 @@ export function ScoreCard({ delta = 0, ms, runs }: { delta?: number; ms?: number
   const run = p.pathRun ?? 0;
   const was = useRef(run);
   const [chip, setChip] = useState(0);
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
     const before = was.current;
     was.current = run;
@@ -80,7 +81,9 @@ export function ScoreCard({ delta = 0, ms, runs }: { delta?: number; ms?: number
         <b><Count to={p.elo.puzzle} /><Sure p={p} /></b>
         {delta !== 0 && <em class={delta > 0 ? 'up' : 'down'}>{delta > 0 ? '+' : ''}{delta}</em>}
         <span class="run-say" role="status">{chip > 0 && <span class="run-chip">{chip} in a row</span>}</span>
-        <span class="run" aria-label={`${p.pathRun ?? 0} clean solves in a row`}><Icon name="flame" size={16} />{p.pathRun ?? 0}</span>
+        <button type="button" class="run" aria-label={`${run} clean solves in a row. What this means`} onClick={() => setAsked(true)}>
+          <Icon name="flame" size={16} />{run}
+        </button>
         {ms !== undefined && <span class="time"><Icon name="clock" size={14} />{clockText(ms)}</span>}
       </div>
       <div class="score-row">
@@ -89,6 +92,12 @@ export function ScoreCard({ delta = 0, ms, runs }: { delta?: number; ms?: number
         </div>
         <span class="lvl">{level.level + 1}</span>
       </div>
+      {asked && (
+        <Sheet title={`${run} in a row`} onClose={() => setAsked(false)}>
+          <p>Puzzles solved first time without a hint. A miss or a hint starts it again. It carries on from one day to the next.</p>
+          <Button variant="primary" onClick={() => setAsked(false)}>Close</Button>
+        </Sheet>
+      )}
     </div>
   );
 }

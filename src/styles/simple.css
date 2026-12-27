@@ -28,6 +28,12 @@
 .home-card small { color: var(--muted); font-size: calc(14px * var(--ts, 1)); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-card i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
 .home-card.done i { background: var(--accent); color: var(--on-accent); }
+.home-daily { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; font-size: calc(15px * var(--ts, 1)); }
+.home-daily span { flex: 1; min-width: 0; text-align: right; color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
+.copy-card { gap: 8px; padding: 10px 14px; }
+.copy-card > div { display: flex; gap: 10px; }
+.copy-card .btn { min-height: 44px; }
+.copy-card .btn-primary { flex: 1; }
 .home-go { flex: none; padding: 8px 16px 14px; }
 .home-go .pz-btn { width: 100%; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 12px; }
 
@@ -39,8 +45,10 @@
 :root[data-theme='light'] .pz.teal { --dim: #cfe3e0; --dim-edge: #a9c7c3; --dim-glyph: #6e928e; }
 .teal .pzt-tile .pzt-glyph { filter: drop-shadow(0 2px 0 rgba(0, 50, 46, 0.4)); }
 .teal .pzt-tile.later .pzt-glyph { filter: none; }
-.learn-head { flex: none; z-index: 3; padding: env(safe-area-inset-top) 12px 10px; background: var(--head); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
+.learn-head { position: relative; flex: none; z-index: 3; padding: env(safe-area-inset-top) 12px 10px; background: var(--head); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
 .learn-head h1 { display: flex; align-items: center; justify-content: center; min-height: 46px; font-size: calc(19px * var(--ts, 1)); font-weight: 800; }
+/* In the title's own line, so the bubble below keeps the whole width. */
+.learn-search { position: absolute; top: calc(env(safe-area-inset-top) + 1px); right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--text); display: grid; place-items: center; }
 .learn-head .coach-say { background: var(--raised-2); }
 .learn-head .coach-say::before { border-right-color: var(--raised-2); }
 .pzt-heads { position: absolute; top: -13px; left: 12px; right: 12px; }
@@ -55,6 +63,14 @@
 .learn-part p { margin-top: 2px; text-wrap: balance; color: var(--muted); font-size: calc(13px * var(--ts, 1)); line-height: 1.35; }
 .learn-quiet { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: calc(14px * var(--ts, 1)); font-weight: 700; line-height: 1.25; text-decoration: underline; }
 .pz-actions .learn-quiet { flex: 0 1 auto; max-width: 9em; }
+.learn-more { display: flex; flex-direction: column; align-items: center; }
+.learn-previous { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* On a short phone the trail keeps its room: the two share one line, and the step's line gives way to them. */
+@media (max-height: 700px) {
+  .learn-more { flex-direction: row; justify-content: center; gap: 8px; }
+  .learn-more .learn-quiet { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (max-height: 600px) { .learn-part:has(.learn-previous) > p { display: none; } }
 .pz .sheet .big-row { min-height: 68px; }
 .pz .sheet .big-row .row-title { font-size: calc(18px * var(--ts, 1)); font-weight: 750; }
 .pz .sheet .big-row .row-lead { color: var(--tile-2, #2ab8ad); }

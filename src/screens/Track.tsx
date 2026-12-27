@@ -1,7 +1,7 @@
 // One track: its units as a trail, section by section, with the next step always at the bottom.
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import lessons from '#lessons';
-import { back, go, store, useStore } from '../app';
+import { back, go, leave, store, useStore } from '../app';
 import type { Bite } from '../core/bites';
 import { checkKey, dropBegun, finishedKeys, openUnit, placeOf } from '../core/begun';
 import { play } from '../core/sound';
@@ -11,7 +11,7 @@ import { buildTrackUnit } from '../core/trackBites';
 import { recordTrackMiss, recordTrackUnit } from '../core/trackRecord';
 import { crownKey, findUnit, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
 import { BegunBar, doneText } from '../ui/Begun';
-import { IntroPage, Remember, useIntros, Words } from '../ui/Intro';
+import { IntroPage, PreviousLesson, Remember, useIntros, Words } from '../ui/Intro';
 import { unitIntro } from '../core/intros';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Loading, Page, Sheet } from '../ui/common';
@@ -22,6 +22,7 @@ import { Onward } from '../ui/Onward';
 import { usePlanStep } from '../ui/PlanNext';
 import { Tile } from '../ui/PuzzleTrail';
 import { ThemeIcon } from '../ui/themeIcons';
+import { usePrevious } from '../ui/usePrevious';
 import { useTracks } from '../ui/useTracks';
 import '../styles/puzzletab.css';
 import '../styles/tracks.css';
@@ -54,6 +55,8 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
   const sheetAt = sheet && begunAt(sheet);
 
   const start = (unitId: string) => go(`/drill/${unitId}`);
+  /** Passed, and not part way through another go. */
+  const passed = !!sheet && !sheetAt && unitCrowns(p, sheet.unit.id) > 0;
   const stop = (u: Placed) => {
     const crowns = unitCrowns(p, u.unit.id);
     const here = u.n === offered?.n;
@@ -113,7 +116,11 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
           <p>You will learn to {sheet.unit.can}.</p>
           {unitCrowns(p, sheet.unit.id) > 0 && <Crowns n={unitCrowns(p, sheet.unit.id)} big />}
           {sheetAt && <p class="begun-text">{doneText(sheetAt)}</p>}
-          <Button variant="primary" block onClick={() => start(sheet.unit.id)}>{sheetAt ? 'Continue' : unitCrowns(p, sheet.unit.id) ? 'Play it again' : 'Start'}</Button>
+          {passed ? <>
+            <Button variant="primary" block onClick={() => go(`/drill/${sheet.unit.id}/again`)}>Do it again</Button>
+            <Button block onClick={() => start(sheet.unit.id)}>Quick practice</Button>
+            <p class="muted small">Do it again has all the explanations. Quick practice is from memory and earns crowns.</p>
+          </> : <Button variant="primary" block onClick={() => start(sheet.unit.id)}>{sheetAt ? 'Continue' : 'Start'}</Button>}
           {sheetAt && <Button variant="ghost" block onClick={() => { void dropBegun(store, [crownKey(sheet.unit.id)]); start(sheet.unit.id); }}>Start again</Button>}
           {!sheetAt && !unitCrowns(p, sheet.unit.id) && <>
             <Button block onClick={() => go(`/drill/${sheet.unit.id}/check`)}>I know this</Button>
@@ -126,10 +133,10 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
   );
 }
 
-function Player({ track, at, check }: { track: Track; at: Placed; check: boolean }) {
+function Player({ track, at, check, again }: { track: Track; at: Placed; check: boolean; again: boolean }) {
   const { unit, n } = at;
-  // Decided once, on entry: the first time includes the showing, later runs do not.
-  const [entry] = useState<'learn' | 'practise' | 'check'>(() => (check ? 'check' : unitCrowns(store.data.profile, unit.id) > 0 ? 'practise' : 'learn'));
+  // Decided on entry: the first time includes the showing, later runs do not, unless it is asked for again.
+  const [entry, setEntry] = useState<'learn' | 'practise' | 'check'>(() => (check ? 'check' : !again && unitCrowns(store.data.profile, unit.id) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
   const key = check ? checkKey(crownKey(unit.id)) : crownKey(unit.id);
   const run = useMemo(() => openUnit(store, key, entry, (m, rng) => buildTrackUnit(at, m, rng, store.data.profile.settings.quizzes)), [round]);
@@ -139,9 +146,10 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   const [had, setHad] = useState(0);
   const plan = usePlanStep('unit');
   const intros = useIntros();
+  const previous = usePrevious(crownKey(unit.id));
   // The words come before a first go only: not when a place is being taken up again.
   const [read, setRead] = useState(() => !!run.from);
-  const toTrack = () => back(`/track/${track.id}`);
+  const toTrack = () => leave();
   const passes = (r: SessionResult) => mode !== 'check' || r.asked - r.right <= 1;
 
   const miss = (b: Bite) => {
@@ -173,10 +181,16 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   if (!bites.length) { go(`/track/${track.id}`, true); return null; }
   const intro = intros && unitIntro(intros, unit.id);
   const startAgain = () => { void run.end(); setRead(false); setRound(round + 1); };
+  const goPrevious = previous ? () => go(previous.to, true) : undefined;
+  /** Another go from the end page. A test is kept elsewhere, so from one it is the lesson's own address. */
+  const another = (m: 'learn' | 'practise') => {
+    if (check) return go(`/drill/${unit.id}${m === 'learn' ? '/again' : ''}`, true);
+    setEntry(m); setRead(false); setResult(null); setRound(round + 1);
+  };
   if (!result) {
     if (!intros) return <Page title={unit.title} back={toTrack}><Loading /></Page>;
     if (intro && mode === 'learn' && !read) {
-      return <IntroPage title={unit.title} can={unit.can} intro={intro} bites={bites} onStart={() => setRead(true)} onBack={toTrack} />;
+      return <IntroPage title={unit.title} can={unit.can} intro={intro} bites={bites} onStart={() => setRead(true)} onBack={toTrack} previous={previous} />;
     }
     const help = intro && mode !== 'check' ? {
       title: unit.title,
@@ -184,9 +198,10 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
         <Words intro={intro} can={unit.can} />
         <Button variant="primary" onClick={close}>Close</Button>
         <Button variant="ghost" onClick={() => { close(); startAgain(); }}>Start again</Button>
+        {previous && <PreviousLesson {...previous} />}
       </>,
     } : undefined;
-    return <BiteSession key={round} bites={bites} lesson={run} name={unit.title} help={help} onBack={toTrack} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
+    return <BiteSession key={round} bites={bites} lesson={run} name={unit.title} help={help} previous={goPrevious} onBack={toTrack} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
   }
 
   const passed = passes(result);
@@ -205,8 +220,9 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
         </div>
       </div>
       {passed ? (
-        <Onward done={crownKey(unit.id)} plan={plan} onPlay={() => go('/play')} onDone={toTrack}
-          onAgain={mode !== 'check' ? () => { setResult(null); setRound(round + 1); } : undefined} />
+        <Onward done={crownKey(unit.id)} plan={plan} onPlay={() => go('/play')}
+          previous={previous} onAgain={() => another('learn')}
+          onPractise={unitCrowns(store.data.profile, unit.id) < 3 ? () => another('practise') : undefined} />
       ) : <>
         <Button variant="primary" block onClick={() => go(`/drill/${unit.id}`, true)}>Learn this lesson</Button>
         <Button block variant="ghost" onClick={toTrack}>Done</Button>
@@ -215,10 +231,10 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   );
 }
 
-export function DrillScreen({ id, check }: { id: string; check: boolean }) {
+export function DrillScreen({ id, check, again }: { id: string; check: boolean; again: boolean }) {
   const tracks = useTracks();
   if (!tracks) return <Page title="Learn" back={() => back('/learn')}><Loading /></Page>;
   const found = findUnit(tracks, id);
   if (!found) { go('/learn', true); return null; }
-  return <Player track={found.track} at={found} check={check} />;
+  return <Player track={found.track} at={found} check={check} again={again} />;
 }

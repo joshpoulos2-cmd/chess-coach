@@ -5,11 +5,17 @@ import { dayKey } from './stats';
 import { yours } from './yours';
 import type { AppData, Game, PlanStep, StepKind } from './types';
 
-const FORTNIGHT = 14 * 86_400_000;
+const DAY = 86_400_000;
 
-/** A backup is due when there is real progress and none has been saved for two weeks. */
-export const backupDue = (data: AppData, now = Date.now()) =>
-  data.log.length >= 20 && now - (data.profile.lastBackup || data.profile.created) > FORTNIGHT;
+/** A backup is due when there is real progress and none has been saved for a week, or three days after starting. */
+export const backupDue = (data: AppData, now = Date.now()) => {
+  const { lastBackup, created } = data.profile;
+  return data.log.length >= 20 && now - (lastBackup || created) > (lastBackup ? 7 : 3) * DAY;
+};
+
+/** "Later" on Home's card puts it away for three days. The dot on More stays. */
+export const BACKUP_LATER = 3 * DAY;
+export const backupCardDue = (data: AppData, now = Date.now()) => backupDue(data, now) && now >= (data.profile.backupLater ?? 0);
 
 /** Your newest game with more than a first move. */
 export function newestGame(games: Record<string, Game>): Game | null {

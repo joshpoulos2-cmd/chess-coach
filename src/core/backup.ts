@@ -56,7 +56,7 @@ function validate(d: unknown): string | null {
   if (!every(p.days, (x) => num(x.sec) && num(x.puzzles))) return 'daily history';
   if (!every(p.lessons, (x) => num(x.step) && (x.again === undefined || count(x.again)))) return 'lessons';
   if (p.paused !== undefined && !every(p.paused, (x) => num(x.t) && str(x.fen) && strs(x.moves)
-    && [x.flawless, x.missed, x.helped].every((v) => v === undefined || typeof v === 'boolean')
+    && [x.flawless, x.missed, x.helped, x.harder].every((v) => v === undefined || typeof v === 'boolean')
     && [x.n, x.found, x.asked].every((v) => v === undefined || count(v)))) return 'games under way';
   if (p.begun !== undefined && !every(p.begun, isBegun)) return 'lessons under way';
   if (!every(p.lines, (x) => num(x.streak))) return 'openings';
@@ -73,6 +73,7 @@ function validate(d: unknown): string | null {
   if (real !== undefined && !(isObj(real) && (real.source === 'chesscom' || real.source === 'lichess') && str(real.name) && num(real.at)
     && isObj(real.ratings) && Object.values(real.ratings).every(num))) return 'chess.com or Lichess rating';
   if (p.offerReset !== undefined && typeof p.offerReset !== 'boolean') return 'rating offer';
+  if (p.backupLater !== undefined && !num(p.backupLater)) return 'backup reminder';
   if (p.botsNote !== undefined && typeof p.botsNote !== 'boolean') return 'note about the bots';
   if (p.resets !== undefined && !(Array.isArray(p.resets) && p.resets.every((r) => isObj(r) && num(r.t) && num(r.to) && num(r.puzzle)
     && num(r.play) && every(r.themes, (t) => num(t.elo) && num(t.n)) && (r.tc === undefined || every(r.tc, (x) => num(x.elo) && num(x.n))))))

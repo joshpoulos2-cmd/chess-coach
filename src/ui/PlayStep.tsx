@@ -26,6 +26,8 @@ interface Props {
   tip?: string;
   /** Another button, offered while the attempt is running. */
   more?: ComponentChildren;
+  /** A button kept first, whatever state the attempt is in. */
+  first?: ComponentChildren;
   /** Once per attempt. abandoned = restarted before it ended. */
   onResult?: (ok: boolean, moves: number, abandoned: boolean) => void;
   /** After a failed attempt, find and show the move that threw the result away. */
@@ -33,12 +35,12 @@ interface Props {
   /** Replaces the lesson's buttons once an attempt ends. */
   finished?: (ok: boolean, retry: () => void) => ComponentChildren;
   /** Puts the board, feedback and buttons in another screen's frame. */
-  layout?: (parts: { board: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren }) => preact.JSX.Element;
+  layout?: (parts: { board: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren; /** It has ended. */ over: boolean }) => preact.JSX.Element;
 }
 const HOLD_MOVES = 30;
 
 /** Play a position out against the full strength engine. */
-export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more, onResult, finished, explain, before, layout, keepAs, helped }: Props) {
+export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more, first, onResult, finished, explain, before, layout, keepAs, helped }: Props) {
   const hold = maxMoves ?? HOLD_MOVES;
   const [tipOpen, setTipOpen] = useState(false);
   const me = step.fen.split(' ')[1] as 'w' | 'b';
@@ -163,15 +165,18 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more
           <Terms key={String(tipOpen)} text={(tipOpen ? tip : undefined) ?? step.text} before={before} /> {(maxMoves || step.goal === 'draw') && `Moves: ${count.current} of ${hold}.`}
         </Feedback>}
       </>,
-    actions:
-        result && finished ? finished(result.ok, retry)
+    over: !!result,
+    actions: <>
+        {first}
+        {result && finished ? finished(result.ok, retry)
           : result?.ok ? <Button variant="primary" onClick={onNext}>Continue</Button> : <>
             <Button icon="refresh" onClick={retry}>Restart</Button>
             {error && <Button onClick={() => void reply()}>Retry engine</Button>}
             {tip && !result && <Button icon="hint" onClick={() => setTipOpen(!tipOpen)}>{tipOpen ? 'Goal' : 'Tip'}</Button>}
             {!result && more}
             {(!finished || layout) && <Button variant="ghost" onClick={() => { if (keepAs) void unpause(store, keepAs); onNext(); }}>Skip</Button>}
-          </>,
+          </>}
+      </>,
   };
   return layout ? layout(parts) : <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />} {...parts} />;
 }

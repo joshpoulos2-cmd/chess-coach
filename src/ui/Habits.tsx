@@ -2,19 +2,25 @@ import { useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { reminderIcs, validTime } from '../core/reminder';
 import { activeDay, dayKey, streakRun } from '../core/stats';
+import type { Profile } from '../core/types';
 import { Button, Row, Sheet } from './common';
 import { Icon } from './icons';
 import '../styles/habits.css';
 
 /** Says so when a rest day is keeping the streak going. */
-export function RestNote() {
-  const { days } = useStore().data.profile;
-  const now = Date.now();
+/** Whether yesterday was a rest day of a streak still going, which Home says. */
+export function restedYesterday(days: Profile['days'], now = Date.now()) {
   const run = streakRun(days, now);
   const y = new Date(now);
   y.setHours(12, 0, 0, 0);
   y.setDate(y.getDate() - 1);
-  if (!run.days || !run.rest.has(dayKey(y.getTime()))) return null;
+  return !!run.days && run.rest.has(dayKey(y.getTime()));
+}
+
+export function RestNote() {
+  const { days } = useStore().data.profile;
+  const now = Date.now();
+  if (!restedYesterday(days, now)) return null;
   return (
     <p class="rest-note">
       Yesterday was a rest day. {activeDay(days[dayKey(now)]) ? 'Your streak carried on.' : 'Train today to keep your streak.'}

@@ -1,16 +1,22 @@
 // The foot of a passed lesson's end page: where that leaves the chapter, and one clear way on.
-import { go, store } from '../app';
+import openings from '#openings';
+import { go, leave, leaveTarget, store } from '../app';
 import { buildCourse } from '../core/course';
 import { loadedTracks } from '../core/tracks';
 import { Button } from './common';
+import type { Previous } from './usePrevious';
+import '../styles/intro.css';
 
-export function Onward({ done, plan, onPlay, onAgain, onDone }: {
+export function Onward({ done, plan, onPlay, onAgain, onPractise, previous }: {
   /** The key of the lesson just passed. */
   done: string;
   plan: { complete: boolean; next: () => void };
   onPlay?: () => void;
-  onAgain?: () => void;
-  onDone: () => void;
+  /** The whole lesson again, explanations included. */
+  onAgain: () => void;
+  /** From memory, while there is a crown still to earn. */
+  onPractise?: () => void;
+  previous: Previous | null;
 }) {
   // The same next lesson as on the Learn trail and on Home.
   const { stops, next } = buildCourse(store.data.profile, loadedTracks());
@@ -19,6 +25,11 @@ export function Onward({ done, plan, onPlay, onAgain, onDone }: {
   const chapter = part.filter((s) => s.chapter.n === at?.chapter.n);
   const passed = chapter.filter((s) => s.crowns).length;
   const moved = next && at && (next.part.n !== at.part.n || next.chapter.n !== at.chapter.n);
+  // Named for the page the arrow goes to.
+  const [, page, id] = leaveTarget().split('/');
+  const place = page === 'track' ? loadedTracks().find((t) => t.id === id)?.name
+    : page === 'path' ? openings.find((o) => o.id === id)?.name
+      : page === 'roadmap' ? 'the ladder' : page === 'search' ? 'search' : undefined;
   return (
     <>
       {at && (passed < chapter.length ? <p class="unit-goal">{at.chapter.title}: {passed} of {chapter.length} done.</p> : (
@@ -29,9 +40,13 @@ export function Onward({ done, plan, onPlay, onAgain, onDone }: {
       ))}
       {next && <Button variant="primary" block onClick={() => go(next.to, true)}>Next: {next.title}</Button>}
       {plan.complete && <Button block onClick={plan.next}>Continue plan</Button>}
+      <div class="onward-two">
+        <Button icon="refresh" onClick={onAgain}>Do it again</Button>
+        {previous && <Button onClick={() => go(previous.to, true)} label={`Previous lesson: ${previous.title}`}>Previous lesson</Button>}
+      </div>
+      {onPractise && <Button block onClick={onPractise}>Practise for another crown</Button>}
       {onPlay && <Button block icon="play" onClick={onPlay}>Try it in a game</Button>}
-      {onAgain && <Button block onClick={onAgain}>Again for another crown</Button>}
-      <Button block variant="ghost" onClick={onDone}>Done</Button>
+      <Button block variant="ghost" onClick={() => leave()}>Back to {place ?? 'Learn'}</Button>
     </>
   );
 }

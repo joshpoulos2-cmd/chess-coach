@@ -7,11 +7,13 @@ import { missWhy } from '../core/missWhy';
 import { defaultWhy, graded, type Ask, type Bite, wantsAll } from '../core/bites';
 import { getEngine } from '../core/engine';
 import type { Lesson } from '../core/begun';
+import { stepBack, stepForward } from '../core/lookBack';
 import { judgeMove, lookAt } from '../core/trackJudge';
 import { goodEnough } from '../core/practice';
 import { play } from '../core/sound';
 import { moveClue, tapHint } from '../core/tapHint';
-import type { Color } from '../core/types';
+import type { Color, LessonPlace } from '../core/types';
+import { BackStep } from './BackStep';
 import { Board, type Arrow } from './Board';
 import { Button, Sheet } from './common';
 import '../styles/intro.css';
@@ -38,6 +40,14 @@ interface Props {
   name?: string;
   /** What "?" opens: the unit's words. */
   help?: { title: string; body: (close: () => void) => ComponentChildren };
+  /** Offered on the first screen: the lesson before this one. */
+  previous?: () => void;
+}
+
+/** What is on the live screen beyond the saved place, to put it back as it was left. */
+interface Screen {
+  view: View; step: number; hits: string[]; struck: number[]; hinted: number; here: number;
+  picked: number | null; tapped: { sq: string; ok: boolean } | null; note: Note | null; arrow: Arrow[];
 }
 
 /** A line's words while it is being played; `then` is what the reply means. */
@@ -91,13 +101,21 @@ function Taps({ orientation, onTap, marks }: { orientation: Color; onTap: (sq: s
   );
 }
 
-export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, retry = true, lesson, name, help }: Props) {
+export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, retry = true, lesson, name, help, previous }: Props) {
   const [helping, setHelping] = useState(false);
   const resume = useRef(lesson?.from ?? null);
   const [queue, setQueue] = useState<Bite[]>(() => [
     ...bites, ...(resume.current?.again ?? []).map((id) => ({ ...bites.find((b) => `${b.id}~` === id)!, id })),
   ]);
   const [index, setIndex] = useState(resume.current?.index ?? 0);
+  /** An earlier screen being looked at again. `index` stays the live place, and nothing is recorded meanwhile. */
+  const [back, setBack] = useState<number | null>(null);
+  const looking = back !== null;
+  const at = back ?? index;
+  /** The live screen, while an earlier one is on. */
+  const held = useRef<{ place: LessonPlace; screen: Screen } | null>(null);
+  /** The live screen on its way back. */
+  const returning = useRef<Screen | null>(null);
   const [cleared, setCleared] = useState(resume.current?.cleared ?? 0);
   const [state, setState] = useState<State>('ask');
   const [view, setView] = useState<View>(() => ({ fen: queue[index] ? startFen(queue[index]) : new Chess().fen(), last: null }));
@@ -129,12 +147,14 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
   const answered = useRef(0);
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
-  const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  /** The speed round's clock. */
+  const clock = useRef(0);
+  const stop = () => { timers.current.forEach(clearTimeout); timers.current = []; clearInterval(clock.current); };
   const abort = useRef(new AbortController());
   useEffect(() => () => { stop(); abort.current.abort(); }, []);
-  const bite = queue[index]!;
+  const bite = queue[at]!;
   const orientation = fixed ?? (bite.side ? (bite.side === 'w' ? 'white' : 'black') : 'fen' in bite ? turnOf(bite.fen) : 'white');
-  if (import.meta.env.DEV) Object.assign(window, { __bite: { bite, step, state, index, ready } });
+  if (import.meta.env.DEV) Object.assign(window, { __bite: { bite, step, state, index: at, ready } });
 
   /** Shows the position before the opponent's move, then plays it. */
   const setUp = (fen: string, prev: { fen: string; uci: string } | null) => {
@@ -144,12 +164,24 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     later(() => { play('move'); setView(show(fen, prev.uci)); setReady(true); shownAt.current = Date.now(); }, 250);
   };
 
-  useEffect(() => {
+  /** Takes everything about one screen off before another goes on, a move still being checked included. */
+  const clear = (b: Bite) => {
     stop();
+    abort.current.abort();
+    abort.current = new AbortController();
     setState('ask'); setStep(0); setPicked(null); setTapped(null); setHits([]); setArrow([]); setLeft(1); setRev((n) => n + 1);
     setHinted(0); setStruck([]); setNote(null); slips.current = { here: 0, all: 0, shown: false };
+    setView({ fen: startFen(b), last: null }); setReady(false);
     tally.current.speedMisses = 0;
     answered.current = 0;
+    // A screen done before can be done again.
+    scored.current = '';
+  };
+
+  useEffect(() => {
+    clear(bite);
+    const screen = returning.current;
+    returning.current = null;
     const was = resume.current;
     resume.current = null;
     // Answered before leaving, with Continue not yet pressed: on to the next one.
@@ -167,40 +199,50 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
         return setUp(bite.items[was.sub]!.fen, bite.items[was.sub]!.prev);
       }
     }
+    // Back from looking at an earlier screen: a half played line and the hints taken are where they were.
+    if (screen && bite.k !== 'speed' && bite.k !== 'play') {
+      setView(screen.view); setStep(screen.step); setHits(screen.hits); setStruck(screen.struck); setHinted(screen.hinted);
+      setPicked(screen.picked); setTapped(screen.tapped); setNote(screen.note); setArrow(screen.arrow);
+      slips.current.here = screen.here;
+      setReady(true);
+      shownAt.current = Date.now();
+      return;
+    }
     if (bite.k === 'watch' || bite.k === 'move') setUp(bite.fen, bite.prev);
     else if (bite.k === 'two') setUp(bite.first.fen, bite.first.prev);
     else if (bite.k === 'punish') setUp(bite.fen, bite.before);
     else if (bite.k === 'speed') setUp(bite.items[0]!.fen, bite.items[0]!.prev);
     else { setView(show(bite.fen)); setReady(true); shownAt.current = Date.now(); }
-  }, [index]);
+  }, [at]);
+
+  /** The live place, as it is saved. */
+  const placeNow = (): LessonPlace => {
+    const { speedMisses, ...t } = tally.current;
+    return {
+      again: queue.slice(bites.length).map((b) => b.id), index, cleared, tally: { ...t }, counted: counted.current,
+      slips: slips.current.all, shown: slips.current.shown || undefined, misses: speedMisses, sub: answered.current,
+    };
+  };
 
   // The place is written down as each step is finished.
   const [, setTries] = useState(0);
   const tried = () => setTries((n) => n + 1);
-  useEffect(() => {
-    const { speedMisses, ...t } = tally.current;
-    lesson?.save({
-      again: queue.slice(bites.length).map((b) => b.id), index, cleared, tally: t, counted: counted.current,
-      slips: slips.current.all, shown: slips.current.shown || undefined, misses: speedMisses, sub: answered.current,
-    }, queue);
-  });
+  useEffect(() => { if (!looking) lesson?.save(placeNow(), queue); });
 
   // The speed round runs against the clock.
   useEffect(() => {
     if (bite.k !== 'speed' || state !== 'ask' || !ready || helping) return;
     const end = Date.now() + bite.seconds * 1000;
-    const t = setInterval(() => {
+    const t = clock.current = window.setInterval(() => {
       const rest = (end - Date.now()) / (bite.seconds * 1000);
       setLeft(Math.max(0, rest));
       if (rest <= 0) { clearInterval(t); speedAnswer(bite.items[step]!, null); }
     }, 100);
     return () => clearInterval(t);
-  }, [index, step, ready, state, helping]);
+  }, [at, step, ready, state, helping]);
 
-  /** `shown` says the answer had to be given, so the question comes back. A miss on the way only loses the mark. */
-  const finishBite = (title: string, text: string, shown = false) => {
-    if (scored.current === bite.id) return;
-    scored.current = bite.id;
+  /** The tally, the progress bar and the queue of those to come back. */
+  const record = (shown: boolean) => {
     const t = tally.current;
     const firstTry = !bite.id.endsWith('~');
     const again = counted.current === bite.id;
@@ -214,6 +256,13 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
       if (!shown || !retry || !firstTry) setCleared((c) => c + 1);
       else setQueue((q) => [...q, { ...bite, id: `${bite.id}~` }]);
     }
+  };
+
+  /** `shown` says the answer had to be given, so the question comes back. A miss on the way only loses the mark. */
+  const finishBite = (title: string, text: string, shown = false) => {
+    if (scored.current === bite.id) return;
+    scored.current = bite.id;
+    if (!looking) record(shown);
     setNote(null);
     setSaid({ title, text });
     setState(shown ? 'wrong' : 'right');
@@ -226,7 +275,8 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
    */
   const miss = (): number => {
     const s = slips.current;
-    if (bite.k === 'line') { if (!s.here) onMiss?.({ ...bite, moves: [bite.moves[step]!] }); }
+    if (looking) { /* Nothing is reported. */ }
+    else if (bite.k === 'line') { if (!s.here) onMiss?.({ ...bite, moves: [bite.moves[step]!] }); }
     else if (!s.all && !bite.id.endsWith('~') && counted.current !== bite.id) onMiss?.(bite);
     s.here++;
     s.all++;
@@ -239,7 +289,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     return level;
   };
 
-  const timed = () => { tally.current.ms += Date.now() - shownAt.current; tally.current.moves++; };
+  const timed = () => { if (looking) return; tally.current.ms += Date.now() - shownAt.current; tally.current.moves++; };
   const reveal = (fen: string, uci: string) => {
     setRev((n) => n + 1);
     setView(show(fen));
@@ -373,7 +423,12 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
 
   /** null when the session has been left. Without the engine, an unlisted move is just wrong. */
   const judge = async (fen: string, uci: string, main: string) => {
-    try { return await judgeMove(getEngine(), fen, uci, main, abort.current.signal, early.current?.key === `${fen} ${main}` ? early.current.look : undefined); }
+    const { signal } = abort.current;
+    try {
+      const found = await judgeMove(getEngine(), fen, uci, main, signal, early.current?.key === `${fen} ${main}` ? early.current.look : undefined);
+      // The screen has changed since: the answer belongs to no other.
+      return signal.aborted ? null : found;
+    }
     catch (e) { return (e as Error).name === 'AbortError' ? null : { good: false, mate: false, reply: '' }; }
   };
 
@@ -389,7 +444,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     look.catch(() => {});
     early.current = { key: askedKey, look };
     return () => leave.abort();
-  }, [index, askedKey]);
+  }, [at, askedKey]);
 
   const speedEnd = () => {
     if (bite.k !== 'speed') return;
@@ -475,6 +530,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
       let strong = false;
       // The engine's answer to your move is kept, to play it out.
       let reply = '';
+      const { signal } = abort.current;
       try {
         strong = await goodEnough({
           analyse: async (fen, options) => {
@@ -482,8 +538,9 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
             if (fen !== bite.fen) reply = found.best;
             return found;
           },
-        }, bite.fen, uci, abort.current.signal);
+        }, bite.fen, uci, signal);
       } catch (e) { if ((e as Error).name === 'AbortError') return; }
+      if (signal.aborted) return;
       if (strong) return finishBite(`${sanOf(bite.fen, uci)} is strong too`, bite.why);
       return wrong(uci, reply, before);
     }
@@ -545,7 +602,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
 
   /** The one result of a play-out; playing it again afterwards changes nothing. */
   const playedOut = (ok: boolean) => {
-    if (scored.current === bite.id) return;
+    if (looking || scored.current === bite.id) return;
     scored.current = bite.id;
     if (counted.current === bite.id) return;
     counted.current = bite.id;
@@ -555,9 +612,33 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     tried();
   };
 
+  const goBack = () => {
+    if (!looking) {
+      held.current = {
+        place: placeNow(),
+        screen: { view, step, hits, struck, hinted, here: slips.current.here, picked, tapped, note, arrow },
+      };
+    }
+    const to = stepBack(at);
+    clear(queue[to]!);
+    setBack(to);
+  };
+
   const next = () => {
+    if (back !== null) {
+      const to = stepForward(back, index);
+      if (to === null) {
+        resume.current = held.current!.place;
+        returning.current = held.current!.screen;
+      }
+      clear(queue[to ?? index]!);
+      return setBack(to);
+    }
     if (bite.k === 'show' || bite.k === 'note' || bite.k === 'play') setCleared((c) => c + 1);
-    if (index + 1 < queue.length) return setIndex(index + 1);
+    if (index + 1 < queue.length) {
+      clear(queue[index + 1]!);
+      return setIndex(index + 1);
+    }
     const t = tally.current;
     onEnd({ asked: t.asked, right: t.right, combo: t.combo, ms: t.moves ? t.ms / t.moves : 0 });
   };
@@ -602,12 +683,24 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
     : bite.k === 'show' && bite.arrows.length ? 'What the arrows show' : bite.k === 'show' && bite.marks.length ? 'The marked squares'
       : bite.k === 'tap' && wantsAll(bite) ? 'Tap the squares' : PROMPT[bite.k];
 
-  const frame = (board: ComponentChildren, panel: ComponentChildren, actions: ComponentChildren, title = heading) => (
-    <main class="bs bite">
+  // Back to an earlier screen, and from the first one to the lesson before. A test has neither.
+  const busy = state === 'ask' && !ready;
+  const backButton = !retry ? null
+    : looking ? at > 0 && <Button icon="back" label="Back a step" onClick={goBack} disabled={busy} />
+      : at > 0 ? <BackStep onClick={goBack} disabled={busy} />
+        : previous && <BackStep onClick={previous}>Previous lesson</BackStep>;
+  // A question with choices has no other button, so the board gives up the room this one takes.
+  const cramped = bite.k === 'choice' && !!backButton;
+
+  /** `over`: Continue is showing, so there is no forward arrow. */
+  const frame = (board: ComponentChildren, panel: ComponentChildren, actions: ComponentChildren, over: boolean) => (
+    <main class={`bs bite${cramped ? ' cramped' : ''}`}>
       <header class="bs-head">
         <Button variant="ghost" icon="back" label="Leave" onClick={onBack} />
         <div class="bite-top">
-          {name && <span class="bite-name">{name}</span>}
+          {(name || looking) && (
+            <span class="bite-name">{!looking ? name : bite.id.endsWith('~') ? 'Looking back' : `Looking back: step ${at + 1} of ${bites.length}`}</span>
+          )}
           <div class="bite-bar" role="progressbar" aria-valuenow={cleared} aria-valuemax={bites.length}>
             <i style={{ width: `${(cleared / bites.length) * 100}%` }} />
           </div>
@@ -617,23 +710,28 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
       {help && helping && (
         <Sheet title={help.title} onClose={() => setHelping(false)}>{help.body(() => setHelping(false))}</Sheet>
       )}
-      <div class="bite-head"><h1>{title}</h1><p>{question}</p></div>
+      <div class="bite-head"><h1>{heading}</h1><p>{question}</p></div>
       <div class="bs-board">{board}</div>
       <section class="bs-panel" aria-live="polite">{panel}</section>
-      <footer class="bs-actions">{actions}</footer>
+      <footer class="bs-actions">
+        {backButton}
+        {actions}
+        {looking && !over && <Button icon="next" label="Forward a step" onClick={next} disabled={busy} />}
+      </footer>
     </main>
   );
 
   if (bite.k === 'play') {
+    // Looked at again it starts afresh, and the attempt kept for the live one is left alone.
     return (
-      <PlayStep key={bite.id} keepAs={`unit:${bite.id}`} step={{ k: 'play', fen: bite.fen, goal: bite.goal, text: bite.ask }} title={PROMPT.play} sub="" explain
+      <PlayStep key={looking ? `${bite.id}:back` : bite.id} keepAs={looking ? undefined : `unit:${bite.id}`} step={{ k: 'play', fen: bite.fen, goal: bite.goal, text: bite.ask }} title={PROMPT.play} sub="" explain
         maxMoves={bite.maxMoves} onBack={onBack} onNext={next}
         onResult={(ok, _, abandoned) => { if (!abandoned) playedOut(ok); }}
         finished={(ok, again) => <>
           {!ok && <Button icon="refresh" onClick={again}>Again</Button>}
           <Button variant="primary" onClick={next}>Continue</Button>
         </>}
-        layout={(parts) => frame(parts.board, parts.panel, parts.actions)} />
+        layout={(parts) => frame(parts.board, parts.panel, parts.actions, parts.over)} />
     );
   }
 
@@ -680,6 +778,7 @@ export function BiteSession({ bites, orientation: fixed, onBack, onMiss, onEnd, 
         {canHint && <Button icon="hint" disabled={!ready || hintsLeft <= 0} onClick={hint}>Hint</Button>}
         {canShow && <Button disabled={!ready} onClick={showMe}>Show me</Button>}
       </> : null,
+    done || bite.k === 'show' || bite.k === 'note',
   );
 }
 

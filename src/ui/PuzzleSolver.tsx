@@ -7,7 +7,7 @@ import { findClue, lookFor } from '../core/clue';
 import { getEngine } from '../core/engine';
 import { judge, type Verdict as Judged } from '../core/judge';
 import { analyseLink } from '../core/position';
-import { PuzzleRun } from '../core/puzzle';
+import { playedOut, PuzzleRun, untouched } from '../core/puzzle';
 import { play } from '../core/sound';
 import { themeLabel } from '../core/stats';
 import { mainTheme, THEMES } from '../core/themes';
@@ -60,6 +60,14 @@ interface Props {
   doneActions?: ComponentChildren;
   onNext: () => void;
   nextLabel?: string;
+  /** The same in a word, for the narrow button beside a solution. */
+  nextShort?: string;
+  /** Inside a lesson: back to the step before, offered until the puzzle is solved or shown. */
+  onPrev?: () => void;
+  /** A puzzle done before, opened solved. Nothing about it is recorded, a retry included. */
+  done?: boolean;
+  /** Offered while this puzzle is untouched: the one finished before it. */
+  onLast?: () => void;
 }
 
 type Status = 'waiting' | 'your' | 'good' | 'wrong' | 'solved' | 'showing';
@@ -80,14 +88,17 @@ function atOnce(fen: string, uci: string): string {
 export function PuzzleSolver(p: Props) {
   const latest = useRef(p);
   latest.current = p;
-  const run = useRef(new PuzzleRun(p.puzzle));
+  const [before] = useState(() => (p.done ? playedOut(p.puzzle) : null));
+  const run = useRef(before ?? new PuzzleRun(p.puzzle));
   if (import.meta.env.DEV) Object.assign(window, { __run: run.current });
   const color = run.current.color;
   const opening = useMemo(() => replay(p.puzzle.fen, p.puzzle.moves.slice(0, 1)).fens[1]!, []);
-  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>(() => p.study
+  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>(() => before
+    ? { fen: before.chess.fen(), last: before.last ? [before.last.from, before.last.to] : null }
+    : p.study
     ? { fen: opening, last: [p.puzzle.moves[0]!.slice(0, 2), p.puzzle.moves[0]!.slice(2, 4)] }
     : { fen: p.puzzle.fen, last: null });
-  const [status, setStatus] = useState<Status>(p.study ? 'showing' : 'waiting');
+  const [status, setStatus] = useState<Status>(before ? 'solved' : p.study ? 'showing' : 'waiting');
   const [hint, setHint] = useState<Hint>(NO_HINT);
   const [miss, setMiss] = useState<Miss | null>(null);
   const [arrows, setArrows] = useState<Arrow[]>([]);
@@ -97,6 +108,8 @@ export function PuzzleSolver(p: Props) {
   const [solvedMs, setSolvedMs] = useState<number | null>(null);
   const started = useRef(Date.now());
   const reported = useRef(false);
+  /** A move has been tried. */
+  const moved = useRef(false);
   /** Any miss or help on this puzzle, kept across retries. */
   const stained = useRef(false);
   const timers = useRef<number[]>([]);
@@ -110,7 +123,7 @@ export function PuzzleSolver(p: Props) {
   const moves = Math.max(1, Math.floor(p.puzzle.moves.length / 2));
 
   const report = () => {
-    if (reported.current || latest.current.study) return;
+    if (reported.current || latest.current.study || latest.current.done) return;
     reported.current = true;
     const r = run.current;
     latest.current.onResult({ wrong: r.failed, hint: r.usedHelp, ms: Date.now() - started.current, moves });
@@ -144,7 +157,7 @@ export function PuzzleSolver(p: Props) {
   }, []);
 
   useEffect(() => {
-    if (!p.study) begin();
+    if (!p.study && !p.done) begin();
     // The engine takes a moment to start, so wake it before it is needed.
     if (!p.strict) void getEngine().analyse(START_FEN, { depth: 1 }).catch(() => {});
     return () => {
@@ -209,6 +222,7 @@ export function PuzzleSolver(p: Props) {
   };
 
   const onMove = (uci: string) => {
+    moved.current = true;
     const r = run.current;
     const before = r.chess.fen();
     const wasFailed = r.failed;
@@ -380,7 +394,7 @@ export function PuzzleSolver(p: Props) {
     status === 'showing' ? <Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />
       : solved ? (
         <Verdict tone="good" color={side} san={playedSan}
-          title={!missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
+          title={p.done && solvedMs === null ? 'The answer' : !missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
       ) : hint.step ? <Verdict tone="info" color={side} title={['', 'Look for this', 'The piece', 'The move'][hint.step]!} />
         : status === 'wrong' && miss ? <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
           : status === 'good' ? <Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move, keep going" />
@@ -398,6 +412,7 @@ export function PuzzleSolver(p: Props) {
   const solutionAct = <Act icon="eye" label="Solution" onClick={solution} disabled={!canAsk} />;
   const nextLabel = p.nextLabel ?? 'Next';
 
+  const prevAct = p.onPrev && <Act icon="back" label="Back" onClick={p.onPrev} />;
   const actions = p.strict ? (
     p.onSkip && !solved && status !== 'wrong' ? <Button onClick={p.onSkip}>Skip this one</Button> : null
   ) : status === 'showing' ? (
@@ -406,7 +421,7 @@ export function PuzzleSolver(p: Props) {
       {cursor === last
         ? <Button variant="primary" icon="refresh" onClick={playIt}>Play it</Button>
         : <Button variant="primary" icon="next" onClick={() => goTo((cursor ?? 0) + 1)}>Next move</Button>}
-      <Act icon="arrow" label={p.nextLabel ?? 'Next puzzle'} onClick={p.onNext} />
+      <Act icon="arrow" label={p.nextShort ?? p.nextLabel ?? 'Next puzzle'} onClick={p.onNext} />
     </>
   ) : solved ? (
     <>
@@ -418,13 +433,20 @@ export function PuzzleSolver(p: Props) {
     </>
   ) : status === 'wrong' ? (
     <>
+      {prevAct}
       {hintAct}
       <Button variant="primary" icon="refresh" onClick={() => { takeBack(); setStatus(run.current.index > 1 ? 'good' : 'your'); setMiss(null); }}
         disabled={!miss?.judged}>Retry</Button>
       {solutionAct}
     </>
   ) : (
-    <>{hintAct}<span class="gap" />{solutionAct}</>
+    <>
+      {prevAct}
+      {hintAct}
+      {p.onLast && untouched({ status, moved: moved.current, hint: hint.step, reported: reported.current })
+        ? <Button variant="ghost" onClick={p.onLast}>Last puzzle</Button> : <span class="gap" />}
+      {solutionAct}
+    </>
   );
 
   const onBoard = view.last?.[1];
@@ -442,7 +464,7 @@ export function PuzzleSolver(p: Props) {
       board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={marks} movable={open ? color : false} onMove={onMove}>
         <Overlay orientation={color} badge={badge} />
       </Board>}
-      card={!p.run && <ScoreCard runs={p.runs} delta={elo - eloAtStart.current} ms={p.study ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
+      card={!p.run && <ScoreCard runs={p.runs} delta={elo - eloAtStart.current} ms={p.study || p.done ? undefined : solvedMs ?? (status === 'waiting' && run.current.index === 0 ? 0 : now - started.current)} />}
       actions={actions}
       onTap={status === 'wrong' && !p.strict && view.fen !== run.current.chess.fen() ? takeBack : undefined}
     />

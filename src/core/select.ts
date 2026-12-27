@@ -1,6 +1,20 @@
 import type { Profile, Puzzle } from './types';
 
 export const targetRating = (elo: number) => elo - 75;
+/** How far a pattern's own rating may take you from your puzzle rating, and what "harder" adds. */
+const REACH = 300, HARDER = 100;
+
+/** How far a set has climbed: up with each right answer, down twice as fast with each miss. */
+export const climb = (results: boolean[]) => results.reduce((c, ok) => Math.max(-150, Math.min(300, c + (ok ? 30 : -60))), 0);
+
+/**
+ * Pattern practice leaves the puzzle rating alone, so it follows the pattern's own rating once there are five
+ * attempts to go on. `harder` is asked for after a set passed, and `results` are the answers of the set so far.
+ */
+export function patternTarget(overall: number, own?: { elo: number; n: number }, harder = false, results: boolean[] = []) {
+  const elo = own && own.n >= 5 ? Math.max(overall - REACH, Math.min(overall + REACH, own.elo)) : overall;
+  return targetRating(elo) + (harder ? HARDER : 0) + climb(results);
+}
 const BROAD = new Set(['middlegame', 'endgame']);
 
 export interface SelectOptions {

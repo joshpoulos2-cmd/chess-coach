@@ -1,6 +1,6 @@
 import openings from '#openings';
 import { useMemo, useRef, useState } from 'preact/hooks';
-import { back, go, store, useStore } from '../app';
+import { back, go, leave, store, useStore } from '../app';
 import { buildUnit, defaultWhy, type Bite, type BuildOptions } from '../core/bites';
 import { crownOf, currentUnit, unitsOf, unlocked, type Unit as PathUnit } from '../core/path';
 import { startPlayIt } from '../core/playIt';
@@ -10,7 +10,7 @@ import { play } from '../core/sound';
 import { thirdCrown } from '../core/cheer';
 import { celebrate } from '../ui/Celebrate';
 import { BegunBar, doneText } from '../ui/Begun';
-import { IntroPage, Remember, useIntros, Words } from '../ui/Intro';
+import { IntroPage, PreviousLesson, Remember, useIntros, Words } from '../ui/Intro';
 import { openingIntro } from '../core/intros';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Loading, Page, Sheet } from '../ui/common';
@@ -18,12 +18,15 @@ import { Crowns } from '../ui/Crowns';
 import { Icon } from '../ui/icons';
 import { Onward } from '../ui/Onward';
 import { usePlanStep } from '../ui/PlanNext';
+import { usePrevious } from '../ui/usePrevious';
 import { useTracks } from '../ui/useTracks';
 
 export function PathScreen({ id }: { id: string }) {
   const p = useStore().data.profile;
   const o = openings.find((x) => x.id === id);
   const [locked, setLocked] = useState<PathUnit | null>(null);
+  /** A passed unit tapped: the whole lesson again, or practice. */
+  const [passed, setPassed] = useState<PathUnit | null>(null);
   if (!o) { go('/learn/openings', true); return null; }
   const units = unitsOf(o);
   // A unit left part way comes first, the one worked on last before any other.
@@ -42,7 +45,7 @@ export function PathScreen({ id }: { id: string }) {
           return (
             <li key={u.key} class={`${here ? 'now' : ''}${c ? ' done' : ''}${open ? '' : ' shut'}`}>
               <button type="button" class="node" aria-label={`${u.title}, ${c} of 3 crowns${begun ? `, ${doneText(begun)}` : ''}${open ? '' : ', locked'}`}
-                onClick={() => (open ? go(`/unit/${o.id}/${u.n}`) : setLocked(u))}>
+                onClick={() => (!open ? setLocked(u) : c && !begun ? setPassed(u) : go(`/unit/${o.id}/${u.n}`))}>
                 <b>{u.n + 1}</b>
               </button>
               <div>
@@ -76,15 +79,23 @@ export function PathScreen({ id }: { id: string }) {
           <Button onClick={() => setLocked(null)}>Not now</Button>
         </Sheet>
       )}
+      {passed && (
+        <Sheet title={passed.title} onClose={() => setPassed(null)}>
+          <Button variant="primary" onClick={() => go(`/unit/${o.id}/${passed.n}/again`)}>Do it again</Button>
+          <Button onClick={() => go(`/unit/${o.id}/${passed.n}`)}>Quick practice</Button>
+          <p class="muted small">Do it again has all the explanations. Quick practice is from memory and earns crowns.</p>
+          <Button onClick={() => setPassed(null)}>Not now</Button>
+        </Sheet>
+      )}
     </Page>
   );
 }
 
-export function UnitScreen({ id, n, check }: { id: string; n: number; check: boolean }) {
+export function UnitScreen({ id, n, check, again }: { id: string; n: number; check: boolean; again: boolean }) {
   const o = openings.find((x) => x.id === id);
   const unit = o && unitsOf(o)[n];
-  // Decided once, on entry: the first time shows each move, later runs ask from memory.
-  const [entry] = useState<BuildOptions['mode']>(() => (check ? 'check' : unit && crownOf(store.data.profile, unit) > 0 ? 'practise' : 'learn'));
+  // Decided on entry: the first time shows each move, later runs ask from memory, unless the showing is asked for again.
+  const [entry, setEntry] = useState<BuildOptions['mode']>(() => (check ? 'check' : !again && unit && crownOf(store.data.profile, unit) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
   const key = !unit ? '' : check ? checkKey(unit.key) : unit.key;
   const run = useMemo(() => openUnit(store, key, entry, (m, rng) => (o ? buildUnit(o, n, { mode: m, rng, quizzes: store.data.profile.settings.quizzes }) : [])), [id, n, round]);
@@ -95,6 +106,7 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const plan = usePlanStep('opening');
   useTracks();
   const intros = useIntros();
+  const previous = usePrevious(unit?.key ?? '', o && { o, n });
   // The words come before a first go only: not when a place is being taken up again.
   const [read, setRead] = useState(() => !!run.from);
   /** The reason for the first move missed, to look at again. */
@@ -102,7 +114,13 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   if (!o || !unit || !bites.length) { go('/learn/openings', true); return null; }
   const units = unitsOf(o);
   const intro = intros && openingIntro(intros, unit);
-  const toPath = () => back(`/path/${o.id}`);
+  const toPath = () => leave();
+  const goPrevious = previous ? () => go(previous.to, true) : undefined;
+  /** Another go from the end page. A test is kept elsewhere, so from one it is the lesson's own address. */
+  const another = (m: 'learn' | 'practise') => {
+    if (check) return go(`/unit/${o.id}/${n}${m === 'learn' ? '/again' : ''}`, true);
+    missed.current = ''; setEntry(m); setRead(false); setResult(null); setRound(round + 1);
+  };
 
   const miss = (b: Bite) => {
     const ask = b.k === 'move' || b.k === 'watch' ? b : b.k === 'two' ? b.first : null;
@@ -142,9 +160,10 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
           </div>
         </div>
         {passed ? (
-          <Onward done={unit.key} plan={plan} onDone={toPath}
+          <Onward done={unit.key} plan={plan}
             onPlay={n === units.length - 1 ? () => startPlayIt(store, o) : undefined}
-            onAgain={mode !== 'check' ? () => { missed.current = ''; setResult(null); setRound(round + 1); } : undefined} />
+            previous={previous} onAgain={() => another('learn')}
+            onPractise={crownOf(store.data.profile, unit) < 3 ? () => another('practise') : undefined} />
         ) : <>
           <Button variant="primary" block onClick={() => go(`/unit/${o.id}/${n}`, true)}>Learn this lesson</Button>
           <Button block variant="ghost" onClick={toPath}>Done</Button>
@@ -155,7 +174,7 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const startAgain = () => { void run.end(); setRead(false); setRound(round + 1); };
   if (!intros) return <Page title={unit.title} back={toPath}><Loading /></Page>;
   if (intro && mode === 'learn' && !read) {
-    return <IntroPage title={unit.title} can={unit.goal} intro={intro} bites={bites} orientation={o.side} onStart={() => setRead(true)} onBack={toPath} />;
+    return <IntroPage title={unit.title} can={unit.goal} intro={intro} bites={bites} orientation={o.side} onStart={() => setRead(true)} onBack={toPath} previous={previous} />;
   }
   const help = intro && mode !== 'check' ? {
     title: unit.title,
@@ -163,7 +182,8 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
       <Words intro={intro} can={unit.goal} />
       <Button variant="primary" onClick={close}>Close</Button>
       <Button variant="ghost" onClick={() => { close(); startAgain(); }}>Start again</Button>
+      {previous && <PreviousLesson {...previous} />}
     </>,
   } : undefined;
-  return <BiteSession key={round} bites={bites} lesson={run} name={unit.title} help={help} orientation={o.side} onBack={toPath} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
+  return <BiteSession key={round} bites={bites} lesson={run} name={unit.title} help={help} previous={goPrevious} orientation={o.side} onBack={toPath} onMiss={miss} onEnd={end} retry={mode !== 'check'} />;
 }

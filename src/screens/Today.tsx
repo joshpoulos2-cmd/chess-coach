@@ -5,16 +5,17 @@ import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
-import { firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
+import { backupCardDue, firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
 import { readFriend } from '../core/friendStore';
 import { dueCards } from '../core/srs';
-import { streak } from '../core/stats';
+import { dayKey, streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
 import { doneText } from '../ui/Begun';
 import { bossOf, stepsOf, stopTitle } from '../core/ladder';
 import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
-import { RestNote } from '../ui/Habits';
+import { CopyCard } from '../ui/CopyCard';
+import { restedYesterday, RestNote } from '../ui/Habits';
 import { BotsNote, ResetCard } from '../ui/ResetCard';
 import { MiniBoard } from '../ui/MiniBoard';
 import { useStrength } from '../ui/setup';
@@ -45,6 +46,8 @@ export function Today() {
     });
   }, [p.settings.minutes, !p.plan, new Date().toDateString()]);
 
+  // The day's record says whether it was solved: the plan's tick comes with the first try.
+  const solved = !!p.dailies?.[dayKey()]?.solved;
   const course = tracks ? buildCourse(p, tracks) : null;
   const next = course?.next ?? null;
   // How far up its step the next lesson is.
@@ -106,7 +109,7 @@ export function Today() {
         };
       }
       case 'daily': return {
-        title: 'Daily puzzle', line: c.done ? 'Solved today' : 'A new one every day', fen: p.daily?.puzzle.fen ?? FORK,
+        title: 'Daily puzzle', line: solved ? 'Solved today' : c.done ? 'Tried today' : 'A new one every day', fen: p.daily?.puzzle.fen ?? FORK,
         to: '/puzzles/daily', start: 'Start: daily puzzle',
       };
     }
@@ -132,6 +135,8 @@ export function Today() {
         <RestNote />
         <ResetCard />
         <BotsNote />
+        {/* One notice at a time: this one waits for the others. */}
+        {!restedYesterday(p.days) && !p.offerReset && !p.botsNote && backupCardDue(s.data) && <CopyCard />}
         <div class="home-cards">
           {home.cards.map((c) => {
             const x = show(c);
@@ -145,6 +150,12 @@ export function Today() {
             );
           })}
         </div>
+        {/* The daily puzzle is always here: a card of its own, or this row while reviews have its place. */}
+        {!home.cards.some((c) => c.id === 'daily') && (
+          <button type="button" class="home-daily" onClick={() => go('/puzzles/daily')}>
+            <b>Daily puzzle</b><span>{solved ? 'Solved today' : 'Not solved yet'}</span><Icon name="next" size={18} />
+          </button>
+        )}
       </main>
       <div class="home-go">
         <button type="button" class="pz-btn" onClick={() => go(action?.to ?? '/play')}>{action?.start ?? 'Play a game'}</button>

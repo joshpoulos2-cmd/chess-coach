@@ -1,6 +1,6 @@
 import { MiniBoard } from '../ui/MiniBoard';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { back, go, store, useStore } from '../app';
+import { back, go, leave as leaveFor, store, useStore } from '../app';
 import { dailyBand, dailyFraction, validDate } from '../core/dailyPuzzle';
 import { nextSquare, streakTarget } from '../core/practice';
 import { fetchPuzzle, puzzleAt, puzzleById } from '../core/puzzleData';
@@ -133,6 +133,7 @@ export function Daily({ date: asked }: { date?: string }) {
   if (!allowed) { go('/puzzles/daily/calendar', true); return null; }
   const leave = () => back('/puzzles');
   const days = () => go('/puzzles/daily/calendar');
+  const toHome = () => leaveFor((r) => r === '/home' || r === '/', '/home');
   const title = date === today ? 'Daily puzzle' : new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   if (!puzzle) {
     return (
@@ -144,8 +145,8 @@ export function Daily({ date: asked }: { date?: string }) {
   return (
     <PuzzleSolver
       key={puzzle.id} puzzle={puzzle} title={title} sub={record?.solved ? 'Solved' : undefined}
-      right={<Button variant="ghost" icon="today" label="Past days" onClick={days} />}
-      onBack={leave} nextLabel="Calendar" onNext={days}
+      right={<Button variant="ghost" onClick={days}>Past days</Button>}
+      onBack={leave} nextLabel="Back to Home" nextShort="Home" onNext={toHome}
       onResult={(r) => {
         // Only the first try of a date is recorded.
         if (store.data.profile.dailies?.[date]) return;

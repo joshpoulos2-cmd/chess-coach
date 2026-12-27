@@ -3,15 +3,16 @@ import { useState } from 'preact/hooks';
 import type { Step } from '#lessons';
 import { parseUci, sanOf, tryMove } from '../core/chess';
 import { play } from '../core/sound';
+import { BackStep } from './BackStep';
 import { Board } from './Board';
 import { BoardScreen, Button, Feedback } from './common';
 import { SpeakButton, Spoken } from './Speak';
 import { Terms } from './Terms';
 
-interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void; before?: string[]; onSolved?: () => void }
+interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void; before?: string[]; onSolved?: () => void; /** To the step before. */ onPrev?: () => void }
 
 /** Find the move. Hint after one miss, the answer after three. */
-export function MoveStep({ step, title, sub, onBack, onNext, before, onSolved }: Props) {
+export function MoveStep({ step, title, sub, onBack, onNext, before, onSolved, onPrev }: Props) {
   const color = step.fen.split(' ')[1] === 'w' ? 'white' : 'black';
   const [misses, setMisses] = useState(0);
   const [solved, setSolved] = useState<{ fen: string; last: [string, string] } | null>(null);
@@ -45,6 +46,9 @@ export function MoveStep({ step, title, sub, onBack, onNext, before, onSolved }:
           <Feedback title="Your move">{body}</Feedback>}
         <Spoken text={said} />
       </>}
-      actions={solved ? <Button variant="primary" onClick={onNext}>Continue</Button> : null} />
+      actions={<>
+        {onPrev && <BackStep onClick={onPrev} />}
+        {solved && <Button variant="primary" onClick={onNext}>Continue</Button>}
+      </>} />
   );
 }
