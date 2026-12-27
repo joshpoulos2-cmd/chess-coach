@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { wantsAll } from '../src/core/bites';
+import { toBite } from '../src/core/trackBites';
 import { loadTracks, unitsIn } from '../src/core/tracks';
 
 const COUNT: Record<string, number> = { both: 2, two: 2, three: 3 };
@@ -28,4 +29,16 @@ it('names as many squares as the question says', async () => {
     expect(b.ask, at).not.toMatch(/\btap the (square|piece|pawn|file|rank)\b/i);
   }
   expect(several).toBeGreaterThan(20);
+});
+
+it('shows the board from the side the words speak to', async () => {
+  let named = 0;
+  for (const track of await loadTracks()) for (const { unit } of unitsIn(track)) unit.bites.forEach((b, i) => {
+    if (!('side' in b) || !b.side) return;
+    named++;
+    // Only said where it differs from the side to move, and it reaches the player.
+    expect(b.fen.split(' ')[1], unit.id).not.toBe(b.side);
+    expect(toBite(b, `${unit.id}:${i}`).side).toBe(b.side);
+  });
+  expect(named).toBe(23);
 });

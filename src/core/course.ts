@@ -1,22 +1,20 @@
-// The whole course as one trail: every track unit and the units of your openings, in one order.
+// The whole course as one trail: every track unit and the units of your openings, in the order of course.mjs.
 import openings, { type Opening } from '#openings';
+import course, { type PlanChapter, type PlanPart } from '../../content/course.mjs';
 import { placeOf } from './begun';
-import { crownOf, pathOpenings, unitsOf, unlocked, type Unit } from './path';
-import { startStage } from './roadmap';
-import { openIn, trackIcon, unitCrowns, unitsIn, type Section, type Track } from './tracks';
+import { crownOf, pathOpenings, unitsOf, type Unit } from './path';
+import { openingVs } from './repertoire';
+import { trackIcon, unitCrowns, unitsIn, type Placed, type Track } from './tracks';
 import type { Profile } from './types';
 
-/** Which subject goes first within a level; the others take their turn in this order. */
-const SUBJECTS = ['tactics', 'endgames', 'middlegame', 'calculation', 'attack', 'strategy'];
-const OPENINGS_PER_SECTION = 2;
-/**
- * What opens a level, in this order: short and useful first. Everything else at the level follows,
- * the subjects taking turns, so long play-outs and rarer endings come later.
- */
-const FIRST: Record<number, string[]> = {
-  1: ['tactics-free', 'tactics-fork', 'defence-threats', 'endgames-mates', 'defence-early'],
-  2: ['tactics-pin', 'tactics-mate', 'tactics-line', 'calculation-routine', 'middlegame-start', 'tactics-trap'],
-  3: ['tactics-defender', 'calculation-candidates', 'middlegame-breaks', 'attack-finishing', 'tactics-advanced'],
+/** A chapter longer than this is cut in parts. */
+const LONGEST = 6;
+/** Lessons of one opening taken together, at least: a line begun is taught to its end. */
+const BITE = 3;
+/** The lesson on each opening's middlegame, after "middlegame-". */
+const PLANS: Record<string, string[]> = {
+  italian: ['ital-centre', 'ital-knight', 'ital-d5'], e5: ['e5-black'], qgd: ['qgd'], london: ['london'],
+  caro: ['caro'], french: ['french'], sicilian: ['sicilian'], kid: ['kid'],
 };
 
 export interface Stop {
@@ -28,14 +26,15 @@ export interface Stop {
   /** Completes "you will learn to ...". */
   can: string;
   icon: string;
-  /** Heading of the stretch of trail the stop belongs to. */
+  /** Heading of the stretch of trail the stop belongs to: the chapter's title. */
   group: string;
+  part: { n: number; title: string };
+  /** `n` and `of` count within the part. */
+  chapter: { n: number; of: number; title: string; say: string };
+  lesson: { n: number; of: number };
   /** Opening units: the opening's name. */
   opening?: string;
   crowns: number;
-  /** Below the level you started at: there to open, not work left undone. */
-  optional: boolean;
-  open: boolean;
   to: string;
   /** The short test that clears this unit and those before it. */
   check: string;
@@ -45,83 +44,142 @@ export interface Stop {
   fen: string;
 }
 
-export interface Course { stops: Stop[]; next: Stop | null }
+/** `next` is the first lesson not passed; `also` is another left halfway, the latest. */
+export interface Course { stops: Stop[]; next: Stop | null; also: Stop | null }
 
-interface Placing { track: Track; section: Section }
-
-/** Sections by level: those named above, then the subjects in turn, so one never follows itself while another is left. */
-export function orderSections(tracks: Track[]): Placing[] {
-  const rank = (id: string) => (SUBJECTS.includes(id) ? SUBJECTS.indexOf(id) : SUBJECTS.length);
-  const sorted = [...tracks].sort((a, b) => rank(a.id) - rank(b.id));
-  const levels = [...new Set(sorted.flatMap((t) => t.sections.map((s) => s.level)))].sort((a, b) => a - b);
-  const out: Placing[] = [];
-  for (const level of levels) {
-    const queues = sorted.map((track) => track.sections.filter((s) => s.level === level).map((section) => ({ track, section })));
-    for (const id of FIRST[level] ?? []) {
-      const queue = queues.find((q) => q.some((x) => x.section.id === id));
-      if (queue) out.push(...queue.splice(queue.findIndex((x) => x.section.id === id), 1));
-    }
-    let from = 0;
-    while (queues.some((q) => q.length)) {
-      const turn = queues.map((_, i) => (from + i) % queues.length).filter((i) => queues[i]!.length);
-      const pick = turn.find((i) => queues[i]![0]!.track.id !== out.at(-1)?.track.id) ?? turn[0]!;
-      out.push(queues[pick]!.shift()!);
-      from = pick + 1;
-    }
-  }
-  return out;
-}
+type Lesson = Omit<Stop, 'group' | 'part' | 'chapter' | 'lesson' | 'begun'>;
+interface Chapter { title: string; say: string; lessons: Lesson[]; opening?: boolean }
 
 const fenOfUnit = (bites: Track['sections'][number]['units'][number]['bites']) => bites[0]?.fen ?? '';
 
-function openingStops(p: Profile, list: Opening[]): Stop[] {
-  const paths = pathOpenings(p, list).map((o) => ({ o, units: unitsOf(o) }));
-  const longest = Math.max(0, ...paths.map((x) => x.units.length));
-  // The openings take turns: the first unit of each, then the second of each.
-  return Array.from({ length: longest }, (_, n) => paths.flatMap(({ o, units }) => {
-    const u: Unit | undefined = units[n];
-    if (!u) return [];
-    return [{
-      key: u.key, ref: `${o.id}/${u.n}`, kind: 'opening' as const, title: u.title, can: u.goal, icon: 'opening',
-      group: 'Openings', opening: o.name, crowns: crownOf(p, u), optional: false, open: unlocked(p, units, u.n),
-      to: `/unit/${o.id}/${u.n}`, check: `/unit/${o.id}/${u.n}/check`, fen: u.moves[u.to - 1]?.after ?? '',
-    }];
-  })).flat();
+/** The next few lessons of an opening from `at` on, without leaving a line half taught. */
+function nextLines(units: Unit[], at: number): Unit[] {
+  let end = Math.min(at + BITE, units.length);
+  while (end < units.length && units[end]!.line === units[end - 1]!.line && end - at < LONGEST) end++;
+  return units.slice(at, end);
 }
 
-/**
- * The order depends only on the content, your openings and the level you started at, so it is the same
- * from one day to the next. Progress made anywhere counts.
- */
-export function buildCourse(p: Profile, tracks: Track[], list: Opening[] = openings): Course {
-  const sections = orderSections(tracks);
-  const start = Math.min(startStage(p), Math.max(1, ...sections.map((x) => x.section.level)));
-  const lines = openingStops(p, list);
-  const stops: Stop[] = [];
-  for (const { track, section } of sections) {
-    const all = unitsIn(track);
-    for (const { unit, n, section: own } of all) {
-      if (own !== section) continue;
-      const crowns = unitCrowns(p, unit.id);
-      stops.push({
-        key: `t:${unit.id}`, ref: unit.id, kind: 'unit', title: unit.title, can: unit.can, icon: trackIcon(track.id),
-        group: section.title, crowns, optional: section.level < start && !crowns, open: openIn(p, track, n),
-        to: `/drill/${unit.id}`, check: `/drill/${unit.id}/check`, fen: fenOfUnit(unit.bites),
-      });
+/** What a first chapter is called and what it is for: which colour you have, and what it answers. */
+function firstMoves(o: Opening) {
+  if (o.side === 'white') return { title: `${o.name} as White`, say: 'The same first moves every game, so you start from a position you know.' };
+  const vs = openingVs(o);
+  return vs === 'other'
+    ? { title: `${o.name} against other moves`, say: 'Your answer to the quieter first moves, so the opening never catches you out.' }
+    : { title: `${o.name} against ${vs}`, say: `Your answer when White starts with ${vs}, so the opening never catches you out.` };
+}
+
+/** Gives out the lessons of your openings, a few at a time, the openings taking turns. */
+function openingChapters(p: Profile, mine: Opening[]): () => Chapter | null {
+  const paths = mine.map((o) => ({ o, units: unitsOf(o), at: 0, taken: 0 }));
+  let turn = 0;
+  return () => {
+    for (let i = 0; i < paths.length; i++) {
+      const path = paths[(turn + i) % paths.length]!;
+      const { o } = path;
+      const units = nextLines(path.units, path.at);
+      if (!units.length) continue;
+      turn = (turn + i + 1) % paths.length;
+      path.at += units.length;
+      const words = path.taken++ ? { title: `${o.name}, part ${path.taken}`, say: 'More of your opening: the replies you will meet next.' } : firstMoves(o);
+      return {
+        opening: true, ...words,
+        lessons: units.map((u) => ({
+          key: u.key, ref: `${o.id}/${u.n}`, kind: 'opening', title: u.title, can: u.goal, icon: 'opening',
+          opening: o.name, crowns: crownOf(p, u), to: `/unit/${o.id}/${u.n}`, check: `/unit/${o.id}/${u.n}/check`,
+          fen: u.moves[u.to - 1]?.after ?? '',
+        })),
+      };
     }
-    if (section.level >= start) stops.push(...lines.splice(0, OPENINGS_PER_SECTION));
+    return null;
+  };
+}
+
+function cut(c: Chapter): Chapter[] {
+  const pieces = Math.ceil(c.lessons.length / LONGEST);
+  const size = Math.ceil(c.lessons.length / pieces);
+  return Array.from({ length: pieces }, (_, i) => ({
+    ...c, title: i ? `${c.title}, part ${i + 1}` : c.title, lessons: c.lessons.slice(i * size, (i + 1) * size),
+  }));
+}
+
+/** The plan filled in with lessons. Each unit is used once; those the plan leaves out end the last part. */
+function chaptersOf(p: Profile, tracks: Track[], list: Opening[], plan: PlanPart[]) {
+  const all = tracks.flatMap((track) => unitsIn(track).map((at) => ({ ...at, track })));
+  const byId = new Map(all.map((x) => [x.unit.id, x]));
+  const used = new Set<string>();
+  const take = (found: typeof all): Lesson[] => found.filter((x) => !used.has(x.unit.id)).map(({ unit, track }) => {
+    used.add(unit.id);
+    return {
+      key: `t:${unit.id}`, ref: unit.id, kind: 'unit', title: unit.title, can: unit.can, icon: trackIcon(track.id),
+      crowns: unitCrowns(p, unit.id), to: `/drill/${unit.id}`, check: `/drill/${unit.id}/check`, fen: fenOfUnit(unit.bites),
+    };
+  });
+  const mine = pathOpenings(p, list);
+  const yours = new Set(mine.flatMap((o) => (PLANS[o.id] ?? []).map((x) => `middlegame-${x}`)));
+  const opening = openingChapters(p, mine);
+  const lessonsOf = (c: PlanChapter) => take(
+    c.units ? c.units.flatMap((id) => byId.get(id) ?? [])
+      : all.filter((x) => (c.plans
+        ? x.section.id === 'middlegame-plans' && yours.has(x.unit.id) === (c.plans === 'yours')
+        : x.section.id === c.section)),
+  );
+  const parts = plan.map((part) => ({
+    title: part.title,
+    chapters: part.chapters.flatMap((c): Chapter[] => {
+      if (c.opening) return [opening()].flatMap((x) => x ?? []);
+      const lessons = lessonsOf(c);
+      return lessons.length ? cut({ title: c.title!, say: c.say ?? '', lessons }) : [];
+    }),
+  }));
+
+  const last = parts.at(-1);
+  if (!last) return parts;
+  // Opening lessons the plan had no room for go between the chapters of the last part.
+  const over: Chapter[] = [];
+  for (let c = opening(); c; c = opening()) over.push(c);
+  const written = last.chapters;
+  last.chapters = written.flatMap((c, i) => (c.opening || written[i + 1]?.opening ? [c] : [c, ...over.splice(0, 1)]));
+  last.chapters.push(...over);
+  const sections = [...new Set(all.filter((x) => !used.has(x.unit.id)).map((x) => x.section))].sort((a, b) => a.level - b.level);
+  for (const section of sections) {
+    const lessons = take(all.filter((x) => x.section === section));
+    last.chapters.push(...cut({ title: section.title, say: '', lessons }));
   }
-  stops.push(...lines);
-  // A unit begun and not finished comes first, the one worked on last before any other.
-  let latest: { stop: Stop; t: number } | null = null;
+  return parts;
+}
+
+/** The order depends only on the content and your openings, so it is the same from one day to the next. */
+export function buildCourse(p: Profile, tracks: Track[], list: Opening[] = openings, plan: PlanPart[] = course): Course {
+  const stops: Stop[] = chaptersOf(p, tracks, list, plan).filter((part) => part.chapters.length)
+    .flatMap((part, i) => part.chapters.flatMap((c, n) => c.lessons.map((lesson, k) => ({
+      ...lesson, group: c.title, part: { n: i + 1, title: part.title },
+      chapter: { n: n + 1, of: part.chapters.length, title: c.title, say: c.say },
+      lesson: { n: k + 1, of: c.lessons.length },
+    }))));
+  const next = stops.find((s) => !s.crowns) ?? null;
+  let also: { stop: Stop; t: number } | null = null;
   for (const stop of stops) {
     const at = placeOf(p, stop.key);
     if (!at) continue;
     stop.begun = { done: at.done, of: at.of };
-    stop.open = true;
-    if (!latest || at.t > latest.t) latest = { stop, t: at.t };
+    if (stop !== next && (!also || at.t > also.t)) also = { stop, t: at.t };
   }
-  const next = latest?.stop ?? stops.find((s) => !s.crowns && !s.optional) ?? stops.find((s) => !s.crowns) ?? null;
-  if (next) next.open = true;
-  return { stops, next };
+  return { stops, next, also: also?.stop ?? null };
+}
+
+/** The next unit of one track: the first not passed, in the order of the course. */
+export function nextIn(p: Profile, track: Track): Placed | null {
+  const next = buildCourse(p, [track]).stops.find((s) => s.kind === 'unit' && !s.crowns);
+  return unitsIn(track).find((u) => u.unit.id === next?.ref) ?? null;
+}
+
+/**
+ * The units of a track that a passed test on unit `n` clears: it and those before it in the track,
+ * as far as they also come no later in the course.
+ */
+export function clearedBy(p: Profile, track: Track, n: number): Placed[] {
+  const place = new Map(buildCourse(p, [track]).stops.map((s, i) => [s.ref, i]));
+  const all = unitsIn(track);
+  const here = place.get(all[n]!.unit.id)!;
+  return all.slice(0, n + 1).filter((u) => place.get(u.unit.id)! <= here);
 }

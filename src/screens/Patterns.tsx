@@ -77,7 +77,7 @@ function Study({ pattern }: { pattern: Pattern }) {
       if (!m) return setPlaying(false);
       play(m.captured ? 'capture' : 'move');
       setAt({ ply: at.ply + 1, fen: c.fen(), last: [m.from, m.to] });
-    }, at.ply ? 900 : 350);
+    }, at.ply ? 750 : 250);
     return () => clearTimeout(t);
   }, [playing, at.ply]);
 

@@ -35,7 +35,10 @@ const newest = (all: Record<string, BegunUnit>) =>
  */
 export function biteKey(b: Bite): string {
   switch (b.k) {
-    case 'watch': case 'move': return `${b.k} ${b.fen} ${b.uci}`;
+    case 'watch': return `watch ${b.fen} ${b.uci}`;
+    // A question is the same one asked, played or read, so that switching quizzes does not ask it again.
+    case 'move': return b.quiz === undefined ? `move ${b.fen} ${b.uci}` : `choice ${b.fen} ${b.quiz}`;
+    case 'note': return `choice ${b.fen} ${b.answer}`;
     case 'two': return `two ${b.first.fen} ${b.first.uci} ${b.second.uci}`;
     case 'show': return `show ${b.fen} ${b.arrows.join()} ${b.marks.join()}`;
     case 'line': return `line ${b.fen} ${b.moves.map((m) => m.uci).join()}`;
@@ -101,7 +104,7 @@ export interface Lesson {
   end: () => Promise<void>;
 }
 
-const mark = (a: LessonPlace) => [a.index, a.cleared, a.counted, a.again.length, a.slips, a.misses, a.sub, a.tally.asked].join('|');
+const mark = (a: LessonPlace) => [a.index, a.cleared, a.counted, a.again.length, a.slips, !!a.shown, a.misses, a.sub, a.tally.asked].join('|');
 
 /** The queue for a unit: the one that was under way, or a new one. */
 export function openUnit(

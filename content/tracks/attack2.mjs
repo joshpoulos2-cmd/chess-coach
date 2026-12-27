@@ -140,7 +140,7 @@ C('rnb1kbnr/pppp1ppp/8/8/2B1Pp1q/8/PPPP2PP/RNBQK1NR w KQkq - 2 4','You are in ch
 C('r1bq1b1r/ppp3pp/2n1k3/3np3/2B5/2N2Q2/PPPP1PPP/R1B1K2R b KQ - 3 8','Where is a threatened king usually safest?',['Near its own pieces, away from the attackers','On the most open file','Next to the enemy queen'],0,'Head for cover. Count which side has more of your pieces and fewer of theirs.'))),
 
 sec('defence-save','Saving bad positions',3,
-U('defence-save-perpetual','Perpetual check','save a lost-looking game by checking without end',
+U('defence-save-perpetual','Save a draw with checks','save a lost-looking game by checking without end',
 S('6k1/5p1p/6p1/4Q3/8/8/rr3PPP/6K1 w - - 0 1','Black has two rooks against your queen. But if your checks never stop, the game is a draw.',['e5e8']),
 L('r4rk1/pp3p1p/8/8/8/1bn5/P2Q1PPP/6K1 w - - 0 1','You are far behind. Find the checks that do not end.','d2g5|Black has no g pawn, so the queen checks at once.','g8h8','g5f6|Check again along the long diagonal.','h8g8','f6g5|The same position returns, and Black cannot escape it.'),
 M('r4rk1/pp3p1p/8/8/8/8/P1nQ1PPP/1b4K1 w - - 0 1','Save the game.','d2g5','Look for a check that the king can never run away from.','Qg5 starts a perpetual check between g5 and f6.'),

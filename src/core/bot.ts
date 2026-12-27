@@ -84,7 +84,7 @@ export const TRIM: Record<string, number> = { olive: 85, anders: 55 };
 
 /** The choice of move never depends on the clock; only `delay`, how long it appears to take, does. */
 export async function botMove(
-  engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 400 + Math.random() * 800, bot?: Bot,
+  engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 200 + Math.random() * 300, bot?: Bot,
 ): Promise<string> {
   const started = Date.now();
   if (bot && elo < 1400) elo -= TRIM[bot.id] ?? 0;

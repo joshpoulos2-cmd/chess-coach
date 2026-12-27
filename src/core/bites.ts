@@ -13,9 +13,12 @@ export interface Ask { fen: string; prev: { fen: string; uci: string } | null; u
 /** One of your moves in a line, and the reply the app then plays. */
 export interface LineStep { fen: string; uci: string; san: string; why: string; reply: { uci: string; san: string; say?: string } | null }
 
-export type Bite = { id: string } & (
+/** `side` is where the board is seen from, when that is not the side to move. */
+export type Bite = { id: string; side?: 'w' | 'b' } & (
   | ({ k: 'watch' } & Ask)
-  | ({ k: 'move'; /** Set by the tracks: the question, a hint, and unlisted moves go to the engine. */ ask?: string; hint?: string; judge?: boolean } & Ask)
+  | ({ k: 'move'; /** Set by the tracks: the question, a hint, and unlisted moves go to the engine. */ ask?: string; hint?: string; judge?: boolean;
+    /** The right answer of the quiz question this move was made from, so that it is known as the same one. */ quiz?: string } & Ask)
+  | { k: 'note'; fen: string; ask: string; answer: string; why: string }
   | { k: 'show'; fen: string; text: string; arrows: string[]; marks: string[] }
   | { k: 'line'; fen: string; ask: string; moves: LineStep[] }
   | { k: 'play'; fen: string; ask: string; goal: 'win' | 'draw'; maxMoves: number }
@@ -29,7 +32,11 @@ export type Bite = { id: string } & (
 
 /** A tap question with several right squares wants every one of them, unless it says "Tap a ..." or "Tap one ...". */
 export const wantsAll = (b: { ask: string; squares: string[] }) => b.squares.length > 1 && !/\btap (a|an|any|one)\b/i.test(b.ask);
-export const graded = (b: Bite) => b.k !== 'watch' && b.k !== 'show';
+export const graded = (b: Bite) => b.k !== 'watch' && b.k !== 'show' && b.k !== 'note';
+
+/** With quizzes off a written question is read, not asked. */
+export const toNote = (b: Extract<Bite, { k: 'choice' }>): Bite =>
+  ({ id: b.id, side: b.side, k: 'note', fen: b.fen, ask: b.ask, answer: b.options[b.answer]!, why: b.why });
 export const MAX_BITES = 12;
 export const MIN_BITES = 8;
 
@@ -76,6 +83,15 @@ function moveBetween(before: string, after: string): string | null {
   } catch { return null; }
 }
 
+type Punish = NonNullable<OpeningBites['punish']>[number];
+const looked = new WeakMap<Punish, { best: string[]; uci: string | null }>();
+/** The legal answers to a mistake and the move that was the mistake, worked out once. */
+function lookedAt(p: Punish) {
+  let found = looked.get(p);
+  if (!found) looked.set(p, found = { best: p.best.filter((u) => legal(p.fen, u)), uci: p.before ? moveBetween(p.before, p.fen) : null });
+  return found;
+}
+
 type Written = Extract<Bite, { k: 'choice' | 'tap' | 'punish' }>;
 
 /**
@@ -99,8 +115,7 @@ export function written(units: Unit[], data: OpeningBites | undefined): Written[
     if (t.squares.length) place(t.fen, { id: `target${i}`, k: 'tap', fen: t.fen, ask: t.ask, squares: t.squares, why: t.why });
   });
   data?.punish?.forEach((p, i) => {
-    const best = p.best.filter((u) => legal(p.fen, u));
-    const uci = p.before ? moveBetween(p.before, p.fen) : null;
+    const { best, uci } = lookedAt(p);
     if (best.length) place(p.before ?? p.fen, {
       id: `punish${i}`, k: 'punish', fen: p.fen, before: uci ? { fen: p.before!, uci } : null, ask: p.ask, best,
       hint: p.hint ?? 'Look for checks, captures and threats.', why: p.why,
@@ -126,13 +141,15 @@ export interface BuildOptions {
   mode: 'learn' | 'practise' | 'check';
   rng?: () => number;
   data?: OpeningBites;
+  /** Multiple-choice questions and the speed round. Off unless switched on in Settings. */
+  quizzes?: boolean;
 }
 
 /** The queue for one unit. Ids are numbered, since the same position may be asked twice. */
 export const buildUnit = (o: Opening, n: number, options: BuildOptions): Bite[] =>
   queueFor(o, n, options).map((b, i) => ({ ...b, id: `${i}:${b.id}` }));
 
-function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites[o.id] }: BuildOptions): Bite[] {
+function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites[o.id], quizzes }: BuildOptions): Bite[] {
   const units = unitsOf(o, data);
   const unit = units[n];
   if (!unit) return [];
@@ -149,7 +166,7 @@ function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites
   if (mode === 'check') {
     // Six bites from everything up to and including this unit.
     const all = [...older, ...here];
-    const questions = pick(extra.slice(0, n + 1).flat(), 2);
+    const questions = pick(extra.slice(0, n + 1).flat().filter((q) => quizzes || q.k !== 'choice'), 2);
     const moves = pick(all, 6 - questions.length).sort((a, b) => all.indexOf(a) - all.indexOf(b)).map((a) => move(a, 'check'));
     return [...moves, ...questions];
   }
@@ -169,8 +186,10 @@ function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites
     out.push(...here.map((a) => move(a, 'recall')));
   }
   const own = extra[n] ?? [];
-  const questions: Bite[] = pick(own, 3);
-  if (!questions.some((q) => q.k === 'choice')) {
+  // With quizzes off, one written question at most is read as a note, and none is made up.
+  const questions: Bite[] = pick(quizzes ? own : own.filter((q) => q.k !== 'choice'), 3);
+  if (!quizzes && mode === 'learn') questions.push(...pick(own.filter((q) => q.k === 'choice'), 1).map((q) => toNote(q as Extract<Bite, { k: 'choice' }>)));
+  if (quizzes && !questions.some((q) => q.k === 'choice')) {
     const made = reason(o, focus.find((a) => a.why !== defaultWhy(a)) ?? focus[0]!, rng);
     if (made) questions.push(made);
   }
@@ -185,6 +204,7 @@ function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites
   // Short units are filled with more of what came before.
   const more = [...pick(older, MIN_BITES), ...here];
   for (let i = 0; out.length < MIN_BITES - 1 && i < more.length; i++) out.push(move(more[i]!, `again${i}`));
+  if (!quizzes) return out.slice(0, MAX_BITES);
   const known = [...pick(here, 3), ...pick(older, 1)];
   return [...out.slice(0, MAX_BITES - 1), speed(known)];
 }

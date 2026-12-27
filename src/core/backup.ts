@@ -37,7 +37,7 @@ function isBegun(x: Obj) {
   const a = x.at;
   return num(x.t) && ['learn', 'practise', 'check'].includes(x.mode as string) && num(x.seed) && num(x.print) && count(x.of)
     && strs(x.done) && strs(x.missed) && isObj(a) && strs(a.again) && str(a.counted)
-    && [a.index, a.cleared, a.slips, a.misses, a.sub].every(count) && isObj(a.tally) && num(a.tally.ms)
+    && (a.shown === undefined || typeof a.shown === 'boolean') && [a.index, a.cleared, a.slips, a.misses, a.sub].every(count) && isObj(a.tally) && num(a.tally.ms)
     && [a.tally.asked, a.tally.right, a.tally.run, a.tally.combo, a.tally.moves].every(count);
 }
 
@@ -56,7 +56,8 @@ function validate(d: unknown): string | null {
   if (!every(p.days, (x) => num(x.sec) && num(x.puzzles))) return 'daily history';
   if (!every(p.lessons, (x) => num(x.step) && (x.again === undefined || count(x.again)))) return 'lessons';
   if (p.paused !== undefined && !every(p.paused, (x) => num(x.t) && str(x.fen) && strs(x.moves)
-    && [x.flawless, x.missed, x.helped].every((v) => v === undefined || typeof v === 'boolean'))) return 'games under way';
+    && [x.flawless, x.missed, x.helped].every((v) => v === undefined || typeof v === 'boolean')
+    && [x.n, x.found, x.asked].every((v) => v === undefined || count(v)))) return 'games under way';
   if (p.begun !== undefined && !every(p.begun, isBegun)) return 'lessons under way';
   if (!every(p.lines, (x) => num(x.streak))) return 'openings';
   if (!strs(p.repertoire)) return 'repertoire';
@@ -95,7 +96,7 @@ function validate(d: unknown): string | null {
   if (p.banter !== undefined && !validMemory(p.banter)) return 'bot chatter';
   const s = p.settings;
   if (s.textSize !== undefined && !(TEXT_SIZES as readonly unknown[]).includes(s.textSize)) return 'settings';
-  if ([s.swear, s.botChat, s.facts, s.theories, s.autoQueen, s.confirmMove].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
+  if ([s.swear, s.botChat, s.facts, s.theories, s.autoQueen, s.confirmMove, s.quizzes].some((v) => v !== undefined && typeof v !== 'boolean')) return 'settings';
   if (p.botRecord !== undefined && !every(p.botRecord, (x) => num(x.w) && num(x.d) && num(x.l))) return 'opponent records';
   if (p.daily !== undefined && !(isObj(p.daily) && str(p.daily.date) && isPuzzle(p.daily.puzzle))) return 'daily puzzle';
   if (p.dailies !== undefined && !every(p.dailies, (x) => str(x.id) && num(x.rating) && typeof x.solved === 'boolean')) return 'daily puzzles';

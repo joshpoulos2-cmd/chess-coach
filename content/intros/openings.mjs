@@ -18,13 +18,13 @@ export default {
    "3": "Black offers e5 as bait with a knight jump. You trade knights instead of grabbing, and come out ahead in development with a target on d4.",
    "4": "Black wastes a move on h6. You use the free time to open the centre and drive a knight to the edge with e5.",
    "5": "Black defends e5 with f6, which weakens the king. You give up a knight, chase the king with checks and keep the attack going.",
-   "6": "Both sides develop and you jump to g5 at f7. When Black takes on d5 with the knight, you sacrifice on f7 and hunt the exposed king.",
-   "7": "Black's queen comes out early. You open the centre with d4 and e5, gaining time on the queen with each developing move.",
-   "8": "A trap to know: if Black ignores the pin and the threat, you give up your queen and mate with the bishop and two knights.",
+   "6": "Both sides develop, then your knight jumps to g5 and aims at f7. When Black takes on d5 with the knight, you sacrifice on f7 and hunt the exposed king.",
+   "7": "Black's queen comes out early. You open the centre with d4, then hit the queen with e5 and again with Bd3.",
+   "8": "A trap to know: Black pins your knight and thinks it cannot move. It can: if Black takes your queen, your bishop and two knights give mate.",
    "9": "Black ignores your threat on f7 and attacks f2. You take with the bishop, retreat calmly and finish a pawn ahead.",
    "10": "Black gives a pawn to chase your bishop. You retreat without panic, castle and keep the extra pawn.",
    "11": "Black offers the e5 pawn and hopes for tricks. You trade, guard your king with the bishop and use d4 to shut the attack out.",
-   "12": "Black copies you in the Petroff. Your queen wins time against the knight and you finish a pawn ahead with easy development.",
+   "12": "Black copies you in the Petroff. Your queen attacks the knight on e4, and you finish a pawn ahead with easy development.",
    "13": "Black plays the quiet bishop to e7. You push to d5, gain space and reach a roomy position without any trades."
   }
  },
@@ -45,7 +45,7 @@ export default {
    "3": "Black brings the light bishop out as you did. You strike at d5 and b7 and get more space on the queenside.",
    "4": "Black swaps pawns early, which opens the e-file for you. You trade dark bishops and reach a safe, easy position.",
    "5": "Black gives a pawn with e5 and tries tricks on b2. You block with the bishop, develop and chase the queen with your rook.",
-   "6": "A trap to know: if the queen grabs b2, you hit d5, then check with knight and bishop and win the rook in the corner.",
+   "6": "A trap to know: if the queen grabs b2, you hit d5, then check with bishop and knight and win the rook in the corner.",
    "7": "Black hunts your bishop with a knight and a pawn. You take on d6 and then trap the knight, ending a knight for a pawn ahead.",
    "8": "Black plays f5 to hold e4. You develop normally, contest that square with your bishop and offer a trade that opens your h-file.",
    "9": "Black's knight gets in the way of the c-pawn. You push c4 and pile up on d5 before Black can support it well.",
@@ -107,12 +107,12 @@ export default {
   "slip": "Forgetting about f7, especially when a white queen or knight joins the bishop on c4.",
   "keep": "Guard e5 and f7, develop, castle, then hit back in the centre.",
   "lines": {
-   "0": "A quiet Italian from your side: you copy the good development, castle and keep your bishop safe on the long diagonal to f2.",
+   "0": "A quiet Italian from your side: you copy the good development, castle and keep your bishop safe on a7, where it still points at f2.",
    "1": "White brings the queen out early for a quick mate. You defend e5, block with g6 and develop while the queen keeps moving.",
-   "2": "White jumps to g5 at f7. You block with d5, chase the bishop with your knight and give a pawn for a strong initiative.",
+   "2": "White's knight jumps to g5 and aims at f7. You block with d5, chase the bishop with your knight and give a pawn for a strong initiative.",
    "3": "White opens the centre early. You take, attack e4, pin and then free yourself with d5 into a level game.",
    "4": "You push White's bishop back with a6 and b5, then gain queenside space with your knight and c-pawn.",
-   "5": "White plays a quiet knight move. You use a small trick on e4, avoid the mate on f7 and trap a knight in the corner.",
+   "5": "White plays a quiet knight move. You take on e4, stop the mate on f7, then give up a rook to trap a knight in the corner.",
    "6": "White offers the f-pawn. You decline, keep your bishop on the diagonal that stops castling and finish developing comfortably.",
    "7": "White gives a pawn for a fast attack. You counter in the centre with d5, unpin calmly and get active bishops.",
    "8": "White prepares d4 slowly. You hit e4 at once and trade down to a level, simple position.",
@@ -137,7 +137,7 @@ export default {
   "lines": {
    "0": "The classical line: your bishop comes out to f5, survives the chase with h4 and h5, and you finish with no weaknesses.",
    "1": "White pushes to e5. You get the bishop out first, then regroup the knight and keep the bishop safe on h7.",
-   "2": "White swaps pawns on d5. You keep White's bishop off f5, develop actively and trade the strong attacking bishop.",
+   "2": "White swaps pawns on d5 and stops your bishop using f5. You bring it to g4 instead and offer to trade White's f4 bishop.",
    "3": "White brings out both knights first. You pin one, trade it and build a solid shell with e6 and Nd7.",
    "4": "White supports e4 with f3. You keep the lines closed with e6, pin a knight and prepare to swap bishops.",
    "5": "White attacks d5 with c4. You develop, leave White with a lone d pawn and play against it.",
@@ -190,7 +190,7 @@ export default {
    "3": "White swaps on d5. You support d5 with c6, bring a knight to f8 and keep your king very safe.",
    "4": "White plays the quiet Colle. You challenge with c5, develop freely and stop e4 to e5 with your queen.",
    "5": "A trap to know: the pinned knight can still move. You let the queen go, check with the bishop and win a piece.",
-   "6": "White gives a pawn for quick development. You take it, keep the pieces off key squares and build a solid wall with the extra pawn.",
+   "6": "White gives a pawn for quick development. You take it, guard d5 with c6 and e6, and build a solid wall with an extra pawn.",
    "7": "White develops the knight before the c-pawn. You guard with Nbd7, question the bishop and stay solid.",
    "8": "White builds a wall with f4. You get the light bishop out before e6 and develop comfortably.",
    "9": "White pins early with Bg5. You hit the bishop with your knight, attack b2 and make White double pawns.",
@@ -232,7 +232,7 @@ export default {
    "5": "A trap to know: taking on d4 too soon drops your queen. You wait, then take safely and win a pawn.",
    "6": "White forgets to guard b2. Your queen takes it and then more, leaving you a bishop and pawn ahead.",
    "7": "White gives up the centre by trading on d5. You develop freely, damage White's queenside pawns and enjoy a free bishop.",
-   "8": "White prepares a3 with the knight on e2. You take on e4, step the bishop back and pressure the extra knight.",
+   "8": "White prepares a3 with the knight on e2. You take on e4, step the bishop back to e7 and then challenge the knight on e4.",
    "9": "White starts with knights. You take the centre, keep your knight safe and attack the pawn chain from its base.",
    "10": "White puts the queen in front of e4. You switch to queenside space, fianchetto and develop behind it."
   }
@@ -255,7 +255,7 @@ export default {
    "4": "Against the Pirc you set up Be3, Qd2 and f3, then trade the g7 bishop so Black struggles to castle short.",
    "5": "Black's queen grabs at e4 early. You give the pawn, chase with your knight and gain a big lead in development.",
    "6": "Against the Caro-Kann you bring out both knights, win the bishop pair and castle with a comfortable game.",
-   "7": "Black breaks with d5 too early. You take, pin the e4 pawn and win a pawn with simple developing moves."
+   "7": "Black breaks with d5 too early. You take, pin the pawn on e4 and attack it with simple developing moves."
   }
  },
  "scotch": {
@@ -274,7 +274,7 @@ export default {
    "2": "You bring out the other knight before d4. After trades you pin Black's knight and press the d5 pawn.",
    "3": "Black's queen comes out to grab e4. You give the pawn and get a strong attack on a king stuck in the centre.",
    "4": "Black swaps knights, which puts your queen in the middle. You castle long with more space.",
-   "5": "Black props up e5 with d6. You push past to d5, wedge the position and develop with extra room.",
+   "5": "Black props up e5 with d6. You push past to d5, chase the knight and develop with extra room.",
    "6": "Black takes on d4 with the knight first. Your queen reaches the centre and you finish ahead in development.",
    "7": "Black's queen attacks your knight. You swap on c6, protect e4 and castle safely.",
    "8": "Black checks on b4. You block with c3, then trade on b6 and leave Black with doubled pawns.",
@@ -294,7 +294,7 @@ export default {
   "keep": "Knight to c3, then f4, and keep an eye on Qh4.",
   "lines": {
    "0": "Black answers f4 with d5, the best reply. You trade in the centre and castle into open lines with active pieces.",
-   "1": "Black takes on f4. You push e5, send the knight home and win the pawn back far ahead in development.",
+   "1": "Black takes on f4. You push e5 and send the knight home. You are far ahead in development, and the f4 pawn is about to fall.",
    "2": "Black develops the queen's knight. You switch to a calm Italian set-up and win the bishop pair.",
    "3": "Black develops the bishop to c5. You play quietly, swap that bishop with your knight and castle.",
    "4": "Black takes your e4 pawn. Your queen threatens mate, wins the pawn back and trades into a level game.",
@@ -303,7 +303,7 @@ export default {
    "7": "Black only holds e5 with d6. You take the centre with d4 and castle long with a rook on the open file.",
    "8": "You push f4 against d6, pin the knight that guards e5 and protect e4.",
    "9": "Black takes on e4 and develops a knight. You pin it, chase the other knight and open lines for your pieces.",
-   "10": "Black pins your knight with a bishop. You support it, take back towards the centre and prepare to castle long."
+   "10": "Black pins your knight with a bishop. You support it, take back with the d-pawn to open lines and prepare to castle long."
   }
  },
  "kingsgambit": {
@@ -369,7 +369,7 @@ export default {
    "2": "White pushes past to e5. Your bishop gets out freely and you attack the pawn chain with c5 and Qb6.",
    "3": "White develops the knight instead of taking. You trade on e4, then develop quietly with a safe king.",
    "4": "White aims the bishop at f7. You tuck the queen back, pin, trade and finish developing solidly.",
-   "5": "White gives a pawn for speed. You take it, retreat the queen and stop the knight check, staying a pawn up."
+   "5": "White gives a pawn for speed. You take it, retreat the queen and stop a knight jump to b5, staying a pawn up."
   }
  },
  "dragon": {
@@ -480,7 +480,7 @@ export default {
   "keep": "Bishop to g7 first, then challenge the centre.",
   "lines": {
    "0": "White sets up Be3 and Qd2. You expand with a6 and b5 and put both bishops on long diagonals.",
-   "1": "White supports d4 with c3. You develop, castle and then break that base with c5."
+   "1": "White supports d4 with c3. You develop, castle and then strike at d4 with c5."
   }
  },
  "alekhine": {
@@ -527,7 +527,7 @@ export default {
   "lines": {
    "0": "The classical line: you win the pawn back, support the knight with d5 and develop actively with a safe king.",
    "1": "White trades your knight on c3. You block the e-file with your bishop and get ready to castle long.",
-   "2": "White plays d4 instead of taking. You keep a central knight, trade it off and hold d5 with c6."
+   "2": "White plays d4 instead of taking. You keep your knight on e4, trade off White's and hold d5 with c6."
   }
  },
  "accdragon": {
@@ -647,7 +647,7 @@ export default {
   "slip": "Sitting still, so that White's central pawns advance before your b5 push arrives.",
   "keep": "Rook to e8, bishop on g7, then push b5.",
   "lines": {
-   "0": "The classical line: you fianchetto, pressure e4 with the rook and bring a knight to c7 to support b5.",
+   "0": "The classical line: you fianchetto, pressure e4 with the rook and send a knight by a6 to c7 to support b5.",
    "1": "White fianchettoes too. You use a6 and Re8, then a knight to d7, preparing b5."
   }
  },
@@ -697,7 +697,7 @@ export default {
   }
  },
  "jobava": {
-  "idea": "Play d4, Nc3 and Bf4. The knight and bishop both eye c7 and the b5 square, while e3, Nf3 and sometimes Ne5 complete the set-up.",
+  "idea": "Play d4, Nc3 and Bf4. The bishop eyes c7, and the knight can jump to b5 to attack it too, while e3, Nf3 and sometimes Ne5 complete the set-up.",
   "why": "It keeps the easy London shape but creates earlier threats. It suits players who want something sharper with little theory.",
   "spot": [
    "Your knight stands on c3 in front of the c-pawn.",
@@ -709,7 +709,7 @@ export default {
   "lines": {
    "0": "Black plays e6 and offers a bishop trade. You step back to g3 and develop with a level, easy game.",
    "1": "Black fianchettoes. You develop quietly, plant a knight on e5 and keep long castling possible.",
-   "2": "Black stops the knight check with a6. You trade on c5 to open lines, castle and plan e4."
+   "2": "Black stops the knight jump to b5 with a6. You trade on c5 to open lines, castle and plan e4."
   }
  },
  "kia": {
@@ -754,7 +754,7 @@ export default {
   "slip": "Attacking with f5 or the queen before the other pieces are developed.",
   "keep": "Nc3, develop, castle, then advance on the kingside.",
   "lines": {
-   "0": "With f4 and Bb5 you invite a knight trade, then settle into a sharp but roughly level middlegame.",
+   "0": "With f4 and Bb5 you let Black swap a knight for your bishop, then settle into a sharp but roughly level middlegame.",
    "1": "With g3 you develop slowly and safely, adding f4 for kingside space before meeting the knight on d4."
   }
  },
@@ -784,7 +784,7 @@ export default {
   "slip": "Forgetting e4 while looking at f7, and dropping that pawn to a knight.",
   "keep": "Guard e4 with d3, then develop the knights.",
   "lines": {
-   "0": "Black prepares d5. You retreat the bishop and use a knight jump at f7 to win the pawn back.",
+   "0": "Black prepares d5. You retreat the bishop, then jump to g5 with the knight, aiming at f7, and win the pawn back.",
    "1": "Black develops the bishop to c5. You swap it off with your knight and then break with f4.",
    "2": "Black develops the queen's knight. You arrive at a quiet Italian with a safe king."
   }

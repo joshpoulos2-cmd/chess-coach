@@ -91,13 +91,16 @@ describe('a unit begun', () => {
     delete old.profile.begun;
     expect(readBackup(exportJson(old)).data.profile.begun).toEqual({});
   });
-  it('is what comes next on the trail, the latest first', async () => {
+  it('is taken up from the trail: next if it is next, offered beside it if not', async () => {
     const { store } = await fresh();
     const track = { id: 'tactics', name: 'T', blurb: '', sections: [{ id: 's', title: 'S', level: 1, units: ['a', 'b', 'c'].map((id) => ({ id, title: id, can: id, bites: [] })) }] };
-    expect(buildCourse(store.data.profile, [track], []).next!.key).toBe('t:a');
+    const look = () => buildCourse(store.data.profile, [track], [], [{ title: 'P', chapters: [{ title: 'C', section: 's' }] }]);
+    expect([look().next!.key, look().also]).toEqual(['t:a', null]);
     save(openUnit(store, 't:c', 'learn', list(1, 2, 3), 1), at());
-    const next = buildCourse(store.data.profile, [track], []).next!;
-    expect([next.key, next.open, next.begun]).toEqual(['t:c', true, { done: 2, of: 3 }]);
+    const { next, also } = look();
+    expect([next!.key, also!.key, also!.begun]).toEqual(['t:a', 't:c', { done: 2, of: 3 }]);
+    save(openUnit(store, 't:a', 'learn', list(1, 2, 3), 1), at());
+    expect([look().next!.begun, look().also!.key]).toEqual([{ done: 2, of: 3 }, 't:c']);
   });
 });
 

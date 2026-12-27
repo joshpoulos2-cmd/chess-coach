@@ -1,5 +1,7 @@
 // Endgames track, second file: rook, minor piece, queen and practical endings.
 // Endings of seven pieces or fewer were checked against the tablebase.
+/** Seen from Black's side, whoever is to move. */
+const fromBlack = (b) => ({ ...b, side: 'b' });
 const S=(fen,text,arrows,marks)=>({k:'show',fen,text,arrows,marks});
 // Lines: ['e2e4',why] is the learner's move, 'e7e5' or {r,say} is the reply.
 const L=(fen,ask,...ms)=>({k:'line',fen,ask,moves:ms.map(m=>Array.isArray(m)?{u:m[0],why:m[1]}:typeof m=='string'?{r:m}:m)});
@@ -340,8 +342,8 @@ const oppdraw=U('oppdraw','Opposite bishops: the blockade','hold a draw with bis
   ['d6e6','Stand in front of the pawn on a square the other bishop never touches.'],'c1a3',
   ['d7c6','Keep the bishop on the long diagonal, where it can wait.'],'a3c5',
   ['c6b7','A quiet waiting move. White has no way through.']),
- T('8/4b3/3k4/3P4/2P1K3/7B/8/8 w - - 3 3','Tap a black piece that White\'s bishop can never attack.','d6 e7',
-  'Both stand on dark squares, and White\'s bishop only travels on light squares.'),
+ fromBlack(T('8/4b3/3k4/3P4/2P1K3/7B/8/8 w - - 3 3','Tap a black piece that White\'s bishop can never attack.','d6 e7',
+  'Both stand on dark squares, and White\'s bishop only travels on light squares.')),
  C(OD,'Which move holds the draw?',['Be7','Ba3','Kf6'],0,
   'Be7 keeps the bishop in the game. The other moves let White\'s pawns break through.'),
  C(OD,'Why are opposite bishops so drawish?',['Each bishop covers squares the other cannot','Bishops cannot stop pawns','The kings are not allowed to move forward'],0,
@@ -571,7 +573,7 @@ const tradebehind=U('tradebehind','Behind? Trade pawns','save a game a piece dow
 
 const TW='6k1/5ppp/r7/P7/8/6P1/5PKP/R7 w - - 0 1';
 const TW2='8/4kp2/r5p1/P6p/7P/4K1P1/5P2/R7 w - - 0 1';
-const twoweak=U('twoweak','Two weaknesses','use a passed pawn to tie down the defender, then attack somewhere else',[
+const twoweak=U('twoweak','Two weaknesses in an ending','use a passed pawn to tie down the defender, then attack somewhere else',[
  S(TW,'Your a-pawn keeps Black\'s rook busy. That is one problem for Black. To win, you make a second one somewhere else.',['g2f3','f3e4']),
  L(TW,'Leave the pawn where it is and bring your king forward.',
   ['g2f3','The king heads out.'],'g8f8',

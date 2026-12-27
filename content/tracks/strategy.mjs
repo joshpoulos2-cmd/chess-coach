@@ -1,4 +1,6 @@
 // Strategy track: structures, weaknesses and judgement. Data only.
+/** Seen from White's side, whoever is to move. */
+const fromWhite = (b) => ({ ...b, side: 'w' });
 const S=(fen,text,more={})=>({k:'show',fen,text,...more});
 // moves: [move, why] is the learner, a string or {r,say} is the reply
 const L=(fen,ask,...moves)=>({k:'line',fen,ask,moves:moves.map(m=>Array.isArray(m)?{u:m[0],why:m[1]}:typeof m=='string'?{r:m}:m)});
@@ -119,7 +121,7 @@ const passed=()=>{
  const d5='2r3k1/5ppp/8/3P4/8/8/5PPP/3R2K1 b - - 0 1';
  return unit('passed','Passed pawns','make a passed pawn, support it and block your opponent’s',[
   S(b5,'A passed pawn has no enemy pawn ahead of it, on its own file or the ones beside it. A rook belongs behind it, gaining room with each step.',{marks:['b5'],arrows:['b1b5']}),
-  T(d5,'Tap the passed pawn.',['d5'],'No black pawn stands on the c, d or e file, so only pieces can stop it.'),
+  fromWhite(T(d5,'Tap the passed pawn.',['d5'],'No black pawn stands on the c, d or e file, so only pieces can stop it.')),
   L(b5,'Your rook is behind the pawn. Bring up the king to help.',
    ['g1f1','Start the king on its way to the pawn.'],'g8f8',
    ['f1e2','Another step. There is no need to rush the pawn.'],'f8e7',
@@ -478,7 +480,7 @@ const opposite=()=>{
 const prophylaxis=()=>{
  const sic='r1bq1rk1/1p2bppp/p1np1n2/4p3/4P3/1NN1B3/PPP1BPPP/R2Q1RK1 w - - 0 1';
  const ita='r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 1';
- return unit('prophylaxis','Ask what they want','find your opponent’s plan and stop it before it starts',[
+ return unit('prophylaxis','Stop their next idea','find your opponent’s plan and stop it before it starts',[
   S(sic,'Before choosing a move, ask what your opponent wants. Here ...b5 and ...Ng4 are both useful for Black.',{arrows:['b7b5','f6g4']}),
   T(sic,'Tap the white piece that ...Ng4 would bother.',['e3'],'From g4 the knight attacks the bishop on e3.'),
   L(sic,'Stop the knight first, then take over d5.',

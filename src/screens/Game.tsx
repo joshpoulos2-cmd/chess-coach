@@ -313,7 +313,7 @@ function Table({ game }: { game: CurrentGame }) {
     const stop = () => thinking.abort();
     signal.addEventListener('abort', stop);
     // The coach has just graded your move, so it answers without a pause of its own.
-    const delay = clock ? Math.max(0, think.current.ms - spent(timer.current)) : lesson ? 300 : undefined;
+    const delay = clock ? Math.max(0, think.current.ms - spent(timer.current)) : lesson ? 120 : undefined;
     const opponent = findBot(game.bot) ?? (game.book ? bookOpponent(game.book) : undefined);
     botMove(getEngine(), fen, game.botElo, thinking.signal, delay, opponent).then(
       (uci) => {

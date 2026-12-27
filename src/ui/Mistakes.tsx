@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { replay, sanOf, tryMove } from '../core/chess';
 import { CLASS_NAME, isError } from '../core/classify';
 import { getEngine } from '../core/engine';
+import { listPlace, pause, pausedAt, unpause } from '../core/paused';
 import { goodEnough } from '../core/practice';
 import { play } from '../core/sound';
+import { store } from '../app';
 import type { Game, GameReview } from '../core/types';
 import { Chess } from 'chess.js';
 import { Board } from './Board';
@@ -18,13 +20,21 @@ export function Mistakes({ game, review, onBack }: { game: Game; review: GameRev
     const r = replay(game.startFen, game.moves);
     return { ...r, list: yourMistakes(game, review, r.fens) };
   });
-  const [n, setN] = useState(0);
-  const [found, setFound] = useState(0);
+  const keepAs = `mistakes:${game.id}`;
+  // Names each mistake by where it is and what was played, so that a new review is not mistaken for the old one.
+  const [names] = useState(() => list.map((j) => `${j}:${game.moves[j]}`));
+  const [from] = useState(() => listPlace(pausedAt(store.data.profile, keepAs), names));
+  const [n, setN] = useState(from?.n ?? 0);
+  const [found, setFound] = useState(from?.found ?? 0);
   const [state, setState] = useState<{ k: 'try' } | { k: 'checking' | 'right' | 'wrong'; uci: string } | { k: 'shown' } | { k: 'error' }>({ k: 'try' });
   const abort = useRef(new AbortController());
   useEffect(() => () => abort.current.abort(), []);
 
   const i = list[n];
+  useEffect(() => { if (i === undefined) void unpause(store, keepAs); }, [i === undefined]);
+  /** One more right or shown. */
+  const settled = (right: number) =>
+    void pause(store, keepAs, { fen: '', moves: names.slice(0, n + 1), n: n + 1, found: right });
   if (i === undefined) {
     return (
       <BoardScreen title="Your mistakes" onBack={onBack} board={<Board fen={fens.at(-1)!} orientation={game.userColor} />}
@@ -44,7 +54,7 @@ export function Mistakes({ game, review, onBack }: { game: Game; review: GameRev
     try {
       const ok = m !== game.moves[i] && await goodEnough(getEngine(), fen, m, abort.current.signal);
       play(ok ? 'success' : 'fail');
-      if (ok) setFound((f) => f + 1);
+      if (ok) { setFound(found + 1); settled(found + 1); }
       setState({ k: ok ? 'right' : 'wrong', uci: m });
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setState({ k: 'error' });
@@ -68,7 +78,7 @@ export function Mistakes({ game, review, onBack }: { game: Game; review: GameRev
       }
       actions={<>
         {(state.k === 'wrong' || state.k === 'error') && <Button onClick={() => setState({ k: 'try' })}>Try again</Button>}
-        {!done && <Button icon="eye" disabled={state.k === 'checking'} onClick={() => setState({ k: 'shown' })}>Show it</Button>}
+        {!done && <Button icon="eye" disabled={state.k === 'checking'} onClick={() => { setState({ k: 'shown' }); settled(found); }}>Show it</Button>}
         {done && <Button variant="primary" onClick={() => { setN(n + 1); setState({ k: 'try' }); }}>{n + 1 === list.length ? 'Finish' : 'Next'}</Button>}
       </>}
     />

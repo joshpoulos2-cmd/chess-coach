@@ -36,8 +36,8 @@ export default {
     keep: 'Hold the square in front, then press the pawn.',
   },
   'strategy-passed': {
-    idea: 'A passed pawn has no enemy pawn ahead of it, either on its file or beside it, so only pieces can stop it from becoming a queen. Put your rook behind it and bring your king.',
-    why: 'The other side has to stop it with something valuable, which leaves the rest of the board weaker or lets it queen.',
+    idea: 'A passed pawn has no enemy pawn ahead of it, on its own file or the ones beside it, so only pieces can stop it from becoming a queen. Put your rook behind it and bring your king.',
+    why: 'The other side must use a piece to stop it, and that piece is then missing everywhere else on the board.',
     spot: ['Look for a pawn with a clear road past all enemy pawns.', 'Find which of your pieces can protect its path.', 'Against one, put a piece or king directly in its way.'],
     slip: 'Pushing the pawn far ahead on its own, where it gets surrounded and captured.',
     keep: 'Support a passed pawn from behind; block theirs from in front.',
@@ -57,7 +57,7 @@ export default {
     keep: 'Free pawn leads, the others follow, king helps.',
   },
   'strategy-sixth': {
-    idea: 'A passed pawn on the sixth rank, two steps from becoming a queen, works like a wedge: an enemy piece must watch it constantly. Bring your heavy pieces up and make that guard choose.',
+    idea: 'A passed pawn on the sixth rank, two steps from becoming a queen, works like a wedge: an enemy piece must watch it constantly. Bring up your queen or rooks and attack that guard.',
     why: 'The defender is effectively playing with fewer pieces, which leads to won material or even mate.',
     spot: ['Find which enemy piece guards the squares ahead of the pawn.', 'Look for ways to pin, swap or chase that guard.', 'If their king is near the pawn, look for mating squares it supports.'],
     slip: 'Pushing on before any piece backs the pawn up, and losing it.',
@@ -129,7 +129,7 @@ export default {
   'strategy-space': {
     idea: 'Space means squares behind your advanced pawns where your pieces can move freely. Use it to shift pieces to the side you want, while theirs trip over each other. Keep pieces on.',
     why: 'You can switch to an attack faster than they can send defenders, but only while the pawns hold.',
-    spot: ['Find which squares your far pawns deny their pieces.', 'Move your least useful piece round behind the pawns.', 'Protect the advanced pawn before they attack it.'],
+    spot: ['Find the squares your advanced pawns take away from their pieces.', 'Move your least useful piece round behind the pawns.', 'Protect the advanced pawn before they attack it.'],
     slip: 'Swapping pieces off and handing the crowded side all the room it lacked.',
     keep: 'More room: regroup, keep pieces on, stay patient.',
   },
@@ -171,7 +171,7 @@ export default {
   'strategy-fix': {
     idea: 'To fix a pawn is to stop it moving, usually by putting your pawn or piece where it blocks or would capture it. A stuck target stays where your pieces can reach it.',
     why: 'Without this step a weak pawn often advances or gets swapped just as you are ready to take it.',
-    spot: ['Choose an enemy pawn that still has a forward move.', 'Find the pawn advance of yours that would freeze it.', 'Leave it on a colour your bishop, if any, can attack.'],
+    spot: ['Choose an enemy pawn that still has a forward move.', 'Find the pawn advance of yours that would freeze it.', 'If you have a bishop, fix the pawn on the colour your bishop uses.'],
     slip: 'Aiming everything at the pawn while it can still step away.',
     keep: 'Freeze the target first, attack it second.',
   },

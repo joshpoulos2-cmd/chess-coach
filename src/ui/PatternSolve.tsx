@@ -49,7 +49,7 @@ export function PatternSolve({ pattern, title, sub, onBack, onResult, onNext, ne
       if (!m) return;
       play(m.captured ? 'capture' : 'move');
       setAt({ fen: c.fen(), ply: r.ply + 1, last: [m.from, m.to] });
-    }, 450);
+    }, 250);
   };
 
   const myTurn = !solved && at.ply % 2 === 0;

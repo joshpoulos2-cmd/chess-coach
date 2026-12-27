@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { findClue } from '../core/clue';
 import { EXAMPLES } from '../core/examples';
+import { pause, stepsDone, unpause } from '../core/paused';
 import { fetchPuzzle, loadIndex } from '../core/puzzleData';
 import { themeProgress } from '../core/puzzleStats';
 import { recordPuzzle, seenPuzzles, seeTheme } from '../core/record';
@@ -96,8 +97,11 @@ function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolea
  * `how` is "back" or "short" when another screen sent you here and expects you back.
  */
 export function Theme({ theme, how }: { theme: string; how?: string }) {
-  const [phase, setPhase] = useState<'lesson' | 'guided' | 'done'>('lesson');
-  const [n, setN] = useState(0);
+  // A short reminder has no guided puzzles, so it neither reads nor forgets the place.
+  const keepAs = how === 'short' ? null : `theme:${theme}`;
+  const [from] = useState(() => (keepAs ? stepsDone(store.data.profile, keepAs, GUIDED) : 0));
+  const [phase, setPhase] = useState<'lesson' | 'guided' | 'done'>(!from ? 'lesson' : from < GUIDED ? 'guided' : 'done');
+  const [n, setN] = useState(from < GUIDED ? from : GUIDED - 1);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState('');
   const [used] = useState(() => new Set<string>());
@@ -107,10 +111,13 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
     if (!known) return go('/puzzles', true);
     void seeTheme(store, theme);
     loadIndex().catch(() => {});
+    if (from > 0 && from < GUIDED) load(from);
   }, [theme]);
+  const forget = () => { if (keepAs) void unpause(store, keepAs); };
+  useEffect(() => { if (phase === 'done') forget(); }, [phase]);
 
   const practise = () => go(`/puzzles/train/${theme}`, true);
-  const leave = () => (how ? back('/puzzles') : practise());
+  const leave = () => { forget(); if (how) back('/puzzles'); else practise(); };
   const load = (i: number) => {
     setError('');
     setPuzzle(null);
@@ -129,7 +136,10 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
       <PuzzleSolver
         key={puzzle.id} puzzle={puzzle} focusTheme={theme} clueNamed title={title} sub={`Guided ${n + 1} of ${GUIDED}`}
         onBack={() => back('/puzzles')}
-        onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' })}
+        onResult={(r) => {
+          void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' });
+          if (keepAs) void pause(store, keepAs, { fen: '', moves: [], n: n + 1 });
+        }}
         onNext={() => (n + 1 < GUIDED ? load(n + 1) : setPhase('done'))}
       />
     );
@@ -145,7 +155,7 @@ export function Theme({ theme, how }: { theme: string; how?: string }) {
       card={<ScoreCard />}
       actions={
         phase === 'done' ? <><Button onClick={() => back('/puzzles')}>Done</Button><Button variant="primary" onClick={practise}>Practise</Button></>
-          : error ? <><Button onClick={practise}>Skip</Button><Button variant="primary" onClick={() => load(n)}>Try again</Button></> : null
+          : error ? <><Button onClick={() => { forget(); practise(); }}>Skip</Button><Button variant="primary" onClick={() => load(n)}>Try again</Button></> : null
       }
     />
   );

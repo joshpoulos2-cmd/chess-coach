@@ -1,6 +1,8 @@
 import { Chess, type Square } from 'chess.js';
 import { useState } from 'preact/hooks';
+import { store } from '../app';
 import { tryMove, uciOf } from '../core/chess';
+import { pause, stepsDone, unpause } from '../core/paused';
 import { play } from '../core/sound';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
@@ -23,7 +25,8 @@ export const PRIMER: Step[] = [
 ];
 
 export function Primer({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
-  const [i, setI] = useState(0);
+  // Back to the page reached, if it was left part way.
+  const [i, setI] = useState(() => stepsDone(store.data.profile, 'primer', PRIMER.length - 1));
   const [after, setAfter] = useState<{ fen: string; last: [string, string] } | null>(null);
   const [miss, setMiss] = useState(0);
   const step = PRIMER[i]!;
@@ -39,8 +42,13 @@ export function Primer({ onDone, onBack }: { onDone: () => void; onBack: () => v
       setMiss((n) => n + 1);
     }
   };
+  const done = () => {
+    void unpause(store, 'primer');
+    onDone();
+  };
   const next = () => {
-    if (i + 1 >= PRIMER.length) return onDone();
+    if (i + 1 >= PRIMER.length) return done();
+    if (i + 1 > stepsDone(store.data.profile, 'primer', PRIMER.length - 1)) void pause(store, 'primer', { fen: '', moves: [], n: i + 1 });
     setI(i + 1);
     setAfter(null);
     setMiss(0);
@@ -48,7 +56,7 @@ export function Primer({ onDone, onBack }: { onDone: () => void; onBack: () => v
   const piece = new Chess(step.fen).get(step.show.slice(0, 2) as Square);
   return (
     <BoardScreen title={step.title} sub={`${i + 1} of ${PRIMER.length}`} onBack={i ? () => { setI(i - 1); setAfter(null); setMiss(0); } : onBack}
-      right={<Button variant="ghost" onClick={onDone}>Skip</Button>}
+      right={<Button variant="ghost" onClick={done}>Skip</Button>}
       board={<Board key={`${i}-${miss}`} fen={after?.fen ?? step.fen} lastMove={after?.last} orientation="white"
         movable={after || !piece ? false : 'white'} onMove={onMove}
         arrows={after ? [] : [{ from: step.show.slice(0, 2), to: step.show.slice(2, 4) }]} />}

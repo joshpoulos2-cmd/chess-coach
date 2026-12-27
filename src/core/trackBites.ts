@@ -1,6 +1,6 @@
 // Turns a track unit into the bite queue the player runs.
 import { Chess } from 'chess.js';
-import type { Bite, LineStep } from './bites';
+import { graded, toNote, type Bite, type LineStep } from './bites';
 import { tryMove } from './chess';
 import type { Placed, TrackBite } from './tracks';
 
@@ -12,6 +12,11 @@ const moveFrom = (fen: string, uci: string) => {
 
 /** Throws when the position or a move in it is not legal. */
 export function toBite(raw: TrackBite, id: string): Bite {
+  const bite = convert(raw, id);
+  return 'side' in raw && raw.side ? { ...bite, side: raw.side } : bite;
+}
+
+function convert(raw: TrackBite, id: string): Bite {
   new Chess(raw.fen);
   switch (raw.k) {
     case 'show':
@@ -51,19 +56,64 @@ export function toBite(raw: TrackBite, id: string): Bite {
 }
 
 export const TEST_BITES = 6;
+/** Notes to read in one unit, with quizzes off. */
+export const MAX_NOTES = 2;
+/** The fewest answers a unit asks for. */
+export const MIN_GRADED = 4;
+
+/** A unit left short without its quiz questions asks the start of its lines again, from memory. */
+function filled(list: Bite[]): Bite[] {
+  const short = MIN_GRADED - list.filter(graded).length;
+  if (short <= 0) return list;
+  const again = list.flatMap((b): Bite[] => {
+    if (b.k !== 'line') return [];
+    const { fen, uci, san, why } = b.moves[0]!;
+    return [{ id: `${b.id}:again`, side: b.side, k: 'move', fen, prev: null, uci, san, why, accept: [uci], judge: true }];
+  }).slice(0, short);
+  // Before the play-out, which ends the unit.
+  const end = list.findIndex((b) => b.k === 'play');
+  return end < 0 ? [...list, ...again] : [...list.slice(0, end), ...again, ...list.slice(end)];
+}
+
+const SAN = /^([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?|O-O(-O)?)$/;
+const sanMove = (fen: string, option: string) => {
+  const san = option.replace(/^\.\.\./, '').replace(/[+#!?]+$/, '');
+  if (!SAN.test(san)) return null;
+  try { return new Chess(fen).move(san); } catch { return null; }
+};
+
+/** With quizzes off: a question whose answers are moves is played on the board, any other is read. */
+export function unquiz(b: Bite): Bite {
+  if (b.k !== 'choice') return b;
+  const right = sanMove(b.fen, b.options[b.answer]!);
+  if (!right || /\b(of these|which of)\b/i.test(b.ask) || b.options.filter((o) => sanMove(b.fen, o)).length < 2) return toNote(b);
+  const uci = right.from + right.to + (right.promotion ?? '');
+  return {
+    id: b.id, side: b.side, k: 'move', fen: b.fen, prev: null, uci, san: right.san, why: b.why, accept: [uci], ask: b.ask, judge: true,
+    quiz: b.options[b.answer]!,
+  };
+}
 
 /**
  * learn: the unit as written. practise: without the showing. check: the test-out, a few
  * questions from this unit and the ones before it in the section.
  * A bite that is broken is left out rather than stopping the unit.
  */
-export function buildTrackUnit(at: Placed, mode: 'learn' | 'practise' | 'check', rng: () => number = Math.random): Bite[] {
-  const bitesOf = (unit: Placed['unit']) => unit.bites.flatMap((raw, i) => {
-    try { return [toBite(raw, `${unit.id}:${i}`)]; } catch { return []; }
-  });
+export function buildTrackUnit(at: Placed, mode: 'learn' | 'practise' | 'check', rng: () => number = Math.random, quizzes = false): Bite[] {
+  const bitesOf = (unit: Placed['unit']) => {
+    const all = unit.bites.flatMap((raw, i) => {
+      try { return [toBite(raw, `${unit.id}:${i}`)]; } catch { return []; }
+    });
+    if (quizzes) return all;
+    // Notes are for a first go only, and only the first few.
+    let notes = mode === 'learn' ? MAX_NOTES : 0;
+    return all.map(unquiz).filter((b) => b.k !== 'note' || notes-- > 0);
+  };
   const here = bitesOf(at.unit);
-  if (mode === 'learn') return here;
-  if (mode === 'practise') return here.filter((b) => b.k !== 'show');
+  if (mode !== 'check') {
+    const asked = mode === 'learn' ? here : here.filter((b) => b.k !== 'show');
+    return quizzes ? asked : filled(asked);
+  }
   const asks = (list: Bite[]) => list.filter((b) => b.k !== 'show' && b.k !== 'play');
   const pick = (list: Bite[], count: number) => {
     const pool = list.map((b, i) => [b, i] as const);
@@ -72,7 +122,7 @@ export function buildTrackUnit(at: Placed, mode: 'learn' | 'practise' | 'check',
   };
   const units = at.section.units;
   const older = units.slice(0, units.indexOf(at.unit)).flatMap((u) => asks(bitesOf(u)));
-  const own = asks(here);
+  const own = quizzes ? asks(here) : filled(asks(here));
   const extra = pick(older, Math.max(2, TEST_BITES - own.length));
   return [...extra, ...pick(own, TEST_BITES - extra.length)];
 }

@@ -8,7 +8,7 @@ import patterns from '#patterns';
 import { unitsIn, type Track } from './tracks';
 
 export const KINDS = {
-  lesson: 'Lessons', unit: 'Path units', opening: 'Openings', endgame: 'Endgames', pattern: 'Checkmate patterns',
+  lesson: 'Lessons', unit: 'Course lessons', opening: 'Openings', endgame: 'Endgames', pattern: 'Checkmate patterns',
   game: 'Model games', bot: 'Opponents', term: 'Glossary',
 };
 export type Kind = keyof typeof KINDS;

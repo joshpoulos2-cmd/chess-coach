@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { posKey, uciOf } from './chess';
+import { clearedBy } from './course';
 import { bumpPlan } from './daily';
 import { today } from './record';
 import { newCard, Rating, review } from './srs';
@@ -21,7 +22,7 @@ export function recordTrackMiss(store: Store, trackId: string, m: Missed) {
   });
 }
 
-/** Crowns after a unit: 1 learned, 2 recalled, 3 without a slip. A test clears everything before it too. */
+/** Crowns after a unit: 1 learned, 2 recalled, 3 without a slip. A test clears the units before it too. */
 export function recordTrackUnit(
   store: Store, track: Track, n: number, mode: 'learn' | 'practise' | 'check', r: { asked: number; right: number },
 ) {
@@ -32,7 +33,7 @@ export function recordTrackUnit(
       p.units = { ...p.units, [crownKey(unitId)]: { c: Math.max(c, unitCrowns(p, unitId)), t } };
     };
     // Units cleared by the test get no time, so "Continue" stays with what you actually did.
-    if (mode === 'check') for (const u of all.slice(0, n)) set(u.unit.id, 1, p.units?.[crownKey(u.unit.id)]?.t ?? 0);
+    if (mode === 'check') for (const u of clearedBy(p, track, n).slice(0, -1)) set(u.unit.id, 1, p.units?.[crownKey(u.unit.id)]?.t ?? 0);
     const id = all[n]!.unit.id;
     const accuracy = r.asked ? r.right / r.asked : 1;
     const had = unitCrowns(p, id);

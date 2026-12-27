@@ -3,9 +3,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { buildUnit, defaultWhy, type Bite, type BuildOptions } from '../core/bites';
 import { crownOf, currentUnit, unitsOf, unlocked, type Unit as PathUnit } from '../core/path';
-import { buildCourse } from '../core/course';
 import { startPlayIt } from '../core/playIt';
-import { loadedTracks } from '../core/tracks';
 import { recordMiss, recordUnit } from '../core/record';
 import { checkKey, dropBegun, finishedKeys, openUnit, placeOf } from '../core/begun';
 import { play } from '../core/sound';
@@ -16,6 +14,7 @@ import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Loading, Page, Sheet } from '../ui/common';
 import { Crowns } from '../ui/Crowns';
 import { Icon } from '../ui/icons';
+import { Onward } from '../ui/Onward';
 import { usePlanStep } from '../ui/PlanNext';
 import { useTracks } from '../ui/useTracks';
 
@@ -31,7 +30,7 @@ export function PathScreen({ id }: { id: string }) {
   const done = units.filter((u) => crownOf(p, u) > 0).length;
   return (
     <Page title={o.name} back={() => back('/learn/openings')}>
-      <p class="muted">{done === units.length ? 'Every unit learned. Go back for more crowns, then play it.' : `${done} of ${units.length} units learned.`}</p>
+      <p class="muted">{done === units.length ? 'Every lesson learned. Go back for more crowns, then play it.' : `${done} of ${units.length} lessons learned.`}</p>
       <ol class="trail">
         {units.map((u) => {
           const c = crownOf(p, u);
@@ -70,7 +69,7 @@ export function PathScreen({ id }: { id: string }) {
       <Button block variant="ghost" icon="learn" onClick={() => go(`/opening/${o.id}`)}>Plans and full lines</Button>
       {locked && (
         <Sheet title={locked.title} onClose={() => setLocked(null)}>
-          <p class="muted">Units open in order. If you know this one already, six quick questions will clear it and the ones before it.</p>
+          <p class="muted">Lessons open in order. If you know this one already, a short test clears it and the ones before it.</p>
           <Button variant="primary" onClick={() => go(`/unit/${o.id}/${locked.n}/check`)}>Take the test</Button>
           <Button onClick={() => setLocked(null)}>Not now</Button>
         </Sheet>
@@ -86,7 +85,7 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   const [entry] = useState<BuildOptions['mode']>(() => (check ? 'check' : unit && crownOf(store.data.profile, unit) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
   const key = !unit ? '' : check ? checkKey(unit.key) : unit.key;
-  const run = useMemo(() => openUnit(store, key, entry, (m, rng) => (o ? buildUnit(o, n, { mode: m, rng }) : [])), [id, n, round]);
+  const run = useMemo(() => openUnit(store, key, entry, (m, rng) => (o ? buildUnit(o, n, { mode: m, rng, quizzes: store.data.profile.settings.quizzes }) : [])), [id, n, round]);
   const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
   const plan = usePlanStep('opening');
@@ -121,26 +120,26 @@ export function UnitScreen({ id, n, check }: { id: string; n: number; check: boo
   if (result) {
     const accuracy = result.asked ? Math.round((100 * result.right) / result.asked) : 100;
     const passed = mode !== 'check' || result.asked - result.right <= 1;
-    // The same next lesson as on the Learn trail and on Home.
-    const onward = passed ? buildCourse(store.data.profile, loadedTracks()).next : null;
     return (
-      <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Unit complete') : 'Not yet'} back={toPath}>
+      <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Lesson complete') : 'Not yet'} back={toPath}>
         {passed && intro && <Remember title={unit.title} can={unit.goal} intro={intro} missed={result.asked - result.right} again={missed.current || undefined} />}
         <div class="unit-end">
           {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={crownOf(store.data.profile, unit)} big /></>}
-          <p class="unit-goal">{passed ? `You can now ${unit.goal}.` : 'Work through the unit and it will stick.'}</p>
+          <p class="unit-goal">{passed ? `You can now ${unit.goal}.` : 'Work through the lesson and it will stick.'}</p>
           <div class="stats">
             <div class="stat"><b>{accuracy}%</b><span>Right first time</span></div>
             <div class="stat"><b>{result.combo}</b><span>Best run</span></div>
             <div class="stat"><b>{result.right}/{result.asked}</b><span>Questions</span></div>
           </div>
         </div>
-        {!passed && <Button variant="primary" block onClick={() => go(`/unit/${o.id}/${n}`, true)}>Learn this unit</Button>}
-        {passed && plan.complete && <Button variant="primary" block onClick={plan.next}>Continue plan</Button>}
-        {onward && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(onward.to, true)}>Next: {onward.title}</Button>}
-        {passed && n === units.length - 1 && <Button variant={plan.complete || onward ? 'secondary' : 'primary'} block onClick={() => startPlayIt(store, o)}>Play it</Button>}
-        {passed && mode !== 'check' && <Button block onClick={() => { missed.current = ''; setResult(null); setRound(round + 1); }}>Again for another crown</Button>}
-        <Button block variant="ghost" onClick={toPath}>Done</Button>
+        {passed ? (
+          <Onward done={unit.key} plan={plan} onDone={toPath}
+            onPlay={n === units.length - 1 ? () => startPlayIt(store, o) : undefined}
+            onAgain={mode !== 'check' ? () => { missed.current = ''; setResult(null); setRound(round + 1); } : undefined} />
+        ) : <>
+          <Button variant="primary" block onClick={() => go(`/unit/${o.id}/${n}`, true)}>Learn this lesson</Button>
+          <Button block variant="ghost" onClick={toPath}>Done</Button>
+        </>}
       </Page>
     );
   }

@@ -1,4 +1,6 @@
 // Tactics track. Positions: classic set-ups, built ones, opening positions, and Lichess puzzle positions (CC0).
+/** Seen from White's side, whoever is to move. */
+const fromWhite = (b) => ({ ...b, side: 'w' });
 const U=(id,title,can,...bites)=>({id,title,can,bites});
 const sec=(id,title,level,...units)=>({id,title,level,units});
 const S=(fen,text,arrows,marks)=>({k:'show',fen,text,...(arrows&&{arrows}),...(marks&&{marks})});
@@ -28,7 +30,7 @@ M('3r2k1/pp3pp1/7p/3n4/2P5/3R3P/PP3PP1/6K1 w - - 0 1','Your pawn and your rook c
 L('6k1/5ppp/2n5/4p3/3P4/5N2/5PPP/4R1K1 w - - 0 1','e5 is attacked three times and defended once. Cash in.','d4e5|Take with the cheapest piece first.','c6e5|Black takes back without counting.','f3e5|Your knight wins theirs, and your rook on e1 still backs it up.'))),
 sec('tactics-fork','Forks',1,
 U('tactics-fork-knight','Knight forks','find a knight move that attacks two pieces at once',
-S('4k1r1/8/5N2/8/8/8/8/4K3 b - - 0 1','A fork attacks two things at once. This knight checks the king and hits the rook. The king must move, so the rook falls.',['f6e8','f6g8']),
+fromWhite(S('4k1r1/8/5N2/8/8/8/8/4K3 b - - 0 1','A fork attacks two things at once. This knight checks the king and hits the rook. The king must move, so the rook falls.',['f6e8','f6g8'])),
 L('7r/pp6/8/2p1k3/5N2/2PP2K1/PP6/8 w - - 2 41','Fork the king and the rook.','f4g6|From g6 the knight checks the king on e5 and attacks the rook on h8.','e5f6','g6h8|Black had to deal with the check first, so the rook is yours.'),
 L('4r3/ppp5/8/3k4/4NKP1/5P2/PP6/8 w - - 5 35','Find the check that wins a rook.','e4f6|The knight hits the king on d5 and the rook on e8 together.','d5e6','f6e8|The rook could not be saved at the same time as the king.'),
 L('8/7p/8/1N1k1p2/4q3/1P2B1P1/4KP2/8 w - - 1 48','The king and queen are a knight fork apart. Find it.','b5c3|The knight checks d5 and attacks the queen on e4.','d5e6','c3e4|A pawn takes back, but a queen for a knight is a huge gain.'),
@@ -37,7 +39,7 @@ T('8/8/8/b3kppp/8/4NPPP/4K3/8 w - - 3 63','Tap the square where your knight fork
 C('2r2bk1/5ppp/8/3N4/8/8/5PPP/3R2K1 w - - 0 1','What should White play?',['Ne7+','h3','Nf6+'],1,'Ne7 looks like a fork, but the bishop on f8 takes the knight. Check that the fork square is safe.'),
 L('8/1p4k1/3N4/8/1P6/3pbP2/P5Kp/8 w - - 0 43','Fork the king and the bishop.','d6f5|The knight checks g7 and attacks the bishop on e3.','g7g6','f5e3|The king moved, and the bishop comes off.')),
 U('tactics-fork-queen','Queen forks','use queen checks that also hit an unguarded piece',
-S('6k1/8/8/b2Q4/8/8/8/6K1 b - - 0 1','The queen attacks in every direction. From d5 it checks the king and also hits the unguarded bishop on a5.',['d5g8','d5a5']),
+fromWhite(S('6k1/8/8/b2Q4/8/8/8/6K1 b - - 0 1','The queen attacks in every direction. From d5 it checks the king and also hits the unguarded bishop on a5.',['d5g8','d5a5'])),
 L('1k3r2/1p6/p5p1/Pq1Q4/8/5B1P/6PK/8 w - - 1 38','Check the king and hit the unguarded rook.','d5d6|The queen checks b8 on one diagonal and attacks f8 on the other.','b8a7','d6f8|Nothing guarded the rook, so it is free.'),
 L('1k6/pp6/6Q1/3r4/3n3P/P2B4/KPP3P1/4q3 w - - 0 32','Find the check that also attacks a rook.','g6g8|The check runs along the back rank and the diagonal hits d5.','b8c7','g8d5|The rook is gone.'),
 L('8/1R6/3p1k2/p2P4/5q2/8/P5P1/4R2K b - - 0 39','Black to move. Fork the king and rook.','f4h4|The queen checks down the h-file and looks along the diagonal at e1.','h1g1','h4e1|The rook had no defender.'),
@@ -46,7 +48,7 @@ T('6k1/p3Qp1p/1pn3p1/8/3P4/2P2NP1/q4PKP/8 w - - 2 26','Tap the square where your
 C('6k1/6pp/4b3/1r6/8/8/5PPP/3Q2K1 w - - 0 1','What should White play?',['Qd5','h3','Qg4'],1,'Qd5 looks like a fork, but both the rook and the bishop can take your queen there.'),
 L('6k1/r1p2pp1/1q1p3p/3P4/P7/2Q4P/R4PP1/6K1 b - - 6 34','Black to move. Check first, then collect.','b6b1|The check on the back rank also attacks the rook on a2.','g1h2','b1a2|The rook had nothing guarding it.')),
 U('tactics-fork-others','Pawn, rook and bishop forks','fork with pawns, rooks and bishops as well',
-S('7k/8/2r1n3/3P4/4P3/8/8/4K3 b - - 0 1','This pawn attacks a rook and a knight at once, and another pawn guards it. Only one of the two can escape. Rooks and bishops can fork too.',['d5c6','d5e6','e4d5']),
+fromWhite(S('7k/8/2r1n3/3P4/4P3/8/8/4K3 b - - 0 1','This pawn attacks a rook and a knight at once, and another pawn guards it. Only one of the two can escape. Rooks and bishops can fork too.',['d5c6','d5e6','e4d5'])),
 C('8/8/2pk1np1/1p6/3KP2P/5N2/6P1/8 w - - 6 45','If e5 forks the king and knight, why can the king not just take the pawn?',['Your king and knight both guard e5','A pawn that gives check is always safe','Kings cannot take pawns'],0,'A fork only works if the forking piece is safe. Here your king on d4 and knight on f3 guard it.'),
 L('8/8/2pk1np1/1p6/3KP2P/5N2/6P1/8 w - - 6 45','Now play the pawn fork.','e4e5|The pawn attacks the king on d6 and the knight on f6.','d6d7','e5f6|The pawn takes the knight.'),
 L('8/4r1k1/4B3/5PPK/8/8/8/8 w - - 5 62','Fork with a pawn, then take.','f5f6|The pawn hits the rook on e7 and checks the king on g7.','g7f8','f6e7|The king can take the pawn back, but you got a rook for it.'),
@@ -57,7 +59,7 @@ T('8/8/1k1np3/8/1PP3p1/4K3/6P1/8 w - - 4 42','Tap the square where a pawn would 
 L('8/2n2kp1/8/6P1/3R1P2/4P1K1/1r6/8 w - - 1 45','Use the seventh rank to fork.','d4d7|The rook checks f7 and attacks the knight on c7.','f7g6','d7c7|The knight had no defender.'))),
 sec('tactics-pin','Pins',2,
 U('tactics-pin-absolute','Pins against the king','pin a piece to the king and win it',
-S('4k3/4q3/8/8/8/8/8/4R1K1 b - - 0 1','The queen is pinned: it may not leave the e-file, because the rook would then be attacking its king.',['e1e8']),
+fromWhite(S('4k3/4q3/8/8/8/8/8/4R1K1 b - - 0 1','The queen is pinned: it may not leave the e-file, because the rook would then be attacking its king.',['e1e8'])),
 L('8/7k/p5p1/6P1/1P5q/P5R1/6K1/8 w - - 0 61','Pin the queen to the king.','g3h3|The queen cannot leave the h-file, because the king stands behind it on h7.','h4h3','g2h3|The king takes back, and you have swapped a rook for a queen.'),
 L('8/p2p1k1p/1p2p3/8/5q2/4R3/5KR1/8 w - - 2 41','The black queen and king share a file. Use it.','e3f3|The rook pins the queen to the king on f7, and your king guards the rook.','f4f3','f2f3|A rook for a queen.'),
 L('8/3b2p1/5pk1/3R3p/5P2/6P1/6KP/8 b - - 5 42','Black to move. Pin the rook.','d7c6|The rook may not move, because your bishop would then check the king on g2.','g2h3','c6d5|The king stepped away too late. The rook is yours.'),
@@ -83,7 +85,7 @@ L('8/2r5/R3pk1p/2b2p2/1Np5/7P/2K5/8 w - - 2 55','This pawn is pinned along the r
 C('6k1/ppp2ppp/8/3p4/1b6/2N5/PPP2PPP/4K3 b - - 0 1','Black to move. What is true about the knight on c3?',['A pawn can attack it and it cannot run','It can jump away next move','Nothing can ever attack it again'],0,'The knight is pinned by the bishop, so ...d4 adds a second attacker it cannot escape.'))),
 sec('tactics-line','Skewers and discovered attacks',2,
 U('tactics-skewer','Skewers','check or attack a big piece and take what stands behind it',
-S('4q3/8/8/4k3/8/8/8/4R1K1 b - - 0 1','A skewer is a pin the other way round. The valuable piece is in front, has to move, and leaves the one behind.',['e1e8']),
+fromWhite(S('4q3/8/8/4k3/8/8/8/4R1K1 b - - 0 1','A skewer is a pin the other way round. The valuable piece is in front, has to move, and leaves the one behind.',['e1e8'])),
 L('2Q5/K7/6p1/7k/8/8/8/7q w - - 3 48','Skewer the king and queen.','c8h8|The check runs down the h-file, with the black queen behind the king.','h5g5','h8h1|The king stepped aside, so the queen falls.'),
 L('8/8/7R/5p2/1r3k2/8/6KP/8 w - - 0 46','Skewer along the rank.','h6h4|The rook checks, and behind the king on the fourth rank is a rook.','f4g5','h4b4|The rook behind is yours.'),
 L('b7/P7/8/3k4/3p4/3Kp3/2P5/5B2 w - - 2 62','Use the long diagonal.','f1g2|The bishop checks d5, and behind the king sits the bishop on a8.','d5c5','g2a8|The skewer wins a bishop.'),
@@ -109,7 +111,7 @@ L('8/8/4b1pB/2p5/2p2P2/2K1k3/8/8 w - - 8 66','Uncover a check and attack a bisho
 L('4k3/pp6/3PK1rp/8/7P/8/8/4R3 w - - 1 37','Even your king can uncover a check.','e6f5|The king steps off the e-file, so your rook checks, and the king also attacks g6.','e8d7','f5g6|The rook is taken.'))),
 sec('tactics-trap','Trapped pieces',2,
 U('tactics-trap-edge','Trapped on the edge','notice when a piece near the edge has no way out',
-S('7k/8/8/n2B4/8/2K5/6P1/8 b - - 0 1','The bishop covers all four squares of the knight on a5. It cannot move safely, and White’s king is close enough to come and take it.',['d5b7','d5b3'],['b7','c6','c4','b3']),
+fromWhite(S('7k/8/8/n2B4/8/2K5/6P1/8 b - - 0 1','The bishop covers all four squares of the knight on a5. It cannot move safely, and White’s king is close enough to come and take it.',['d5b7','d5b3'],['b7','c6','c4','b3'])),
 L('n7/8/P1K2k2/8/8/8/8/8 w - - 5 71','The knight in the corner is nearly stuck. Finish the job.','c6b7|The king covers both of the knight\'s squares, b6 and c7.','f6e5','b7a8|The knight had no safe square, so you take it.'),
 L('7b/8/4k1P1/p2p3N/P1p2K2/8/2P5/8 w - - 1 46','Trap the bishop in the corner.','g6g7|The bishop\'s only way out is to take this pawn, and your knight guards it.','h8g7','h5g7|The bishop is gone.'),
 L('4b3/8/K7/1p6/1P6/P4kPp/7B/8 b - - 0 63','Black to move. Shut in the white bishop.','f3g2|The king attacks h2 and covers g1. The bishop has no safe square.','g3g4','g2h2|The bishop is yours.'),
@@ -132,7 +134,7 @@ L('8/2rq4/QRp1pk2/2Pp3p/3Pp3/4P2P/4KP2/8 b - - 9 32','Black to move. The queen o
 L('8/p7/1p2p3/4P3/3Pr3/2PK2k1/PP3p2/5Q2 b - - 2 43','Black to move. Trap the queen on f1.','e4e1|The rook attacks the queen and the pawn on f2 guards the rook.','f1f2','g3f2|The queen is taken.'),
 T('8/2rq4/QRp1pk2/2Pp3p/3Pp3/4P2P/4KP2/8 b - - 9 32','Black to move. Tap the white piece that is nearly out of squares.','a6','Its own rook is in the way on b6, and your pieces can guard its other squares.'),
 M('8/1ppk1p2/p7/3Pp3/5p2/N2P1R2/PP3KBq/8 w - - 0 30','Which move traps the queen?','f3h3','Attack it along the h-file.','Rh3 attacks the queen. It has no safe square, so it must give itself up.'),
-C('8/1ppk1p2/p7/3Pp3/5p2/N2P3R/PP3KBq/8 b - - 1 30','The rook has come to h3. Why can the queen not slip away to g3 or g1?',['Your king guards g3 and g1','The rook pins the queen','Black pawns fill both squares'],0,'Before you call a queen trapped, check every square it could reach.'))),
+fromWhite(C('8/1ppk1p2/p7/3Pp3/5p2/N2P3R/PP3KBq/8 b - - 1 30','The rook has come to h3. Why can the queen not slip away to g3 or g1?',['Your king guards g3 and g1','The rook pins the queen','Black pawns fill both squares'],0,'Before you call a queen trapped, check every square it could reach.')))),
 sec('tactics-mate','Back rank and mating nets',2,
 U('tactics-back-rank','Back rank mates','mate a king that is stuck behind its own pawns',
 S('7k/7p/3p2p1/8/P1P1q3/1P2Q3/5PPP/6K1 b - - 1 30','White\'s king sits behind three pawns. A check on the first rank leaves it nowhere to go.',['e4b1']),

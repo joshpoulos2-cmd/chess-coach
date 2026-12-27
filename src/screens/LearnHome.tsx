@@ -14,29 +14,27 @@ import { useTracks } from '../ui/useTracks';
 import '../styles/puzzletab.css';
 import '../styles/simple.css';
 
-const STOP_H = 70, PART_H = 104;
+const STOP_H = 70, CHAPTER_H = 104, PART_H = 134;
 
 const tileState = (s: Stop, next: Stop | null) => (s === next || s.begun ? 'now' : s.crowns ? 'done' : 'later');
-const heading = (s: Stop) => (s.opening ? `Openings: ${s.opening}` : s.group);
 
-function StopSheet({ stop, next, onClose }: { stop: Stop; next: Stop | null; onClose: () => void }) {
+function StopSheet({ stop, next, ahead, onClose }: { stop: Stop; next: Stop | null; ahead: boolean; onClose: () => void }) {
   return (
     <Sheet title={stop.title} onClose={onClose}>
       <div class="pzs-head">
         <Tile theme={stop.icon} state={tileState(stop, next)} size={88} />
         <div>
-          <p class="pzs-level">{heading(stop)}</p>
+          <p class="pzs-level">Part {stop.part.n}, chapter {stop.chapter.n}: {stop.chapter.title}</p>
           <p>You will learn to {stop.can}.</p>
         </div>
       </div>
       {stop.crowns > 0 && <Crowns n={stop.crowns} big />}
       {stop.begun && <p class="begun-text">{doneText(stop.begun)}</p>}
-      {stop.optional && <p class="muted small">This is below the level you started at, so it is optional.</p>}
-      {!stop.open && <p class="muted small">This opens after the ones before it. If you know it already, a short test clears it and those.</p>}
+      {ahead && !stop.crowns && <p class="muted small">This comes later in the course. You can take it now, or carry on with {next!.title}. If you know it, the test also clears the lessons before it on the same subject.</p>}
       <div class="pzs-actions">
-        {!stop.crowns && !stop.begun && stop.open && <button type="button" class="pz-btn plain" onClick={() => go(stop.check)}>I know this</button>}
-        <button type="button" class="pz-btn" onClick={() => go(stop.open ? stop.to : stop.check)}>
-          {stop.begun ? 'Continue' : !stop.open ? 'Take the test' : stop.crowns ? 'Play it again' : 'Start'}
+        {!stop.crowns && !stop.begun && <button type="button" class="pz-btn plain" onClick={() => go(stop.check)}>I know this</button>}
+        <button type="button" class="pz-btn" onClick={() => go(stop.to)}>
+          {stop.begun ? 'Continue' : stop.crowns ? 'Play it again' : 'Start'}
         </button>
       </div>
       {stop.begun && (
@@ -70,12 +68,23 @@ export function LearnHome() {
   const [list, setList] = useState(false);
   const [tip, closeTip] = useTip('learn');
   const next = course?.next ?? null;
+  const also = course?.also ?? null;
+  const nextAt = course && next ? course.stops.indexOf(next) : -1;
 
   const items: TrailItem[] = [];
   let at = 0;
   course?.stops.forEach((s, i) => {
-    if (s.group !== course.stops[i - 1]?.group) {
-      items.push({ key: `part:${s.key}`, h: PART_H, draw: () => <div class="pzt-part"><span>{s.group}</span></div> });
+    const prev = course.stops[i - 1];
+    const newPart = s.part.n !== prev?.part.n;
+    if (newPart || s.chapter.n !== prev?.chapter.n) {
+      items.push({
+        key: `head:${s.key}`, h: newPart ? PART_H : CHAPTER_H, draw: () => (
+          <div class="pzt-heads">
+            {newPart && <div class="pzt-part big"><span>Part {s.part.n}: {s.part.title}</span></div>}
+            <div class="pzt-part"><span>{s.chapter.n}. {s.chapter.title}</span></div>
+          </div>
+        ),
+      });
     }
     if (s === (next ?? course.stops.at(-1))) at = items.length;
     const state = tileState(s, next);
@@ -85,7 +94,7 @@ export function LearnHome() {
           <Decor i={i} later={state === 'later'} />
           <button type="button" class={`pzt-stop ${state}`} data-unit={s.ref} style={{ left: `calc(50% + ${trailX(i)}px)` }}
             aria-current={s === next ? 'step' : undefined} onClick={() => setPicked(s)}
-            aria-label={`${s.title}, ${s.begun ? doneText(s.begun) : s.crowns ? 'passed' : s === next ? 'next' : s.optional ? 'optional' : 'ahead'}`}>
+            aria-label={`${s.title}, ${s.begun ? doneText(s.begun) : s.crowns ? 'passed' : s === next ? 'next' : 'ahead'}`}>
             <Tile theme={s.icon} state={state} />
             {s === next && <span class="pzt-next">{s.begun ? 'Continue' : 'Next'}</span>}
             {s.begun && <BegunBar {...s.begun} />}
@@ -95,25 +104,37 @@ export function LearnHome() {
     });
   });
 
+  // The teacher: where you left off, what a new chapter is for, or what the next lesson teaches.
+  const said = next?.begun ? `You are part way through ${next.title}: ${doneText(next.begun)}.`
+    : next ? (next.lesson.n === 1 && next.chapter.say) || `Next you will learn to ${next.can}.`
+    : course ? 'You have passed every lesson. Tap any tile to play it again.' : 'One moment.';
+
   return (
     <main class="pz teal">
       <header class="learn-head">
         <h1>Learn</h1>
         {tip ? <Bubble onClose={closeTip}>{TIPS.learn}</Bubble>
-          : <Bubble>{next?.begun ? `You are part way through ${next.title}: ${doneText(next.begun)}.` : next ? `Next you will learn to ${next.can}.` : course ? 'You have passed every lesson. Tap any tile to play it again.' : 'One moment.'}</Bubble>}
+          : <Bubble>{said}</Bubble>}
       </header>
       {course ? <Trail items={items} at={at} label="Course trail" /> : <div class="pzt"><Loading /></div>}
       <section class="learn-part" aria-label="Where you are">
         <h2>{next ? next.title : 'Every lesson passed'}</h2>
-        {next && <p>{next.begun ? `${doneText(next.begun)}. ` : ''}{heading(next)}</p>}
+        {next && <p>Part {next.part.n}, chapter {next.chapter.n} of {next.chapter.of}: {next.chapter.title}. Lesson {next.lesson.n} of {next.lesson.of}.</p>}
+        {also?.begun && (
+          <button type="button" class="learn-quiet" onClick={() => go(also.to)}>Also started: {also.title}, {doneText(also.begun)}</button>
+        )}
       </section>
       <div class="pz-actions">
         <button type="button" class="pz-btn plain pz-list" aria-label="Lesson list" onClick={() => setList(true)}><ListIcon /></button>
+        {next && !next.begun && <button type="button" class="learn-quiet" onClick={() => go(next.check)}>I know this already</button>}
         <button type="button" class="pz-btn" disabled={!course} onClick={() => (next ? go(next.to) : go('/learn/library'))}>
-          {next?.begun ? 'Continue' : next || !course ? 'Next lesson' : 'Lesson library'}
+          {next?.begun ? 'Continue' : next || !course ? 'Start lesson' : 'Lesson library'}
         </button>
       </div>
-      {picked && <StopSheet stop={picked} next={next} onClose={() => setPicked(null)} />}
+      {picked && (
+        <StopSheet stop={picked} next={next} onClose={() => setPicked(null)}
+          ahead={nextAt >= 0 && course!.stops.findIndex((x) => x.key === picked.key) > nextAt} />
+      )}
       {list && <ListSheet next={next} onClose={() => setList(false)} />}
     </main>
   );

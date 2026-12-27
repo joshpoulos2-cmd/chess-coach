@@ -328,7 +328,7 @@ export default {
     keep: 'Leave the guarded passer where it is and use your king.',
   },
   'endgames-c-majority': {
-    idea: 'A majority is more pawns than them on one side of the board. Advance first the one with no enemy pawn facing it, with the others in support, and one gets through as a passed pawn.',
+    idea: 'A majority means having more pawns than your opponent on one side of the board. Advance first the one with no enemy pawn facing it, with the others in support, and one gets through as a passed pawn.',
     why: 'An extra pawn only counts once it becomes a passer, and the wrong first move can jam them for good.',
     spot: ['Count pawns on each side of the board.', 'Find your pawn with nothing opposite on its column.', 'Ask whether your king should come up first.'],
     slip: 'Pushing a side pawn first and letting one enemy pawn hold up two of yours.',

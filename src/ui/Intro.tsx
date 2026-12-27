@@ -1,5 +1,6 @@
 // A unit's words: the page before its first question, the sheet behind "?", and what the end page repeats.
 import { useEffect, useState } from 'preact/hooks';
+import { go } from '../app';
 import type { Bite } from '../core/bites';
 import { loadedIntros, loadIntros, type Intro, type Intros } from '../core/intros';
 import type { Color } from '../core/types';
@@ -14,30 +15,25 @@ export function useIntros(): Intros | null {
   return all;
 }
 
-export function Words({ intro, can }: { intro: Intro; can: string }) {
+/** `brief` is the page before a lesson: what is needed to begin, the rest folded away. */
+export function Words({ intro, can, brief }: { intro: Intro; can: string; brief?: boolean }) {
   const lesson = intro.line && <><h3>In this lesson</h3><p>{intro.line}</p></>;
-  const whole = (
-    <>
-      <h3>The idea</h3>
-      <p>{intro.idea}</p>
-      {!intro.later && lesson}
-      <h3>Why it matters</h3>
-      <p>{intro.why}</p>
-      <h3>How to spot it</h3>
-      <ul>{intro.spot.map((s) => <li key={s}>{s}</li>)}</ul>
-      <h3>Watch out for</h3>
-      <p>{intro.slip}</p>
-    </>
-  );
+  const spot = <><h3>How to spot it</h3><ul>{intro.spot.map((s) => <li key={s}>{s}</li>)}</ul></>;
+  const why = <><h3>Why it matters</h3><p>{intro.why}</p></>;
+  const slip = <><h3>Watch out for</h3><p>{intro.slip}</p></>;
+  const idea = <><h3>The idea</h3><p>{intro.idea}</p></>;
+  // A later opening unit starts with its own line: the idea of the whole opening has been read.
+  const later = intro.later && lesson;
   return (
     <div class="words">
       <p class="words-can">You will learn to {can}.</p>
-      {intro.later ? <>
-        {lesson}
-        <h3>Watch out for</h3>
-        <p>{intro.slip}</p>
-        <details class="words-more"><summary>About the whole opening</summary>{whole}</details>
-      </> : whole}
+      {!brief ? <>{later}{idea}{!later && lesson}{why}{spot}{slip}</> : <>
+        {later || <><p>{intro.idea}</p>{spot}</>}
+        <details class="words-more">
+          <summary>More about this</summary>
+          {later ? <>{idea}{why}{spot}{slip}</> : <>{lesson}{why}{slip}</>}
+        </details>
+      </>}
     </div>
   );
 }
@@ -74,7 +70,7 @@ export function IntroPage({ title, can, intro, bites, orientation, onStart, onBa
             <Board fen={at.fen} arrows={at.arrows} orientation={orientation ?? (at.fen.split(' ')[1] === 'b' ? 'black' : 'white')} />
           </div>
         )}
-        <Words intro={intro} can={can} />
+        <Words intro={intro} can={can} brief />
       </div>
       <footer class="bs-actions"><Button variant="primary" onClick={onStart}>Start</Button></footer>
     </main>
@@ -82,16 +78,18 @@ export function IntroPage({ title, can, intro, bites, orientation, onStart, onBa
 }
 
 /** At the top of the end page: the one thing to remember, what to look at again, and the way back to the words. */
-export function Remember({ title, can, intro, missed, again }: { title: string; can: string; intro: Intro; missed: number; again?: string }) {
+export function Remember({ title, can, intro, missed, again, lesson }:
+{ title: string; can: string; intro: Intro; missed: number; again?: string; lesson?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <section class="remember">
       <p class="remember-keep"><strong>Remember:</strong> {intro.keep}</p>
       {missed > 0 && <p>You missed {missed}. Look at this again: {again ?? intro.slip}</p>}
-      <Button variant="ghost" icon="info" onClick={() => setOpen(true)}>What this unit teaches</Button>
+      <Button variant="ghost" icon="info" onClick={() => setOpen(true)}>What this lesson teaches</Button>
       {open && (
         <Sheet title={title} onClose={() => setOpen(false)}>
           <Words intro={intro} can={can} />
+          {lesson && <Button icon="learn" onClick={() => go(`/lesson/${lesson}`)}>Read the longer version</Button>}
           <Button onClick={() => setOpen(false)}>Close</Button>
         </Sheet>
       )}

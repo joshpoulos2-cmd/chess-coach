@@ -2,6 +2,8 @@ import { useState } from 'preact/hooks';
 import games, { themeNames } from '#games';
 import openings, { type Opening } from '#openings';
 import { back, go, useStore } from '../app';
+import { modelPlace, pausedAt } from '../core/paused';
+import { buildLine } from '../core/pgn';
 import { levelFor, mastery } from '../core/daily';
 import { crownOf, pathOpenings, unitsOf } from '../core/path';
 import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
@@ -29,9 +31,11 @@ function Games() {
             <List>
               {list.map((g) => {
                 const st = p.models[g.id];
+                const at = pausedAt(p, `model:${g.id}`);
+                const left = at && modelPlace(at, buildLine(g.pgn));
                 return (
                   <Row key={g.id} title={g.title}
-                    sub={`${LEVEL_NAME[g.level]}. ${g.white} vs ${g.black}, ${g.year}${st?.done && st.asked ? `. Found ${st.found} of ${st.asked}` : ''}`}
+                    sub={left ? `Continue, move ${Math.floor(left.pos / 2) + 1}` : `${LEVEL_NAME[g.level]}. ${g.white} vs ${g.black}, ${g.year}${st?.done && st.asked ? `. Found ${st.found} of ${st.asked}` : ''}`}
                     lead={<Icon name={st?.done ? 'check' : 'eye'} />}
                     onClick={() => go(`/model/${g.id}`)} />
                 );
@@ -104,7 +108,7 @@ function Openings() {
               const units = unitsOf(o);
               const done = units.filter((u) => crownOf(p, u) > 0).length;
               return (
-                <Row key={o.id} title={o.name} sub={`${o.side === 'white' ? 'As White' : `As Black ${VS_LABEL[openingVs(o)]}`}, ${done} of ${units.length} units`}
+                <Row key={o.id} title={o.name} sub={`${o.side === 'white' ? 'As White' : `As Black ${VS_LABEL[openingVs(o)]}`}, ${done} of ${units.length} lessons`}
                   lead={<Ring value={units.length ? done / units.length : 0} />} onClick={() => go(`/path/${o.id}`)} />
               );
             })}

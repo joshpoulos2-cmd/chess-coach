@@ -43,12 +43,18 @@
 .learn-head h1 { display: flex; align-items: center; justify-content: center; min-height: 46px; font-size: calc(19px * var(--ts, 1)); font-weight: 800; }
 .learn-head .coach-say { background: var(--raised-2); }
 .learn-head .coach-say::before { border-right-color: var(--raised-2); }
-.pzt-part { position: absolute; top: -13px; left: 12px; right: 12px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: calc(13px * var(--ts, 1)); font-weight: 700; }
+.pzt-heads { position: absolute; top: -13px; left: 12px; right: 12px; }
+.pzt-heads:has(.big) { top: -28px; }
+.pzt-part { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: calc(13px * var(--ts, 1)); font-weight: 700; }
 .pzt-part::before, .pzt-part::after { content: ''; flex: 1; min-width: 12px; height: 1px; background: var(--line); }
-.pzt-part span { max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: calc(26px * var(--ts, 1)); }
+.pzt-part span { max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: calc(26px * var(--ts, 1)); }
+.pzt-part.big { color: var(--text); font-size: calc(16px * var(--ts, 1)); font-weight: 800; }
 .learn-part { flex: none; position: relative; z-index: 3; padding: 4px 14px 8px; background: var(--bg); text-align: center; }
 .learn-part::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 30px; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
 .learn-part h2 { font-size: calc(17px * var(--ts, 1)); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learn-part p { margin-top: 2px; text-wrap: balance; color: var(--muted); font-size: calc(13px * var(--ts, 1)); line-height: 1.35; }
+.learn-quiet { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: calc(14px * var(--ts, 1)); font-weight: 700; line-height: 1.25; text-decoration: underline; }
+.pz-actions .learn-quiet { flex: 0 1 auto; max-width: 9em; }
 .pz .sheet .big-row { min-height: 68px; }
 .pz .sheet .big-row .row-title { font-size: calc(18px * var(--ts, 1)); font-weight: 750; }
 .pz .sheet .big-row .row-lead { color: var(--tile-2, #2ab8ad); }

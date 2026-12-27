@@ -8,10 +8,10 @@ import { BoardScreen, Button, Feedback } from './common';
 import { SpeakButton, Spoken } from './Speak';
 import { Terms } from './Terms';
 
-interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void; before?: string[] }
+interface Props { step: Extract<Step, { k: 'move' }>; title: string; sub: string; onBack: () => void; onNext: () => void; before?: string[]; onSolved?: () => void }
 
 /** Find the move. Hint after one miss, the answer after three. */
-export function MoveStep({ step, title, sub, onBack, onNext, before }: Props) {
+export function MoveStep({ step, title, sub, onBack, onNext, before, onSolved }: Props) {
   const color = step.fen.split(' ')[1] === 'w' ? 'white' : 'black';
   const [misses, setMisses] = useState(0);
   const [solved, setSolved] = useState<{ fen: string; last: [string, string] } | null>(null);
@@ -24,6 +24,7 @@ export function MoveStep({ step, title, sub, onBack, onNext, before }: Props) {
     if (step.best.includes(uci) || c.isCheckmate()) {
       play('success');
       setSolved({ fen: c.fen(), last: [m.from, m.to] });
+      onSolved?.();
     } else {
       play('fail');
       setMisses((n) => n + 1);

@@ -6,11 +6,12 @@
 .words-more summary::before { content: '+'; }
 .words-more[open] summary::before { content: '-'; }
 .words-more[open] { display: flex; flex-direction: column; gap: 6px; }
-/* The page says it above the board. The sheet and the folded part have it in place. */
+/* The page says it above the board. The sheet has it in place. */
 .intro-scroll > .words > .words-can { display: none; }
 /* An endgame's method, on the same page as a unit's words. */
 .intro-scroll > .how { font-size: calc(16px * var(--ts, 1)); line-height: 1.45; }
 .intro-board { width: min(100%, 270px); margin: 0 auto; pointer-events: none; }
+@media (max-height: 700px) { .intro-board { width: min(100%, 190px); } }
 .words { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: calc(16px * var(--ts, 1)); line-height: 1.45; }
 .words h3 { margin-top: 10px; color: var(--accent); font-size: calc(16px * var(--ts, 1)); }
 .words ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }

@@ -7,15 +7,16 @@ import { checkKey, dropBegun, finishedKeys, openUnit, placeOf } from '../core/be
 import { play } from '../core/sound';
 import { buildTrackUnit } from '../core/trackBites';
 import { recordTrackMiss, recordTrackUnit } from '../core/trackRecord';
-import { crownKey, currentIn, findUnit, loadedTracks, openIn, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
+import { crownKey, findUnit, trackIcon, unitCrowns, unitsIn, type Placed, type Track } from '../core/tracks';
 import { BegunBar, doneText } from '../ui/Begun';
 import { IntroPage, Remember, useIntros, Words } from '../ui/Intro';
 import { unitIntro } from '../core/intros';
 import { BiteSession, type SessionResult } from '../ui/BiteSession';
 import { Button, Loading, Page, Sheet } from '../ui/common';
 import { Crowns } from '../ui/Crowns';
-import { buildCourse } from '../core/course';
+import { clearedBy, nextIn } from '../core/course';
 import { Icon } from '../ui/icons';
+import { Onward } from '../ui/Onward';
 import { usePlanStep } from '../ui/PlanNext';
 import { Tile } from '../ui/PuzzleTrail';
 import { ThemeIcon } from '../ui/themeIcons';
@@ -32,7 +33,7 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
   const track = tracks?.find((t) => t.id === id);
   const [picked, setPicked] = useState<string | null>(show ?? null);
   const box = useRef<HTMLDivElement>(null);
-  const current = track ? currentIn(p, track) : null;
+  const current = track ? nextIn(p, track) : null;
   // Opens with the next unit in view.
   useLayoutEffect(() => {
     const el = box.current;
@@ -56,10 +57,9 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
     const here = u.n === offered?.n;
     const begun = begunAt(u);
     const state = here || begun ? 'now' : crowns ? 'done' : 'later';
-    const open = !!begun || openIn(p, track, u.n);
     return (
       <li key={u.unit.id} data-unit={u.unit.id} class={`trk-stop ${state}`} style={{ '--sway': SWAY[u.n % 4]! }}>
-        <button type="button" aria-label={`${u.unit.title}, ${crowns} of 3 crowns${begun ? `, ${doneText(begun)}` : ''}${open ? '' : ', not open yet'}`}
+        <button type="button" aria-label={`${u.unit.title}, ${crowns} of 3 crowns${begun ? `, ${doneText(begun)}` : ''}`}
           aria-current={here ? 'step' : undefined} onClick={() => setPicked(u.unit.id)}>
           <Tile theme={trackIcon(track.id)} state={state} size={96} />
           {here && <span class="pzt-next">{begun ? 'Continue' : 'Next'}</span>}
@@ -104,19 +104,18 @@ export function TrackScreen({ id, show }: { id: string; show?: string }) {
           </div>
         </>
       ) : (
-        <div class="pz-level trk-next"><h2>Every unit learned</h2><p>Tap any unit to play it again for more crowns.</p></div>
+        <div class="pz-level trk-next"><h2>Every lesson learned</h2><p>Tap any lesson to play it again for more crowns.</p></div>
       )}
       {sheet && (
         <Sheet title={sheet.unit.title} onClose={() => setPicked(null)}>
           <p>You will learn to {sheet.unit.can}.</p>
-          {sheetAt || openIn(p, track, sheet.n) ? <>
-            <Crowns n={unitCrowns(p, sheet.unit.id)} big />
-            {sheetAt && <p class="begun-text">{doneText(sheetAt)}</p>}
-            <Button variant="primary" block onClick={() => start(sheet.unit.id)}>{sheetAt ? 'Continue' : unitCrowns(p, sheet.unit.id) ? 'Play it again' : 'Start'}</Button>
-            {sheetAt && <Button variant="ghost" block onClick={() => { void dropBegun(store, [crownKey(sheet.unit.id)]); start(sheet.unit.id); }}>Start again</Button>}
-          </> : <>
-            <p class="muted small">Units open in order. If you know this already, a short test clears it and the ones before it.</p>
-            <Button variant="primary" block onClick={() => go(`/drill/${sheet.unit.id}/check`)}>Take the test</Button>
+          {unitCrowns(p, sheet.unit.id) > 0 && <Crowns n={unitCrowns(p, sheet.unit.id)} big />}
+          {sheetAt && <p class="begun-text">{doneText(sheetAt)}</p>}
+          <Button variant="primary" block onClick={() => start(sheet.unit.id)}>{sheetAt ? 'Continue' : unitCrowns(p, sheet.unit.id) ? 'Play it again' : 'Start'}</Button>
+          {sheetAt && <Button variant="ghost" block onClick={() => { void dropBegun(store, [crownKey(sheet.unit.id)]); start(sheet.unit.id); }}>Start again</Button>}
+          {!sheetAt && !unitCrowns(p, sheet.unit.id) && <>
+            <Button block onClick={() => go(`/drill/${sheet.unit.id}/check`)}>I know this</Button>
+            <p class="muted small">A short test clears this lesson and the ones before it on the same subject.</p>
           </>}
           <Button block onClick={() => setPicked(null)}>Not now</Button>
         </Sheet>
@@ -131,7 +130,7 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
   const [entry] = useState<'learn' | 'practise' | 'check'>(() => (check ? 'check' : unitCrowns(store.data.profile, unit.id) > 0 ? 'practise' : 'learn'));
   const [round, setRound] = useState(0);
   const key = check ? checkKey(crownKey(unit.id)) : crownKey(unit.id);
-  const run = useMemo(() => openUnit(store, key, entry, (m, rng) => buildTrackUnit(at, m, rng)), [round]);
+  const run = useMemo(() => openUnit(store, key, entry, (m, rng) => buildTrackUnit(at, m, rng, store.data.profile.settings.quizzes)), [round]);
   const { mode, bites } = run;
   const [result, setResult] = useState<SessionResult | null>(null);
   const plan = usePlanStep('unit');
@@ -156,7 +155,7 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
     if (passes(r)) {
       void recordTrackUnit(store, track, n, mode, r);
       // A passed test clears the units before this one too.
-      const cleared = mode === 'check' ? unitsIn(track).slice(0, n + 1) : [at];
+      const cleared = mode === 'check' ? clearedBy(store.data.profile, track, n) : [at];
       void dropBegun(store, finishedKeys(cleared.map((u) => crownKey(u.unit.id))));
     }
     play(passes(r) ? 'success' : 'fail');
@@ -183,28 +182,26 @@ function Player({ track, at, check }: { track: Track; at: Placed; check: boolean
 
   const passed = passes(result);
   const accuracy = result.asked ? Math.round((100 * result.right) / result.asked) : 100;
-  // The same next lesson as on the Learn trail and on Home.
-  const onward = passed ? buildCourse(store.data.profile, loadedTracks()).next : null;
   const lesson = lessons.find((l) => l.id === unit.lesson);
   return (
-    <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Unit complete') : 'Not yet'} back={toTrack}>
-      {passed && intro && <Remember title={unit.title} can={unit.can} intro={intro} missed={result.asked - result.right} />}
+    <Page title={passed ? (mode === 'check' ? 'Test passed' : 'Lesson complete') : 'Not yet'} back={toTrack}>
+      {passed && intro && <Remember title={unit.title} can={unit.can} intro={intro} missed={result.asked - result.right} lesson={lesson?.id} />}
       <div class="unit-end">
         {passed && <><span class="unit-badge"><Icon name="check" size={44} /></span><Crowns n={unitCrowns(store.data.profile, unit.id)} big /></>}
-        <p class="unit-goal">{passed ? `You can now ${unit.can}.` : 'Work through the unit and it will stick.'}</p>
+        <p class="unit-goal">{passed ? `You can now ${unit.can}.` : 'Work through the lesson and it will stick.'}</p>
         <div class="stats">
           <div class="stat"><b>{accuracy}%</b><span>Right first time</span></div>
           <div class="stat"><b>{result.combo}</b><span>Best run</span></div>
           <div class="stat"><b>{result.right}/{result.asked}</b><span>Questions</span></div>
         </div>
       </div>
-      {!passed && <Button variant="primary" block onClick={() => go(`/drill/${unit.id}`, true)}>Learn this unit</Button>}
-      {passed && plan.complete && <Button variant="primary" block onClick={plan.next}>Continue plan</Button>}
-      {onward && <Button variant={plan.complete ? 'secondary' : 'primary'} block onClick={() => go(onward.to, true)}>Next: {onward.title}</Button>}
-      {passed && <Button block icon="play" onClick={() => go('/play')}>Try it in a game</Button>}
-      {passed && lesson && <Button block icon="learn" onClick={() => go(`/lesson/${lesson.id}`)}>Read the lesson</Button>}
-      {passed && mode !== 'check' && <Button block onClick={() => { setResult(null); setRound(round + 1); }}>Again for another crown</Button>}
-      <Button block variant="ghost" onClick={toTrack}>Done</Button>
+      {passed ? (
+        <Onward done={crownKey(unit.id)} plan={plan} onPlay={() => go('/play')} onDone={toTrack}
+          onAgain={mode !== 'check' ? () => { setResult(null); setRound(round + 1); } : undefined} />
+      ) : <>
+        <Button variant="primary" block onClick={() => go(`/drill/${unit.id}`, true)}>Learn this lesson</Button>
+        <Button block variant="ghost" onClick={toTrack}>Done</Button>
+      </>}
     </Page>
   );
 }

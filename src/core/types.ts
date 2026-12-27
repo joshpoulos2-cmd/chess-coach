@@ -43,6 +43,8 @@ export interface Settings {
   textSize?: TextSize;
   /** Speak lesson and review text with the phone's voice. */
   readAloud?: boolean;
+  /** Multiple-choice questions and the speed round in lessons. Absent is off. */
+  quizzes?: boolean;
   /** Bots that swear; on unless switched off. */
   swear?: boolean;
   /** What opponents say during a game, and which kinds of rant; all on unless switched off. */
@@ -79,8 +81,10 @@ export interface LessonPlace {
   tally: { asked: number; right: number; run: number; combo: number; ms: number; moves: number };
   /** The bite already scored, so that answering it once more does not count. */
   counted: string;
-  /** Wrong tries in the line now on the board. */
+  /** Wrong tries in the bite now on the board. */
   slips: number;
+  /** In a line: the answer to one of its moves has been shown, so it comes back. */
+  shown?: boolean;
   /** Misses in the speed round or the setup now on the board. */
   misses: number;
   /** Speed round positions already answered. */
@@ -98,6 +102,10 @@ export interface Paused {
   missed?: boolean;
   /** An endgame whose method was opened after the first move. */
   helped?: boolean;
+  /** Where the place is a count: steps done, how many of them were right, and how many were asked. */
+  n?: number;
+  found?: number;
+  asked?: number;
 }
 
 /** A unit begun and not finished. See core/begun. */

@@ -22,7 +22,7 @@ export default {
     keep: 'Have at least two candidates before you calculate.',
   },
   'calculation-candidates-order': {
-    idea: 'Two moves can look almost alike, such as either rook going to the same square, or the same captures in a different order. What differs is what stays behind and what your opponent may do between.',
+    idea: 'Two moves can look almost alike, such as either rook going to the same square, or the same captures in a different order. What differs is what stays behind and what your opponent may do in between.',
     why: 'Choosing the right one turns a check or an even swap into a win.',
     spot: ['Ask which piece is still useful after the other has moved.', 'Try the checks first in each order.', 'See which order gives them the fewest choices.'],
     slip: 'Deciding the two moves come to the same thing without playing both through.',

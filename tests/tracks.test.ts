@@ -12,7 +12,7 @@ import { buildTrackUnit, TEST_BITES, toBite } from '../src/core/trackBites';
 import { judgeMove } from '../src/core/trackJudge';
 import { recordTrackMiss, recordTrackUnit } from '../src/core/trackRecord';
 import {
-  assemble, currentIn, doneIn, loadedTracks, loadTracks, openIn, startOf, unitCrowns, unitsIn, type Track, type TrackBite,
+  assemble, currentIn, doneIn, loadedTracks, loadTracks, startOf, unitCrowns, unitsIn, type Track, type TrackBite,
 } from '../src/core/tracks';
 import type { AppData, Card } from '../src/core/types';
 
@@ -73,7 +73,8 @@ describe('track files', () => {
 describe('track units', () => {
   const [fork] = unitsIn(track);
   it('builds the unit as written, without the showing later, and a short test', () => {
-    expect(buildTrackUnit(fork!, 'learn').map((b) => b.k)).toEqual(['show', 'line', 'line', 'move', 'choice', 'tap', 'play']);
+    // The written question is asked only with quizzes on; off, this one (three moves) is played on the board.
+    expect(buildTrackUnit(fork!, 'learn', Math.random, true).map((b) => b.k)).toEqual(['show', 'line', 'line', 'move', 'choice', 'tap', 'play']);
     expect(buildTrackUnit(fork!, 'practise').some((b) => b.k === 'show')).toBe(false);
     for (const at of unitsIn(track)) {
       const test = buildTrackUnit(at, 'check');
@@ -87,10 +88,10 @@ describe('track units', () => {
     expect(line.k === 'line' && line.moves.map((m) => [m.san, m.reply?.san])).toEqual([['Nc7+', 'Kd7'], ['Nxa8', undefined]]);
   });
 
-  it('starts at your level, opens in order and lets you look ahead', () => {
+  it('starts at your level when a weakness is worked on', () => {
     const low = data(800).profile;
     expect(startOf(low, track)).toBe(0);
-    expect([0, 1, 2].map((n) => openIn(low, track, n))).toEqual([true, false, true]);
+    expect(currentIn(low, track)!.unit.id).toBe('tactics-fork');
     const high = data(1300).profile;
     expect(currentIn(high, track)!.unit.id).toBe('tactics-again');
     // Above every level, you start at the hardest there is.

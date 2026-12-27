@@ -77,10 +77,10 @@ export default {
   },
   'middlegame-london': {
     named: true,
-    idea: 'An outpost is a square deep enough to matter where a piece can sit safely. In the London, your knight jumps to e5, where your pawns and dark-squared bishop can support it.',
+    idea: 'An outpost is a square in the enemy half where your piece can sit safely. In the London, your knight jumps to e5, where your pawns and dark-squared bishop can support it.',
     why: 'From there it reaches into Black\'s position. If Black swaps it off, the pawn that takes back often pushes a defender away from their king.',
     spot: ['Check that a pawn of yours guards e5.', 'Count which black pieces can capture the knight there.', 'Add a second pawn to guard e5 if you can do so safely.'],
-    slip: 'Starting a bishop sacrifice on the king side when a calm developing move keeps everything.',
+    slip: 'Starting a bishop sacrifice on the kingside when a calm developing move keeps everything.',
     keep: 'Plant the knight, support it with pawns, then bring up help.',
   },
   'middlegame-caro': {
@@ -212,7 +212,7 @@ export default {
     keep: 'Queen safe and behind a partner, not wandering alone.',
   },
   'middlegame-two-weaknesses': {
-    idea: 'A weakness is something that needs guarding, like a loose pawn, a far pawn of yours or a bare king. One can often be held. Make a second one far from the first, and the defender cannot cover both.',
+    idea: 'A weakness is something your opponent must keep watching: a loose pawn, a bare king, or a passed pawn of yours far away. One can often be held. Make a second one far from the first, and the defender cannot cover both.',
     why: 'It is how advantages that seem stuck get turned into wins, especially in endings where kings have to walk.',
     spot: ['Find the first thing tying their pieces or king down.', 'Look on the other side of the board for a second target.', 'Switch to it once the defender has committed to the first.'],
     slip: 'Hammering the same well-guarded target and never opening a second front.',

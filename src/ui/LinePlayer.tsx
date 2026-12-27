@@ -30,7 +30,7 @@ export function usePlayer(key: string): Player {
   useEffect(() => {
     if (!now?.playing) return;
     if (now.i >= now.line.sans.length) { set({ ...now, playing: false }); return; }
-    const timer = setTimeout(() => { sound(now.line, now.i + 1); set({ ...now, i: now.i + 1 }); }, 900);
+    const timer = setTimeout(() => { sound(now.line, now.i + 1); set({ ...now, i: now.i + 1 }); }, 700);
     return () => clearTimeout(timer);
   }, [now?.playing, now?.i, now?.line]);
 

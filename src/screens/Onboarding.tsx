@@ -3,10 +3,11 @@ import { go, store } from '../app';
 import { readBackup } from '../core/backup';
 import { applyExtras } from '../core/extras';
 import { levelFor } from '../core/elo';
+import { stepsDone, unpause } from '../core/paused';
 import { puzzleMargin, RATINGS_VERSION, RD_NEW, RD_PLAY_NEW, seedRatings, START_ELO } from '../core/rating';
 import type { Experience } from '../core/types';
 import { Button, List, Row } from '../ui/common';
-import { Placement } from './Placement';
+import { COUNT, Placement, PLACEMENT } from './Placement';
 import { Primer } from './Primer';
 
 const LEVELS: [Experience, string, string][] = [
@@ -34,7 +35,9 @@ export function InstallHint({ onClose }: { onClose: () => void }) {
 }
 
 export function Onboarding() {
-  const [stage, setStage] = useState<'choose' | 'primer' | 'intro' | 'placement' | 'result'>('choose');
+  /** Level test puzzles answered before the app was left. */
+  const answered = () => stepsDone(store.data.profile, PLACEMENT, COUNT);
+  const [stage, setStage] = useState<'choose' | 'primer' | 'intro' | 'placement' | 'result'>(() => (answered() ? 'intro' : 'choose'));
   const [problem, setProblem] = useState('');
   const file = useRef<HTMLInputElement>(null);
 
@@ -52,6 +55,7 @@ export function Onboarding() {
   };
 
   const choose = (experience: Experience) => {
+    void unpause(store, PLACEMENT);
     void store.commit((tx) => {
       tx.profile.experience = experience;
       tx.profile.elo = { puzzle: START_ELO, play: START_ELO };
@@ -64,6 +68,7 @@ export function Onboarding() {
   const placed = (finished: boolean) => {
     // Game ratings usually sit well below puzzle ratings. Without placement both stay where they started.
     if (finished) void store.commit((tx) => { tx.profile.elo.play = Math.max(100, tx.profile.elo.puzzle - 250); });
+    void unpause(store, PLACEMENT);
     setStage('result');
   };
   const finish = () => {
@@ -82,8 +87,9 @@ export function Onboarding() {
       <div class="welcome">
         <h1>Find your level</h1>
         <p class="muted">Ten puzzles, one try each. They get harder or easier as you go. Take your time, and it is fine to miss some.</p>
+        {answered() > 0 && <p>You have done {answered()} of {COUNT}.</p>}
         <div class="grow" />
-        <Button variant="primary" block onClick={() => setStage('placement')}>Start placement</Button>
+        <Button variant="primary" block onClick={() => (answered() >= COUNT ? placed(true) : setStage('placement'))}>{answered() ? 'Continue' : 'Start placement'}</Button>
         <Button variant="ghost" block onClick={() => placed(false)}>Skip for now</Button>
       </div>
     );

@@ -4,12 +4,13 @@ import { levelFor } from './elo';
 import type { Profile } from './types';
 
 export type TrackMove = { u: string; why: string; r?: never } | { r: string; say?: string; u?: never };
+/** `side` is where the board is seen from, when that is not the side to move. */
 export type TrackBite =
-  | { k: 'show'; fen: string; text: string; arrows?: string[]; marks?: string[] }
+  | { k: 'show'; fen: string; text: string; arrows?: string[]; marks?: string[]; side?: 'w' | 'b' }
   | { k: 'line'; fen: string; ask: string; moves: TrackMove[] }
   | { k: 'move'; fen: string; ask: string; best: string[]; hint?: string; why: string }
-  | { k: 'choice'; fen: string; ask: string; options: string[]; answer: number; why: string }
-  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string }
+  | { k: 'choice'; fen: string; ask: string; options: string[]; answer: number; why: string; side?: 'w' | 'b' }
+  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string; side?: 'w' | 'b' }
   | { k: 'play'; fen: string; goal: 'win' | 'draw'; maxMoves: number; ask: string };
 export interface TrackUnit { id: string; title: string; can: string; lesson?: string; bites: TrackBite[] }
 export interface Section { id: string; title: string; level: number; units: TrackUnit[] }
@@ -98,12 +99,4 @@ export function currentIn(p: Profile, track: Track): Placed | null {
   const all = unitsIn(track);
   const start = startOf(p, track);
   return [...all.slice(start), ...all.slice(0, start)].find((u) => unitCrowns(p, u.unit.id) === 0) ?? null;
-}
-
-/** Units open in order. Each section's first is always open, so you can look ahead. */
-export function openIn(p: Profile, track: Track, n: number): boolean {
-  const all = unitsIn(track);
-  const at = all[n]!;
-  return at.section.units[0] === at.unit || unitCrowns(p, at.unit.id) > 0 || unitCrowns(p, all[n - 1]!.unit.id) > 0
-    || currentIn(p, track)?.n === n;
 }

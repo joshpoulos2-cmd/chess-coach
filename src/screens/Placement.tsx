@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
+import { pause, stepsDone } from '../core/paused';
 import { puzzleText } from '../core/rating';
 import { fetchPuzzle } from '../core/puzzleData';
 import { recordPuzzle, seenPuzzles } from '../core/record';
@@ -7,13 +8,15 @@ import type { Puzzle } from '../core/types';
 import { BoardScreen, Button, Feedback, Loading } from '../ui/common';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
-const COUNT = 10;
+export const COUNT = 10;
+export const PLACEMENT = 'placement';
 
 /** Ten puzzles that move quickly towards the right rating. `finished` is false when you stop early. */
 export function Placement({ onDone, onBack }: { onDone: (finished: boolean) => void; onBack: () => void }) {
   const { profile } = useStore().data;
   const stop = () => onDone(false);
-  const [n, setN] = useState(0);
+  // Puzzles answered before the app was left. All ten answered never reaches here: see Onboarding.
+  const [n, setN] = useState(() => stepsDone(store.data.profile, PLACEMENT, COUNT - 1));
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState('');
 
@@ -42,7 +45,10 @@ export function Placement({ onDone, onBack }: { onDone: (finished: boolean) => v
     <PuzzleSolver key={puzzle.id} puzzle={puzzle} strict revealTheme={false}
       title={`Puzzle ${n + 1} of ${COUNT}`} sub={`Estimate ${puzzleText(profile)}`} onBack={onBack}
       right={<Button variant="ghost" onClick={stop}>Skip test</Button>}
-      onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'placement' })}
+      onResult={(r) => {
+        void recordPuzzle(store, puzzle, { ok: !r.wrong, ms: r.ms, mode: 'placement' });
+        void pause(store, PLACEMENT, { fen: '', moves: [], n: n + 1 });
+      }}
       onNext={next} />
   );
 }

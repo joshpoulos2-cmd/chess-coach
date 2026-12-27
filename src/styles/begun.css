@@ -4,4 +4,3 @@
 .trk-stop .begun-bar { margin: 2px auto 0; }
 .begun-text { font-weight: 700; }
 .begun-again { align-self: center; }
-.learn-part p { font-size: calc(13px * var(--ts, 1)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

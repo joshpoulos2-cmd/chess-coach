@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import lessons, { type Lesson as LessonData, type Step } from '#lessons';
 import { back, go, store } from '../app';
 import { nextLesson } from '../core/daily';
+import { lessonPlace, lessonStep } from '../core/paused';
 import { fetchPuzzle } from '../core/puzzleData';
 import { roadmap } from '../core/roadmap';
 import { finishLesson, recordPuzzle, seenPuzzles } from '../core/record';
@@ -18,8 +19,10 @@ import { Terms } from '../ui/Terms';
 
 interface StepProps<S> { step: S; title: string; sub: string; onBack: () => void; onNext: () => void }
 
-function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k: 'drill' }>> & { id: string }) {
-  const [count, setCount] = useState(() => store.data.profile.lessons[id]?.sub ?? 0);
+/** `kept`: this is the step the lesson's place is at, so the puzzle count belongs to it. */
+function Drill({ step, title, onBack, onNext, id, kept }: StepProps<Extract<Step, { k: 'drill' }>> & { id: string; kept: boolean }) {
+  const [count, setCount] = useState(() => (kept ? store.data.profile.lessons[id]?.sub ?? 0 : 0));
+  const keep = (n: number) => { if (kept) void store.commit((tx) => { const l = tx.profile.lessons[id]; if (l) l.sub = n; }); };
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [error, setError] = useState('');
 
@@ -37,7 +40,7 @@ function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k:
     const n = count + 1;
     if (n >= step.n) return onNext();
     setCount(n);
-    void store.commit((tx) => { const l = tx.profile.lessons[id]; if (l) l.sub = n; });
+    keep(n);
     load();
   };
 
@@ -51,7 +54,7 @@ function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k:
   }
   return (
     <PuzzleSolver key={puzzle.id} puzzle={puzzle} title={title} sub={sub} onBack={onBack}
-      onSolved={() => void store.commit((tx) => { const l = tx.profile.lessons[id]; if (l) l.sub = count + 1; })}
+      onSolved={() => keep(count + 1)}
       onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' })}
       onNext={advance} nextLabel={count + 1 >= step.n ? 'Continue' : 'Next puzzle'} />
   );
@@ -59,30 +62,35 @@ function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k:
 
 function Runner({ lesson }: { lesson: LessonData }) {
   const id = lesson.id;
-  const [i, setI] = useState(() => {
-    const s = store.data.profile.lessons[id];
-    return s ? Math.min((s.done ? s.again : s.step) ?? 0, lesson.steps.length - 1) : 0;
-  });
+  const [i, setI] = useState(() => lessonStep(store.data.profile.lessons[id], lesson.steps.length));
   const [finished, setFinished] = useState(false);
   const plan = usePlanStep('lesson');
   const wasDone = useRef(!!store.data.profile.lessons[id]?.done).current;
   const leave = () => back('/learn/lessons');
 
-  const save = (step: number) => store.commit((tx) => {
-    // A finished lesson gone through again stays finished, and keeps its place separately.
-    tx.profile.lessons[id] = wasDone
-      ? { step: lesson.steps.length - 1, done: true, sub: 0, again: step }
-      : { step, done: false, sub: 0 };
-  });
-  useEffect(() => { if (!wasDone && !store.data.profile.lessons[id]) void save(0); }, []);
+  // Never backwards: going back over a step does not lose the place.
+  const save = (step: number) => {
+    const at = lessonPlace(store.data.profile.lessons[id], step, lesson.steps.length, wasDone);
+    if (at) void store.commit((tx) => { tx.profile.lessons[id] = at; });
+  };
+  // Once for each go, though the last step may be solved and then left with Continue.
+  const counted = useRef(false);
+  const complete = () => {
+    if (counted.current) return;
+    counted.current = true;
+    void finishLesson(store, id, lesson.steps.length);
+  };
+  /** The step on screen is done: it counts now, before anything else is pressed. */
+  const solved = () => (i + 1 >= lesson.steps.length ? complete() : save(i + 1));
+  useEffect(() => { if (!wasDone) save(0); }, []);
 
   const next = () => {
     if (i + 1 >= lesson.steps.length) {
-      void finishLesson(store, id, lesson.steps.length);
+      complete();
       setFinished(true);
       return;
     }
-    void save(i + 1);
+    save(i + 1);
     setI(i + 1);
   };
 
@@ -104,12 +112,12 @@ function Runner({ lesson }: { lesson: LessonData }) {
   const common = { title: lesson.title, sub: `Step ${i + 1} of ${lesson.steps.length}`, onBack: leave, onNext: next };
   // Words already explained earlier in this lesson are not marked again.
   const before = lesson.steps.slice(0, i).flatMap((x) => (x.k === 'drill' ? [] : [x.text]));
-  if (step.k === 'move') return <MoveStep key={i} step={step} before={before} {...common} />;
-  if (step.k === 'drill') return <Drill key={i} id={id} step={step} {...common} />;
-  // Reaching the goal counts at once, before Next is pressed.
+  if (step.k === 'move') return <MoveStep key={i} step={step} before={before} onSolved={solved} {...common} />;
+  if (step.k === 'drill') return <Drill key={i} id={id} step={step} kept={lessonStep(store.data.profile.lessons[id], lesson.steps.length) === i} {...common} />;
+  // Reaching the goal counts at once, before Continue is pressed.
   if (step.k === 'play') {
     return <PlayStep key={i} step={step} before={before} keepAs={`lesson:${id}:${i}`} {...common}
-      onResult={(ok) => { if (ok && i + 1 < lesson.steps.length) void save(i + 1); }} />;
+      onResult={(ok) => { if (ok) solved(); }} />;
   }
   // Same view as the exercise that follows on this position, otherwise White's side.
   const turn = lesson.steps.slice(i + 1).some((x) => x.k !== 'say' && x.k !== 'drill' && x.fen === step.fen) && step.fen.split(' ')[1] === 'b' ? 'black' : 'white';

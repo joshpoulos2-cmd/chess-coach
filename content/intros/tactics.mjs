@@ -38,7 +38,7 @@ export default {
   'tactics-fork-others': {
     idea: 'A fork is one move that attacks two pieces. Pawns, rooks and bishops can all do it. A pawn fork hurts most, because either piece it hits is worth far more than the pawn.',
     why: 'These forks are easier to miss than knight forks, for both players, and they win whole pieces in ordinary positions.',
-    spot: ['Look for two of their pieces side by side, one square apart.', 'For rooks and bishops, find a square that sees both targets.', 'Make sure the forking piece is guarded or cannot be taken.'],
+    spot: ['For a pawn fork, look for two pieces on one row with a square between them.', 'For rooks and bishops, find a square that sees both targets.', 'Make sure the forking piece is guarded or cannot be taken.'],
     slip: 'Pushing the pawn without support. The king or a piece may just take it.',
     keep: 'Every piece can fork, the humble pawn included.',
   },
@@ -81,7 +81,7 @@ export default {
     idea: 'When the piece you uncover gives check, that is a discovered check. When the moving piece checks as well, it is a double check, and no single capture or block can stop both. The king must move.',
     why: 'Because the defender has so little choice, these checks win queens and often end in mate.',
     spot: ['Find a line from their king that only your piece blocks.', 'List where that front piece can go.', 'Pick the square that checks too, or attacks their best piece.'],
-    slip: 'Missing that the king can uncover a check too, by stepping off the line.',
+    slip: 'Forgetting that your own king can uncover a check too, by stepping off the line.',
     keep: 'Against two checks at once, only the king may move.',
   },
   'tactics-trap-edge': {
@@ -121,7 +121,7 @@ export default {
   },
   'tactics-pawn-break': {
     idea: 'A breakthrough is giving up one or two pawns so that another gets a clear run to the far end. It works when their king is too far away to catch the runner.',
-    why: 'It can win endings, the late stage with few pieces, that look completely blocked and level.',
+    why: 'It can win blocked endings that look level. An ending is the late stage, with few pieces left.',
     spot: ['Count pawns facing pawns on one side of the board.', 'Check whether their king can get back in time.', 'Look at pushing the middle pawn first.'],
     slip: 'Throwing the pawns forward when the king is close enough to collect whatever gets through.',
     keep: 'With their king far away, look for a pawn sacrifice.',

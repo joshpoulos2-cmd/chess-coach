@@ -119,7 +119,7 @@ export default {
     keep: 'Two bishops buy an empty king, but the rook must arrive.',
   },
   'attack-storm': {
-    idea: 'When the kings castle on opposite sides, you can push the pawns on their side without baring your own king. A pawn storm like this tears open lines for rooks.',
+    idea: 'When the kings castle on opposite sides, you can push the pawns on their side without opening up your own king. A pawn storm like this tears open lines for rooks.',
     why: 'In these games both sides attack at once, and pawns are the fastest way to open the door.',
     spot: ['Check that the two kings are on opposite sides.', 'Look for an enemy pawn that has stepped forward, ready to trade.', 'Find the defending bishop you can swap off.'],
     slip: 'Stopping to protect every attacked pawn, or pushing the pawns in front of your own king.',
@@ -191,7 +191,7 @@ export default {
   'defence-king-pawns': {
     idea: 'The pawns around your king are its shield. Pawns cannot go back, so each one you push leaves squares and diagonals open for the rest of the game.',
     why: 'One careless push can allow mate within a few moves, or give an attacker a target for the whole game.',
-    spot: ['Before pushing, see which line to your king opens.', 'Check which squares the pawn stops guarding.', 'If you must block, pick the pawn that leaves least behind.'],
+    spot: ['Before pushing, see which line to your king opens.', 'Check which squares the pawn stops guarding.', 'If you must block, pick the pawn move that opens least around your king.'],
     slip: 'Pushing the f-pawn without looking at the diagonal that opens towards your king.',
     keep: 'Move a pawn near your king only for a clear reason.',
   },

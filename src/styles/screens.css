@@ -276,6 +276,7 @@
 .choices { display: flex; flex-direction: column; gap: 6px; }
 .choices button { min-height: 46px; padding: 6px 14px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; font-size: calc(15px * var(--ts, 1)); font-weight: 600; line-height: 1.25; }
 .choices button.on { background: var(--raised-2); }
+.choices button:disabled { opacity: 0.45; text-decoration: line-through; }
 /* Plans in words take two lines each and still sit under the board. */
 .choices.long { gap: 4px; }
 .choices.long button { min-height: 44px; padding: 3px 12px; font-size: calc(13.5px * var(--ts, 1)); line-height: 1.2; }

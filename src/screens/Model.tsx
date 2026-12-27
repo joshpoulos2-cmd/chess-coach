@@ -5,6 +5,7 @@ import { back, go, store } from '../app';
 import { START_FEN, tryMove, uciOf } from '../core/chess';
 import { getEngine } from '../core/engine';
 import { acceptedMoves, equallyGood, scoreMove } from '../core/models';
+import { modelPlace, pause, pausedAt, unpause } from '../core/paused';
 import { buildLine } from '../core/pgn';
 import { analyseLink } from '../core/position';
 import { recordModel, recordQuestion } from '../core/record';
@@ -20,9 +21,11 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
   const line = useMemo(() => buildLine(game.pgn), [game]);
   const asked = useMemo(() => line.filter((m) => m.ask).length, [line]);
   /** Plies on the board now, and the furthest reached. */
-  const [pos, setPos] = useState(0);
-  const [far, setFar] = useState(0);
-  const [found, setFound] = useState(0);
+  const keepAs = `model:${game.id}`;
+  const [from] = useState(() => modelPlace(pausedAt(store.data.profile, keepAs), line) ?? { pos: 0, far: 0, found: 0 });
+  const [pos, setPos] = useState(from.pos);
+  const [far, setFar] = useState(from.far);
+  const [found, setFound] = useState(from.found);
   const [note, setNote] = useState<Note | null>(null);
   const [misses, setMisses] = useState(0);
   const [hinted, setHinted] = useState(false);
@@ -47,7 +50,16 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
     saved.current = true;
     play('success');
     void recordModel(store, game.id, found, asked);
+    void unpause(store, keepAs);
   }, [far]);
+
+  useEffect(() => {
+    if (!far || far >= line.length) return;
+    // Nothing to write on coming back to it.
+    const at = modelPlace(pausedAt(store.data.profile, keepAs), line);
+    if (at && at.pos === pos && at.far === far && at.found === found) return;
+    void pause(store, keepAs, { fen: START_FEN, moves: line.slice(0, far).map((m) => m.uci), n: pos, found });
+  }, [pos, far, found]);
 
   useEffect(() => {
     const el = strip.current;
@@ -215,5 +227,6 @@ export function Model({ id }: { id: string }) {
   const [run, setRun] = useState(0);
   const game = games.find((g) => g.id === id);
   if (!game) { go('/learn/games', true); return null; }
-  return <Viewer key={`${id}/${run}`} game={game} onRestart={() => setRun(run + 1)} />;
+  // Forgotten first, so that the new board does not read the old place.
+  return <Viewer key={`${id}/${run}`} game={game} onRestart={() => { void unpause(store, `model:${id}`); setRun(run + 1); }} />;
 }

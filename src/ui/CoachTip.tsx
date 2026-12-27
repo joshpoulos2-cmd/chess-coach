@@ -7,7 +7,7 @@ import '../styles/simple.css';
 export const TIPS = {
   home: 'This is today’s plan. The green button starts whatever comes next.',
   puzzles: 'Press the green button for a puzzle. Solving takes you up the trail.',
-  learn: 'This trail is the whole course. The green button takes your next step.',
+  learn: 'One course, five parts. Press Start and I will always take you to the next lesson.',
   play: 'Choose who to play, then press the green button.',
   more: 'Your games, your progress and the settings are all here.',
 };

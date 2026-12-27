@@ -127,7 +127,7 @@ export function PuzzleSolver(p: Props) {
   };
 
   const running = useRef(false);
-  const begin = () => later(() => { opponent('your'); started.current = Date.now() - (p.spent ?? 0); running.current = true; }, 450);
+  const begin = () => later(() => { opponent('your'); started.current = Date.now() - (p.spent ?? 0); running.current = true; }, 280);
 
   useEffect(() => {
     if (!p.onSpent) return;
@@ -186,8 +186,8 @@ export function PuzzleSolver(p: Props) {
         }
         setMiss((x) => x && { ...x, judged: true, also: !!v?.also, text: v?.text ?? x.text });
         if (job.skipped) return;
-        const wait = Math.max(0, 600 - (Date.now() - at));
-        if (v?.also) later(takeBack, wait + 900);
+        const wait = Math.max(0, 350 - (Date.now() - at));
+        if (v?.also) later(takeBack, wait + 650);
         else if (v?.arrow) {
           later(() => {
             const after = new Chess(probe.fen());
@@ -196,9 +196,9 @@ export function PuzzleSolver(p: Props) {
             play(reply.captured ? 'capture' : 'move');
             setView({ fen: after.fen(), last: [reply.from, reply.to] });
             setArrows([{ ...v.arrow!, color: 'red' }]);
-            later(takeBack, 1900);
+            later(takeBack, 1500);
           }, wait);
-        } else later(takeBack, wait + 900);
+        } else later(takeBack, wait + 650);
       },
     };
     pending.current = job;
@@ -224,7 +224,7 @@ export function PuzzleSolver(p: Props) {
         setStatus('wrong');
         setMiss({ san: x.san, text: atOnce(before, uci), also: false, judged: true });
         report();
-        later(() => latest.current.onNext(), 900);
+        later(() => latest.current.onNext(), 650);
       } else wrongMove(before, uci, rest, wasFailed);
       return;
     }
@@ -236,12 +236,12 @@ export function PuzzleSolver(p: Props) {
       setSolvedMs(Date.now() - started.current);
       report();
       p.onSolved?.(!stained.current && r.score === 1);
-      if (p.strict) later(() => latest.current.onNext(), 600);
+      if (p.strict) later(() => latest.current.onNext(), 400);
       return;
     }
     play(m?.captured ? 'capture' : 'move');
     setStatus('waiting');
-    later(() => opponent('good'), 400);
+    later(() => opponent('good'), 220);
   };
 
   /** What came just before the position now on the board, for the clue. */

@@ -99,7 +99,7 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   // The opponent replies on its own, choosing among known lines when practising.
   useEffect(() => {
     if (done || mine) return;
-    const t = setTimeout(() => advance(pickReply(options, fen)), learning ? 1100 : 500);
+    const t = setTimeout(() => advance(pickReply(options, fen)), learning ? 650 : 300);
     return () => clearTimeout(t);
   }, [path.length]);
 

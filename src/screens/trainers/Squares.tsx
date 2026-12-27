@@ -43,7 +43,7 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
     setResult(ok);
     play(ok ? 'tick' : 'fail');
     onScore(Number(ok), 1);
-    if (ok) setTimeout(onNext, 700);
+    if (ok) setTimeout(onNext, 400);
   };
   const left = useCountdown(SECONDS[level - 1]!, result === null, () => settle(false));
   const why = level < 3 ? colourWhy(a) : level === 3 ? `${a} is ${colourName(a)} and ${b} is ${colourName(b!)}.`

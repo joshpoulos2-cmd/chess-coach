@@ -76,6 +76,8 @@ export function Settings() {
       <p class="muted small">Both are for games only. Puzzles and lessons always ask which piece.</p>
       <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
       {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
+      <Toggle label="Quiz questions in lessons" value={!!s.quizzes} onChange={(v) => set('quizzes', v)} />
+      <p class="muted small">Multiple-choice questions and a timed round after the moves. With this off you play the moves and read a short note instead.</p>
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
       <section class="section">
         <h2>Opponents</h2>

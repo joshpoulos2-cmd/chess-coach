@@ -1,6 +1,10 @@
 // Middlegame track. Data only; the helpers turn readable moves into the bite format of SPEC6.
 import { Chess } from 'chess.js';
 // F: position after real opening moves.
+/** Seen from White's side, whoever is to move. */
+const fromWhite = (b) => ({ ...b, side: 'w' });
+/** Seen from Black's side, whoever is to move. */
+const fromBlack = (b) => ({ ...b, side: 'b' });
 const F = (...parts) => { const c = new Chess(); for (const m of parts.join(' ').split(' ')) c.move(m); return c.fen(); };
 const uci = (c, san) => { const v = c.move(san); return v.from + v.to + (v.promotion || ''); };
 const S = (fen, text, arrows, marks) => ({ k: 'show', fen, text, ...(arrows && { arrows: arrows.split(' ') }), ...(marks && { marks: marks.split(' ') }) });
@@ -156,7 +160,7 @@ U('ital-centre', 'Italian: build with c3 and d4', 'use c3 and d4 to take the cen
     ['O-O', 'King safe before anything else.'], 'O-O',
     ['Rfe1', 'The rook takes the open e-file.'], 'c6',
     ['a4', 'You gain space where Black might have played ...b5.']),
-  C(F(ITAL, 'Re1 a6 a4 Ba7 h3 h6 Nbd2 Re8'), 'Is it time for d4?', ['d4', 'Nf1', 'Ng5'], 1,
+  C(F(ITAL, 'Re1 a6 a4 Ba7 h3 h6 Nbd2 Re8'), 'Is it time for d4? Play the move you would choose.', ['d4', 'Nf1', 'Ng5'], 1,
     'Not yet: after d4 Black can trade on d4 and end up a pawn ahead. Improve the knight first. Ng5 just loses it to ...hxg5.'),
   C(F('e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4'), 'Black to move. How should Black meet d4?', ['Be7', 'Bb6', 'exd4'], 2,
     'Black has to deal with the centre at once. exd4 cxd4 Bb4+ keeps Black level.'),
@@ -172,7 +176,7 @@ U('ital-knight', 'Italian: the knight to g3', 'take your queen\'s knight from b1
     ['Nf1', 'Second step. Your c1 bishop can see again.'], 'h6',
     ['Ng3', 'Arrived. From here it can use f5 or h5.'], 'Re8',
     ['h3', 'No ...Ng4 or ...Bg4 to disturb your pieces.']),
-  T(F(ITAL, 'Re1 a6 Bb3 Ba7 Nbd2 Be6 Nf1 h6 Ng3'), 'Tap the two squares near Black\'s king that the g3 knight can jump to.', 'f5 h5', 'f5 is the favourite. A knight there looks at g7, h6 and d6.'),
+  fromWhite(T(F(ITAL, 'Re1 a6 Bb3 Ba7 Nbd2 Be6 Nf1 h6 Ng3'), 'Tap the two squares near Black\'s king that the g3 knight can jump to.', 'f5 h5', 'f5 is the favourite. A knight there looks at g7, h6 and d6.')),
   L(F(RUY, 'h3 Na5 Bc2 c5 d4 Qc7'), 'The same journey works in the Ruy Lopez.',
     ['Nbd2', 'The knight starts towards f1.'], 'cxd4',
     ['cxd4', 'You keep two pawns in the centre.'], 'Bd7',
@@ -206,7 +210,7 @@ U('ital-d5', 'Italian: answer ...d5', 'meet Black\'s central break without losin
     ['exd5', 'Take first.'], 'Nxd5',
     ['Qb3', 'Queen and bishop both attack the d5 knight.'], ['Nb6', 'This retreat is a mistake: it drops f7.'],
     ['Bxf7+', 'The f7 pawn was only guarded by the king.']),
-  T(F('e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d5 exd5 Nxd5 Qb3'), 'Tap the Black piece that your queen and bishop both attack.', 'd5', 'Two attackers, and only the queen defends it.'),
+  fromWhite(T(F('e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d5 exd5 Nxd5 Qb3'), 'Tap the Black piece that your queen and bishop both attack.', 'd5', 'Two attackers, and only the queen defends it.')),
   C(F(ITAL, ITALD5), 'Your bishop is attacked. Which move is best?', ['Ba2', 'exd5', 'Bxd5'], 1,
     'exd5 comes out ahead. Ba2 lets Black take on e4, and Bxd5 only swaps off your good bishop.'),
 ]),
@@ -273,10 +277,10 @@ U('london', 'London: the e5 knight', 'plant a knight on e5 and build behind it',
     ['Ne5', 'The knight goes forward.'], 'Nxe5',
     ['dxe5', 'The pawn on e5 attacks the f6 knight, which has to move.'], 'Nd7',
     ['Qg4', 'The queen comes towards g7.']),
-  T(F(LON2), 'Tap the Black knight that can trade off your e5 knight.', 'c6', 'The c6 knight attacks e5. Black\'s other knight on f6 does not.'),
-  C(F('d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Be7 h3 O-O Bd3 b6 Ne5 Nxe5 dxe5'), 'Your pawn now stands on e5. Which Black piece must move?',
+  fromWhite(T(F(LON2), 'Tap the Black knight that can trade off your e5 knight.', 'c6', 'The c6 knight attacks e5. Black\'s other knight on f6 does not.')),
+  fromWhite(C(F('d4 d5 Bf4 Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Be7 h3 O-O Bd3 b6 Ne5 Nxe5 dxe5'), 'Your pawn now stands on e5. Which Black piece must move?',
     ['The knight on f6', 'The bishop on c8', 'The rook on a8'], 0,
-    'A pawn on e5 attacks f6 and d6. The knight has to leave its post in front of the king.'),
+    'A pawn on e5 attacks f6 and d6. The knight has to leave its post in front of the king.')),
   C(F(LONDON), 'How do you usually support a knight on e5?',
     ['By moving the d4 pawn away', 'With the d4 pawn, and often f2-f4 as well', 'By putting the king next to it'], 1,
     'Pawns are the best guards. If Black trades on e5, another pawn takes its place.'),
@@ -285,7 +289,7 @@ U('london', 'London: the e5 knight', 'plant a knight on e5 and build behind it',
 ], 'outpost'),
 
 U('caro', 'Caro-Kann: hit the centre', 'challenge White\'s centre after your bishop is out', [
-  S(F('e4 c6 d4 d5 e5 Bf5'), 'The Caro-Kann gets the light bishop out first. After that, play ...e6 and then attack White\'s centre with ...c5.', 'c6c5'),
+  fromBlack(S(F('e4 c6 d4 d5 e5 Bf5'), 'The Caro-Kann gets the light bishop out first. After that, play ...e6 and then attack White\'s centre with ...c5.', 'c6c5')),
   T(F('e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2'), 'Tap the White pawn that ...c5 attacks.', 'd4', 'd4 holds up e5, so hitting it shakes the whole centre.'),
   L(F('e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2'), 'Break with ...c5 and add pressure to d4.',
     ['c5', 'The main break.'], 'Be3',
@@ -297,9 +301,9 @@ U('caro', 'Caro-Kann: hit the centre', 'challenge White\'s centre after your bis
     ['O-O', 'Your king is safe and your pawns are healthy.'], 'Ne4',
     ['Nxe4', 'A trade eases your game.'], 'Qxe4',
     ['Nf6', 'The second knight takes over and gains time on the queen.']),
-  C(F('e4 c6 d4 d5 e5 Bf5 Nf3 e6'), 'Why did Black play ...Bf5 before ...e6?',
+  fromBlack(C(F('e4 c6 d4 d5 e5 Bf5 Nf3 e6'), 'Why did Black play ...Bf5 before ...e6?',
     ['So the bishop is not shut in behind the pawns', 'So Black can castle queenside at once', 'To win the e5 pawn'], 0,
-    'After ...e6 the light bishop could no longer get out that way.'),
+    'After ...e6 the light bishop could no longer get out that way.')),
   C(F('e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3'), 'Which idea fits Black\'s position?',
     ['Push the kingside pawns in front of your own king', 'Keep the pressure on d4, with moves like ...Qb6', 'Take the bishop back to c8'], 1,
     'Your c-pawn, queen and knight can all hit d4. That is the weak spot to work on.'),
@@ -347,9 +351,9 @@ U('sicilian', 'Sicilian: the c-file', 'use the half-open c-file and the c4 squar
   C(F('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be2 Bg7 O-O O-O Be3 Nc6 Nb3 Be6 f4 Rc8 Bf3'), 'Where is Black\'s natural play?',
     ['On the queenside, along the c-file', 'Nowhere, so just wait', 'By moving the king to the centre'], 0,
     'The c-file and the c4 square give Black\'s pieces somewhere to go.'),
-  C(F('e4 c5 Nf3 d6 d4 cxd4'), 'What did Black get for trading on d4?',
+  fromBlack(C(F('e4 c5 Nf3 d6 d4 cxd4'), 'What did Black get for trading on d4?',
     ['A free extra piece', 'A half-open c-file and two centre pawns to White\'s one', 'The right to castle twice'], 1,
-    'Black keeps the d- and e-pawns, and White has only the e-pawn.'),
+    'Black keeps the d- and e-pawns, and White has only the e-pawn.')),
   C(F('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be2 Bg7 O-O O-O Be3 Nc6 Nb3 Be6 f4 Rc8 Bf3 Na5 Nxa5 Qxa5 Qd2'), 'Which piece move adds most to the c-file pressure?',
     ['...Kh8', '...h6', '...Rc4'], 2,
     'Rc4 brings the rook forward and leaves room to put the other rook behind it.'),
@@ -375,9 +379,9 @@ U('kid', 'King\'s Indian: the ...f5 attack', 'play on the kingside when the cent
   C(F(KID, 'Ne1 Nd7 Nd3 f5 Bd2 Nf6 f3'), 'After ...f4, which Black pawns go forward next?',
     ['The a-pawn and b-pawn', 'The g-pawn and h-pawn', 'The d-pawn and c-pawn'], 1,
     'They push towards White\'s king and try to open lines there.'),
-  C(F(KID), 'Why can Black safely push pawns towards White\'s king?',
+  fromBlack(C(F(KID), 'Why can Black safely push pawns towards White\'s king?',
     ['Black has already won material', 'White may not castle twice', 'The locked centre stops White from hitting back through the middle'], 2,
-    'When the centre cannot open, a pawn advance on the wing is much safer.'),
+    'When the centre cannot open, a pawn advance on the wing is much safer.')),
 ]),
 ];
 
@@ -454,7 +458,7 @@ U('trade-behind', 'Keep pieces when you are behind', 'avoid the trades that make
 ], 'trade'),
 
 U('trade-attack', 'Keep pieces when attacking', 'avoid swaps that end your own attack', [
-  S(F(LONDON, 'Ne5 Bb7 f4'), 'You have more space and pieces aimed at the kingside. Each attacker you trade off makes Black\'s defence easier.', 'd3h7 e5g4'),
+  fromWhite(S(F(LONDON, 'Ne5 Bb7 f4'), 'You have more space and pieces aimed at the kingside. Each attacker you trade off makes Black\'s defence easier.', 'd3h7 e5g4')),
   L(F(LONDON), 'Bring your attackers forward and keep them on.',
     ['Ne5', 'An attacker moves forward.'], 'Bb7',
     ['f4', 'The pawn supports the knight and gains space.'], 'Ne7',
@@ -543,7 +547,7 @@ U('break-f', 'The f-pawn break', 'use the f-pawn to open lines or break a chain'
 ]),
 
 U('tension', 'Keep the tension', 'wait to capture until it helps you', [
-  S(F(RUY, 'h3 Bb7 d4'), 'The d4 and e5 pawns can capture each other. This is tension. You do not have to take just because you can.', 'd4e5 e5d4'),
+  fromWhite(S(F(RUY, 'h3 Bb7 d4'), 'The d4 and e5 pawns can capture each other. This is tension. You do not have to take just because you can.', 'd4e5 e5d4')),
   L(F(RUY, 'h3 Bb7'), 'Set up the centre and develop without releasing it.',
     ['d4', 'You create the tension.'], 'Re8',
     ['Nbd2', 'Develop and leave the pawns where they are.'], 'Bf8',
@@ -571,7 +575,7 @@ U('break-open', 'The d5 break', 'push your d-pawn to open the position when your
     ['d5', 'The pawn hits the c6 knight.'], 'exd5',
     ['Bxd5', 'Your bishop takes the centre, hitting c6 and f7.'], 'Na5',
     ['Qf4', 'The queen heads towards the kingside.']),
-  T(F('d4 d5 c4 e6 Nc3 Nf6 Nf3 c5 cxd5 Nxd5 e4 Nxc3 bxc3 cxd4 cxd4 Bb4+ Bd2 Bxd2+ Qxd2 O-O Bc4 Nc6 O-O b6 Rad1 Bb7 Rfe1 Rc8 d5'), 'Tap the Black knight that the d5 pawn attacks.', 'c6', 'A pawn attacks the two squares diagonally ahead: c6 and e6.'),
+  fromWhite(T(F('d4 d5 c4 e6 Nc3 Nf6 Nf3 c5 cxd5 Nxd5 e4 Nxc3 bxc3 cxd4 cxd4 Bb4+ Bd2 Bxd2+ Qxd2 O-O Bc4 Nc6 O-O b6 Rad1 Bb7 Rfe1 Rc8 d5'), 'Tap the Black knight that the d5 pawn attacks.', 'c6', 'A pawn attacks the two squares diagonally ahead: c6 and e6.')),
   L(F('e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 cxd4 Bb4+ Bd2 Bxd2+ Nbxd2'), 'Black: use your d-pawn to break up White\'s centre.',
     ['d5', 'The break attacks the c4 bishop and the e4 pawn.'], 'exd5',
     ['Nxd5', 'Your knight takes a central square, and White\'s d4 pawn is left on its own.'], 'Qb3',
@@ -657,7 +661,7 @@ U('seventh', 'Rooks to the seventh', 'move a rook deep into the enemy camp safel
   L('4r1k1/pp3ppp/8/8/8/7P/PP3PP1/3R2K1 w - - 0 1', 'Go to the seventh and collect a pawn.',
     ['Rd7', 'The rook attacks b7 and f7.'], 'a5',
     ['Rxb7', 'Black ignored it, so you take the pawn.']),
-  T('4r1k1/pp1R1ppp/8/8/8/7P/PP3PP1/6K1 b - - 0 1', 'Tap the two Black pawns your rook attacks.', 'b7 f7', 'Along the seventh rank the rook hits b7 one way and f7 the other.'),
+  fromWhite(T('4r1k1/pp1R1ppp/8/8/8/7P/PP3PP1/6K1 b - - 0 1', 'Tap the two Black pawns your rook attacks.', 'b7 f7', 'Along the seventh rank the rook hits b7 one way and f7 the other.')),
   L('4r1k1/pp3ppp/8/8/8/7P/PP3PP1/3R2K1 w - - 0 1', 'Black defends b7. Bring your king up next.',
     ['Rd7', 'The rook enters.'], 'Rb8',
     ['Kf1', 'Black\'s rook is tied to a pawn, so your king can come forward.']),
@@ -725,7 +729,7 @@ U('squeeze', 'Squeeze with more space', 'improve slowly and leave your opponent 
     ['Qd2', 'The queen connects the rooks.'], 'Nxd4',
     ['Bxd4', 'You take back with a well placed bishop.'], 'Bc6',
     ['f3', 'The e4 pawn is held, so Black has less to aim at.']),
-  T(F('e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4'), 'Tap the two White pawns that clamp down on d5.', 'c4 e4', 'With pawns on c4 and e4, Black cannot easily play ...d5.'),
+  fromWhite(T(F('e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4'), 'Tap the two White pawns that clamp down on d5.', 'c4 e4', 'With pawns on c4 and e4, Black cannot easily play ...d5.')),
   C('6k1/pp1b1ppp/4p3/3pP3/3P1P2/3N4/PP4PP/6K1 w - - 0 1', 'What is the best way to handle this position?',
     ['Rush all the pawns forward at once', 'Improve your king and knight, and stop Black\'s ideas first', 'Swap the knight for the bishop as soon as possible'], 1,
     'Black has little to do, so you lose nothing by getting everything ready.'),

@@ -1,4 +1,6 @@
 // Calculation, part two. Positions: Lichess puzzle positions (CC0), some taken a move or two later.
+/** Seen from White's side, whoever is to move. */
+const fromWhite = (b) => ({ ...b, side: 'w' });
 const U=(id,title,can,...bites)=>({id,title,can,bites});
 const sec=(id,title,level,...units)=>({id,title,level,units});
 const S=(fen,text,arrows,marks)=>({k:'show',fen,text,...(arrows&&{arrows}),...(marks&&{marks})});
@@ -69,7 +71,7 @@ C('2R5/1p4rk/p6p/4p3/4P1B1/r6P/6P1/7K w - - 0 36','Compare moving the rook at on
 U('calc-b-stop','When to stop calculating','follow a line until it is quiet, then count and judge',
 S('r5k1/QR3rpp/2q1p3/3pP3/8/7P/P5P1/7K w - - 0 23','Follow checks, captures and big threats. When none are left that matter, stop, count the pieces and look at both kings.'),
 L('r5k1/QR3rpp/2q1p3/3pP3/8/7P/P5P1/7K w - - 0 23','Calculate until it is time to stop.','a7a8|Take a rook with check.','f7f8','b7g7|The rook leaves b7 with check, which opens your queen’s diagonal to c6.','g8g7','a8c6|The queen takes the queen. Now it is time to count.'),
-C('5r2/6kp/2Q1p3/3pP3/8/7P/P5P1/7K b - - 0 25','You reached this. How do things stand?',['Material is level','Black has a queen against a rook','White has a queen against a rook'],2,'White kept the queen and Black has one rook. White also has four pawns to three.'),
+fromWhite(C('5r2/6kp/2Q1p3/3pP3/8/7P/P5P1/7K b - - 0 25','You reached this. How do things stand?',['Material is level','Black has a queen against a rook','White has a queen against a rook'],2,'White kept the queen and Black has one rook. White also has four pawns to three.')),
 C('r5k1/QR3rpp/2q1p3/3pP3/8/7P/P5P1/7K w - - 0 23','When is it safe to stop calculating a line?',['When no important checks, captures or threats remain','Always after two moves','As soon as you take something'],0,'Stopping in the middle of an exchange gives a false count. Wait until things are quiet.'),
 L('8/8/2r3kp/4ppp1/R4bP1/2P2N1P/1PK5/8 w - - 0 39','Win a piece. Keep going until your knight has finished.','a4f4|The rook takes the bishop.','g5f4','f3e5|The knight checks g6 and attacks the rook on c6.','g6g5','e5c6|You have both of Black\'s pieces for your rook.'),
 C('8/8/2N4p/5pk1/5pP1/2P4P/1PK5/8 b - - 0 41','Black to move here. Can you stop and count yet?',['Yes, nothing at all can be taken','No, Black can still take on g4','No, Black can take your knight'],1,'fxg4 is still there. Look at it too: even after more pawns come off, you keep the extra knight.'),

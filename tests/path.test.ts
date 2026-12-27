@@ -39,12 +39,13 @@ describe('opening path', () => {
       for (const data of [bites[o.id], {}]) {
         const units = unitsOf(o, data);
         expect(units.length, o.id).toBeGreaterThan(0);
-        for (const mode of ['learn', 'practise', 'check'] as const) {
+        for (const [mode, quizzes] of (['learn', 'practise', 'check'] as const).flatMap((m) => [[m, true], [m, false]] as const)) {
           for (const u of units) {
-            const list = buildUnit(o, u.n, { mode, data: data ?? {}, rng: () => 0.4 });
+            const list = buildUnit(o, u.n, { mode, quizzes, data: data ?? {}, rng: () => 0.4 });
             expect(list.length, `${u.key} ${mode}`).toBeGreaterThan(0);
             expect(list.length).toBeLessThanOrEqual(MAX_BITES);
-            if (mode === 'learn' && u.n > 1) expect(list.length, u.key).toBeGreaterThanOrEqual(MIN_BITES);
+            // Without quizzes there is no speed round to make the eighth.
+            if (mode === 'learn' && u.n > 1) expect(list.length, u.key).toBeGreaterThanOrEqual(quizzes ? MIN_BITES : MIN_BITES - 1);
             list.forEach(check);
           }
         }

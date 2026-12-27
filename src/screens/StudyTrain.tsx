@@ -1,6 +1,7 @@
 /** Play a chapter's lines. New positions are shown first; known ones are played from memory and reviewed later. */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, store } from '../app';
+import { listPlace, pause, pausedAt, unpause } from '../core/paused';
 import { recordPosition } from '../core/record';
 import { play } from '../core/sound';
 import { fenAt, movesTo, nodeAt, positions, trainLines, yourPly, type Chapter, type Study } from '../core/study';
@@ -12,12 +13,17 @@ import { BoardScreen, Button, Feedback } from '../ui/common';
 function Trainer({ study, chapter, onAgain }: { study: Study; chapter: Chapter; onAgain: () => void }) {
   const lines = useMemo(() => trainLines(chapter), []);
   const known = useMemo(() => positions(chapter), []);
-  const [line, setLine] = useState(0);
+  const keepAs = `study:${study.id}/${chapter.id}`;
+  // Names each line by its moves, so that a chapter since edited starts afresh.
+  const names = useMemo(() => lines.map((l) => movesTo(chapter, l).map((m) => m.uci).join(' ')), []);
+  // All lines finished is never kept.
+  const [from] = useState(() => listPlace(pausedAt(store.data.profile, keepAs), names.slice(0, -1)));
+  const [line, setLine] = useState(from?.n ?? 0);
   const [ply, setPly] = useState(0);
   const [missed, setMissed] = useState('');
   const [hinted, setHinted] = useState(false);
   const [rev, setRev] = useState(0);
-  const [score, setScore] = useState({ asked: 0, right: 0 });
+  const [score, setScore] = useState({ asked: from?.asked ?? 0, right: from?.found ?? 0 });
   const shownAt = useRef(Date.now());
   const counted = useRef(false);
   const leave = () => back(`/studies/${study.id}/${chapter.id}`);
@@ -44,7 +50,7 @@ function Trainer({ study, chapter, onAgain }: { study: Study; chapter: Chapter; 
 
   useEffect(() => {
     if (done || mine) return;
-    const t = setTimeout(advance, previous?.comment ? 1200 : 600);
+    const t = setTimeout(advance, previous?.comment ? 1200 : 350);
     return () => clearTimeout(t);
   }, [line, ply]);
 
@@ -53,7 +59,12 @@ function Trainer({ study, chapter, onAgain }: { study: Study; chapter: Chapter; 
     counted.current = true;
     play('success');
     void countTraining(store);
+    void unpause(store, keepAs);
   }, [finished]);
+
+  useEffect(() => {
+    if (done && !finished) void pause(store, keepAs, { fen: chapter.start, moves: names.slice(0, line + 1), n: line + 1, found: score.right, asked: score.asked });
+  }, [done]);
 
   const onMove = (uci: string) => {
     const data = cardData(study.id, chapter.id, known.get(posKey(fen))!);
@@ -116,5 +127,6 @@ export function StudyTrain({ study, chapter }: { study: Study; chapter: Chapter 
         actions={<Button onClick={() => back(`/studies/${study.id}/${chapter.id}`)}>Back</Button>} />
     );
   }
-  return <Trainer key={run} study={study} chapter={chapter} onAgain={() => setRun(run + 1)} />;
+  const again = () => { void unpause(store, `study:${study.id}/${chapter.id}`); setRun(run + 1); };
+  return <Trainer key={run} study={study} chapter={chapter} onAgain={again} />;
 }

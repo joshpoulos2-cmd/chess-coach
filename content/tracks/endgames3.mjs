@@ -21,7 +21,7 @@ L('8/pp6/3k4/7p/5K2/8/PP6/8 b - - 0 1','Black to move. Now your h-pawn is the ou
 C('8/6pp/8/2k5/P7/3K4/6PP/8 w - - 0 1','Why is an outside passed pawn so useful?',['It queens faster than other pawns','It pulls the defending king away from the other pawns','It can never be captured'],1,'The pawn is often lost. The time the enemy king spends on it is what wins.'),
 P('8/6pp/8/k7/3K4/8/6PP/8 w - - 0 1','win',40,'Black\'s king is far away. Win the pawn ending.')),
 
-U('protected','The protected passed pawn','use a passed pawn that another pawn guards, so your king is free to roam',
+U('protected','A protected passer in an ending','use a passed pawn that another pawn guards, so your king is free to roam',
 S('8/8/3k3p/2pP4/2P4P/4K3/8/8 w - - 0 1','d5 is a passed pawn guarded by c4. Black\'s king cannot take it, and cannot wander far from it either.',['c4d5']),
 L('8/8/3k3p/2pP4/2P4P/4K3/8/8 w - - 0 1','Your passed pawn holds the black king. Win on the other side.','h4h5|First fix the h6 pawn where it is. It can no longer move.','d6d7','e3f4|Your king sets off. Black\'s king still has to watch d5.','d7d6','f4f5|The black king cannot take d5. It can only block and wait.','d6d7','f5g6|Now h6 is attacked and nothing can defend it.','d7e7','g6h6|The pawn falls, and your h-pawn is passed as well.','e7f6','h6h7|Your king keeps the black king off g6 and g7. Later it steps aside and the h-pawn runs.'),
 T('8/5pp1/4k3/pP6/P7/8/4KPP1/8 w - - 0 1','Tap White\'s protected passed pawn.','b5','No black pawn can stop b5, and the a4 pawn guards it.'),
@@ -42,7 +42,7 @@ M('8/pp6/3k4/8/1PP5/P7/5K2/8 w - - 0 1','White to move. Keep the win.','f2e3 f2f
 P('6k1/pp3ppp/8/8/8/8/PPP2PPP/6K1 w - - 0 1','win',60,'You have an extra queenside pawn. Win the ending.'))),
 
 sec('tempo','Pawn endings: breakthroughs and waiting moves',3,
-U('breakthrough','The breakthrough','sacrifice pawns to force one of them through',
+U('breakthrough','The breakthrough in an ending','sacrifice pawns to force one of them through',
 S('6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1','Three pawns face three and none is passed. But Black\'s king is a long way off, so White can force a pawn through.',['b5b6']),
 L('6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1','Force a pawn through. Start in the middle.','b5b6|The middle pawn goes first. Black has to capture it.','a7b6','c5c6|This drags away the b7 pawn, which was guarding a6.','b7c6','a5a6|Nothing can stop the a-pawn now, and the black king is too far away.','b6b5','a6a7|One step left.','b5b4','a7a8q|A new queen, with check.'),
 L('6k1/ppp5/8/PPP5/8/8/8/6K1 w - - 0 1','Black takes with the other pawn this time. Get through again.','b5b6|The same first move.','c7b6','a5a6|Black took with the c-pawn, so the a-pawn is the next sacrifice.','b7a6','c5c6|Now the c-pawn is through.','g8f7','c6c7|The king is one step too slow.','f7e7','c7c8q|A queen against three pawns is an easy win.'),
