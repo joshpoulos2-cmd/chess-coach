@@ -22,6 +22,8 @@ export const defaultProfile = (): Profile => ({
       studyAids: { bar: true, suggest: true, threats: true, feedback: true } },
   days: {},
   lessons: {},
+  begun: {},
+  paused: {},
   lines: {},
   repertoire: [],
   endgames: {},

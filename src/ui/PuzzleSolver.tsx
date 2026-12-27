@@ -51,6 +51,10 @@ interface Props {
   study?: boolean;
   /** After a miss, offers another on the same pattern. */
   onSimilar?: (theme: string) => void;
+  /** Time already spent on this puzzle, in an earlier sitting. */
+  spent?: number;
+  /** Told the time spent when the puzzle is left or the app is put away. Time away is then not counted. */
+  onSpent?: (ms: number) => void;
   doneActions?: ComponentChildren;
   onNext: () => void;
   nextLabel?: string;
@@ -122,7 +126,20 @@ export function PuzzleSolver(p: Props) {
     setStatus(then);
   };
 
-  const begin = () => later(() => { opponent('your'); started.current = Date.now(); }, 450);
+  const running = useRef(false);
+  const begin = () => later(() => { opponent('your'); started.current = Date.now() - (p.spent ?? 0); running.current = true; }, 450);
+
+  useEffect(() => {
+    if (!p.onSpent) return;
+    let awayAt = document.hidden ? Date.now() : 0;
+    const tell = () => { if (running.current && !reported.current) latest.current.onSpent?.((awayAt || Date.now()) - started.current); };
+    const turn = () => {
+      if (document.hidden) { awayAt ||= Date.now(); tell(); } else if (awayAt) { started.current += Date.now() - awayAt; awayAt = 0; }
+    };
+    document.addEventListener('visibilitychange', turn);
+    addEventListener('pagehide', tell);
+    return () => { document.removeEventListener('visibilitychange', turn); removeEventListener('pagehide', tell); tell(); };
+  }, []);
 
   useEffect(() => {
     if (!p.study) begin();

@@ -3,7 +3,7 @@
 export default {
 italian:{
  units:[
-  {"title":"The Italian start","goal":"develop e4, Nf3 and Bc4 and aim at f7","line":"Quiet main line (Giuoco Pianissimo)","plies":[1,6]},
+  {"title":"The Italian start","goal":"play e4, Nf3 and Bc4 and aim at f7","line":"Quiet main line (Giuoco Pianissimo)","plies":[1,6]},
   {"title":"The quiet build-up","goal":"support the centre with c3 and d3","line":"Quiet main line (Giuoco Pianissimo)","plies":[7,12]},
   {"title":"Quiet middlegame","goal":"place your rook on e1 and keep your bishop safe","line":"Quiet main line (Giuoco Pianissimo)","plies":[13,17]},
   {"title":"The d4 break","goal":"meet 3...Bc5 4.c3 with an immediate d4","line":"Centre break with d4","plies":[7,11]},
@@ -43,7 +43,7 @@ italian:{
 london:{
  units:[
   {"title":"The London start","goal":"get the bishop to f4 before playing e3","line":"Main setup","plies":[1,6]},
-  {"title":"The pyramid","goal":"build d4, e3 and c3 and develop both knights","line":"Main setup","plies":[7,12]},
+  {"title":"The pyramid","goal":"play d4, e3 and c3 and develop both knights","line":"Main setup","plies":[7,12]},
   {"title":"Aiming at h7","goal":"keep your bishop and point the other at h7","line":"Main setup","plies":[13,15]},
   {"title":"Meeting ...Qb6","goal":"answer the attack on b2 with Qb3","line":"Facing ...Qb6","plies":[5,9]},
   {"title":"After the queens look","goal":"prepare the e4 break","line":"Facing ...Qb6","plies":[10,15]},

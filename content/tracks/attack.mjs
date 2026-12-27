@@ -38,7 +38,7 @@ const time=[
   ['Nf6+','The knight lands in the hole with check and also attacks the queen.'],['Kh8'],
   ['Nxd7','The hole on f6 has won you the queen.']]),
  M('r2r2k1/pp3p1p/2n1p1pB/q2pP3/3P4/5Q2/PP3PPP/R4RK1'+W,'Your bishop is on h6. Which square does your queen want?',['Qf6'],'Threaten mate on g7 from a square no pawn can attack.','Qf6 threatens Qg7 mate and Black cannot stop it.'),
- C('r2q1rk1/pppb1p1p/2np1pp1/8/2BPP3/2N2Q2/PPP2PPP/R4RK1'+W,'What is the clearest weakness around Black\'s king?',['The rook still stands on f8','No black pawn can ever guard h6 again','The h-pawn has not moved yet'],1,'The g-pawn has gone to f6, so h6 is a permanent hole beside the king.'),
+ C('r2q1rk1/pppb1p1p/2np1pp1/8/2BPP3/2N2Q2/PPP2PPP/R4RK1'+W,'What is the clearest weakness around Black\'s king?',['The rook still stands on f8','No black pawn can ever guard h6 again','The h-pawn has not moved yet'],1,'The g-pawn has gone to g6, so no pawn can guard h6: a permanent hole beside the king.'),
  C('1nb2rk1/pp3p1p/4p1p1/3p4/3P4/8/PPP2PPP/1NB1K2R'+' w K - 0 1','Black has holes on f6 and h6, but your pieces are at home. Plan?',['Bring pieces to the dark squares first','Give up a piece at once','Trade off the dark-squared bishop'],0,'A hole only matters when something can use it. Your dark-squared bishop is the piece to keep.'),
 ]},
 {id:'attack-more',title:'Bring one more piece',can:'find the next piece to add when an attack stalls',bites:[
@@ -49,12 +49,12 @@ const time=[
   ['Ng5','The third piece in the attack. Now Qh7+ is coming and f7 is attacked too.'],['Qe8'],
   ['Re3','One more. The rook is coming to f3 or h3.']]),
  L('r4rk1/ppq1ppb1/6p1/7n/3P4/2N1BP2/PPPQ4/2KR3R'+W,'Your h1 rook looks at the h-file. Bring up the rest.',[
-  ['Rdg1','The other rook moves to the half-open g-file. More pieces first, sacrifices later.'],['Qa5'],
+  ['Rdg1','The other rook moves to the g-file, where you have no pawn. More pieces first, sacrifices later.'],['Qa5'],
   ['Bh6','The bishop joins and offers to trade off the king\'s best defender.']]),
- C('r1r3k1/1b2qpp1/p3p3/np1pP2Q/3P4/5N2/P4PPP/R3R1K1 w - - 2 3','The bishop is gone and your queen is on h5. Which move adds an attacker?',['a3','Ng5','Rac1'],1,'Ng5 is the third attacker. It joins the queen against h7 and f7.'),
- T('r4rk1/ppq1ppb1/6p1/7n/3P4/2N1BP2/PPPQ4/2KR3R'+W,'Tap each rook that can switch to the half-open g-file in one move.',['d1','h1'],'Both rooks can reach g1. A file with none of your pawns on it, next to the enemy king, is the road in.'),
+ C('r1r3k1/1b2qpp1/p3p3/np1pP2Q/3P4/5N2/P4PPP/R3R1K1 w - - 2 3','The bishop is gone and your queen is on h5. Which move adds an attacker?',['a3','Ng5','Rac1'],1,'Ng5 adds an attacker. It joins the queen against h7 and f7.'),
+ T('r4rk1/ppq1ppb1/6p1/7n/3P4/2N1BP2/PPPQ4/2KR3R'+W,'Tap each rook that can reach the g-file, where you have no pawn, in one move.',['d1','h1'],'Both rooks can reach g1. A file with none of your pawns on it, near the enemy king, is the road in.'),
  C('r1b2rk1/pp2qppp/2n1p3/8/3P4/3B1N2/PP3PPP/R2Q1RK1'+W,'Why does Bxh7+ fail here?',['The queen on e7 takes your knight when it comes to g5','Black can block the check with a knight','Your bishop was needed to guard d4'],0,'After Bxh7+ Kxh7 Ng5+, the queen on e7 simply takes the knight. Not enough pieces can join.'),
- C('1r3rk1/pb1nqpp1/1p2p2p/3pP3/3P2Q1/3B1N2/PP3PPP/2R1R1K1'+W,'Queen and bishop are aimed at the king. What next?',['Trade the queens','Bring a rook up to e3, heading for g3 or h3','Push the a-pawn two squares'],1,'A rook lift adds a third heavy attacker without giving anything up.'),
+ C('1r3rk1/pb1nqpp1/1p2p2p/3pP3/3P2Q1/3B1N2/PP3PPP/2R1R1K1'+W,'Queen and bishop are aimed at the king. What next?',['Trade the queens','Bring a rook up to e3, heading for g3 or h3','Push the a-pawn two squares'],1,'A rook lift adds a third attacker without giving anything up.'),
 ]},
 ];
 const castled=[
@@ -77,7 +77,7 @@ const castled=[
  T('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Tap the only piece, apart from the king, that guards h7.',['f6'],'Take away the f6 knight and h7 has only the king to protect it.'),
  L('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Remove the guard of h7.',[
   ['Bxf6','This removes the knight and threatens mate on h7.'],['Qh5','Recapturing on f6 would allow Qxh7 mate, so Black gives up material.'],
-  ['Bxe7','You have now won both of Black\'s minor pieces.']]),
+  ['Bxe7','You have now won Black\'s knight and dark-squared bishop.']]),
  M('r4rk1/pp2qppp/8/8/7Q/3B1N2/PP3PPP/6K1'+W,'The diagonal to h7 is open. Finish.',['Qxh7#'],'Your bishop guards a square next to the black king.','The bishop on d3 guards h7, so the king cannot take the queen.'),
  L('r1b2rk1/pp2qppp/2n1p3/8/2PP4/3B4/P1Q2PPP/R1B2RK1'+W,'The h7 pawn has no guard but the king. Take it safely.',[
   ['Bxh7+','Queen behind, bishop in front, one defender. The pawn is free.'],['Kh8'],
@@ -95,10 +95,10 @@ const castled=[
   ['Qg8+','The queen is given up to force the rook next to the king.'],['Rxg8'],
   ['Nf7#','The king is boxed in by its own rook and pawns. This is a smothered mate.']]),
  L('r4rk1/ppqb1ppp/4p3/8/4N2Q/3B4/PP3PPP/6K1'+W,'Use the knight to break the king\'s cover.',[
-  ['Nf6+','A check. Taking the knight opens your bishop\'s line to h7, and Kh8 allows Qxh7 mate.'],['gxf6'],
+  ['Nf6+','A check that also opens your bishop\'s line to h7. If Black takes the knight or plays Kh8, Qxh7 is mate.'],['gxf6'],
   ['Qxh7#','The bishop on d3 now guards the queen on h7.']]),
  C('r1b2rk1/pp2qpp1/2n1p2p/3pP1N1/6Q1/3B4/PP3PPP/R4RK1'+W,'Your knight is attacked. Which move is right?',['Nf3','Bh7+','f4'],0,'No mate follows, so save the knight. An attack is not worth a free piece to the other side.'),
- C('5r1k/1p4pp/1q6/6N1/2Q5/8/PP3PPP/6K1'+W,'Which move starts a forced mate?',['Qc2','Qe2','Nf7+'],2,'Nf7+ starts the smothered mate. The queen moves leave the king time to breathe.'),
+ C('5r1k/1p4pp/1q6/6N1/2Q5/8/PP3PPP/6K1'+W,'Which move starts a forced mate?',['Qc2','Qe2','Nf7+'],2,'Nf7+ starts the smothered mate. The queen moves give no check, so Black gets time to defend.'),
 ]},
 {id:'attack-hfile',title:'Opening the h-file',can:'open the h-file and bring your queen and rooks down it',bites:[
  S('1r3r1k/pp2Nppp/8/7Q/8/3R4/PPq2PPP/6K1'+W,'A cleared h-file leads straight to a castled king. Here the e7 knight covers g8 and g6, and the queen can clear the way for the rook.',['d3h3','e7g6']),
@@ -130,7 +130,7 @@ const castled=[
   ['Rh3','The rook takes aim at the h6 pawn.'],['Kh8'],
   ['Qf4','The queen adds a second attacker on h6.']]),
  L('r4r1k/pp3p1p/4p2Q/q7/8/4R3/PP3PPP/6K1'+W,'You are a rook down, but the rook lift mates.',[
-  ['Qf6+','Check first, so Black cannot use the time.'],['Kg8'],
+  ['Qf6+','Check first, so Black has no free move to hit back.'],['Kg8'],
   ['Rg3+','The rook swings to the g-file with check.'],['Qg5','Blocking with the queen is all that is left.'],
   ['Rxg5#','Mate. The rook lift was worth more than the extra black rook.']]),
  M('r4rk1/pp3p1p/4pQ2/q7/8/4R3/PP3PPP/6K1'+W,'Bring the rook across with force.',['Rg3+'],'Which file leads to the king?','Rg3+ leaves only a queen block on g5, and taking it is mate.'),
@@ -155,7 +155,7 @@ const sacs=[
   ['Bxh7+','The same first blow.'],['Kxh7'],['Ng5+','Check again. Now the king tries g6.'],['Kg6'],
   ['h4','The h-pawn joins and threatens h5 with check.'],['f5'],['h5+','The pawn drives the king back.'],['Kh6'],
   ['Nxe6+','The knight moves away and uncovers check from the c1 bishop. It also attacks the d8 queen.']]),
- L('rnbq1rk1/pppnbppp/4p3/3pP3/3P3P/2NB1N2/PPP2PP1/R1BQK2R w KQ - 0 1','Your pawn is already on h4. That makes it stronger.',[
+ L('rnbq1rk1/pppnbppp/4p3/3pP3/3P3P/2NB1N2/PPP2PP1/R1BQK2R w KQ - 0 1','Your pawn is already on h4. That makes the sacrifice stronger.',[
   ['Bxh7+','The bishop opens the king.'],['Kxh7','Black accepts the bishop.'],['Ng5+','The knight checks, guarded by pawn and bishop.'],['Bxg5','A mistake: taking the knight opens the h-file for your rook.'],
   ['hxg5+','Check from the rook on h1.'],['Kg8'],['Qh5','Mate is threatened on h8.'],['f5'],['g6','The pawn takes f7 away from the king. Qh8 mate is coming.']]),
  M('r1bq1rk1/pp1nbppp/2n1p3/3pP3/3p3P/2PB1N2/PP3PP1/RNBQK2R w KQ - 0 1','Black has just taken on d4. Do not take back yet.',['Bxh7+'],'Check your three ingredients: h7, g5 and h5.','The pawn on h4 supports the knight on g5, so Bxh7+ is strong here.'),
@@ -166,7 +166,7 @@ const sacs=[
  T('rnbq1rk1/pp3ppp/4pn2/2b5/8/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1','Tap the black piece that makes Bxh7+ a mistake here.',['f6'],'The f6 knight simply takes on h7. No check on g5 follows.'),
  L(After(QDEF,'Bxh7+'),'You are Black. White has just taken on h7. Refute it.',[
   ['Kxh7','Take the bishop. Your queen is ready for what comes next.'],['Ng5+','White is still trying, but there is not enough behind this check.'],
-  ['Qxg5','The queen reaches g5 along the fifth rank. You are two minor pieces for a pawn ahead.']]),
+  ['Qxg5','The queen reaches g5 along the fifth rank. You have won two pieces for only a pawn.']]),
  L(After(COLLE,'Bxh7+'),'You are Black. Take the bishop and meet the knight check.',[
   ['Kxh7','Accept it. Your dark-squared bishop guards g5.'],['Ng5+','White needs this knight to keep the attack going.'],
   ['Bxg5','The bishop removes the knight.'],['Qh5+'],
@@ -221,7 +221,7 @@ const sacs=[
  C('r2q1rk1/1b2bppp/pn1ppn2/1p6/3NP3/1BN3Q1/PPP2PPP/R1B2RK1'+W,'Why is Nf5 wrong here?',['Black takes it and no real threat remains','The square f5 is guarded by a bishop','Your queen is attacked'],0,'After exf5 exf5 you are a knight down for a pawn and g7 is still safe.'),
 ]},
 {id:'attack-two-bishops',title:'The double bishop sacrifice',can:'give up both bishops to strip a king of its pawns',bites:[
- S(TWO,'Two bishops aim at h7 and g7. Sacrifice both and the king has no pawn cover left for your queen and rook to face.',['d3h7','b2g7']),
+ S(TWO,'Two bishops aim at h7 and g7. Give up both, and the king loses that pawn cover, letting your queen and rook in.',['d3h7','b2g7']),
  T(TWO,'Tap the two black pawns your bishops can give themselves up for.',['g7','h7'],'Once g7 and h7 are gone, the king has only the f7 pawn in front of it.'),
  L(TWO,'Play the whole attack.',[
   ['Bxh7+','The first bishop takes the h-pawn.'],['Kxh7'],['Qh5+','The queen follows with check.'],['Kg8'],
@@ -250,7 +250,7 @@ const centre=[
   ['Rxe7+','Rook for queen is a great trade.'],['Nxe7'],
   ['Nxd5','Keep hitting while the pieces are loose.'],['Nexd5'],
   ['Bxd5','You have won a queen and Black has only a rook for it.']]),
- M('r1bqk2r/ppp2ppp/2n5/3np3/8/1P3N2/PBPPQPPP/RN3RK1 w kq - 0 1','Your queen faces the king\'s file. Which pawn can you take?',['Nxe5'],'Look at the e-file.','Nxe5 wins a central pawn while the black king is still on e8.'),
+ M('r1bqk2r/ppp2ppp/2n5/3np3/8/1P3N2/PBPPQPPP/RN3RK1 w kq - 0 1','Your queen is on the same file as the king. Which pawn can you take?',['Nxe5'],'Look at the e-file.','Nxe5 wins a pawn. If the c6 knight takes back, Qxe5+ wins your piece back with check.'),
  C('rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 1','Why can both kings wait a little longer here?',['The centre pawns are locked, so no file runs to them yet','Kings are safe until move twenty','Queens cannot attack before castling'],0,'Attacking a centre king needs open lines. A locked centre keeps them shut.'),
  C(EOPEN,'What makes this a good moment to attack?',['Black has more pawns','The black king is in the centre and the e-file is open','Your queen is already next to the king'],1,'A king in the centre plus an open file is the signal to act quickly.'),
 ]},
@@ -299,7 +299,7 @@ const opposite=[
  C(HRACE,'What decides a race with opposite castling?',['Who has more pawns','Whose attack arrives first','Who trades bishops first'],1,'Both sides are attacking. A pawn or two matters far less than speed.'),
 ]},
 {id:'attack-tempo',title:'Count the moves in a race',can:'gain time with threats and strike first when both kings are attacked',bites:[
- S(G5,'A pawn that attacks a piece gains time: your opponent must deal with it instead of attacking you.',['g4g5','g5f6']),
+ S(G5,'A pawn that attacks a piece gains time: your opponent usually has to deal with it before attacking you.',['g4g5','g5f6']),
  L(G5,'Attack with tempo.',[
   ['g5','The pawn hits the f6 knight.'],['b4','Black counterattacks your knight instead of retreating.'],
   ['gxf6','Take first. This half opens the g-file.'],['Nxf6'],
@@ -319,11 +319,11 @@ const opposite=[
  L(BCOL,'Open lines on the queenside.',[
   ['b5','The pawn strikes at c6.'],['cxb5'],
   ['Nxb5','Your knight arrives on b5 and attacks a7 and c7, right by the king.']]),
- L('2rq1rk1/pp1bppbp/3p1np1/8/3NP1PP/2N1BP2/PPPQ4/2KR3R w - - 0 1','Here the king is on the other side. Open the h-file.',[
+ L('2rq1rk1/pp1bppbp/3p1np1/8/3NP1PP/2N1BP2/PPPQ4/2KR3R w - - 0 1','Here the king is on the other side. Push the h-pawn to open lines.',[
   ['h5','The h-pawn goes straight at g6.'],['Nxh5','Taking is a mistake: it opens more lines for you.'],
-  ['gxh5','Now the g-file is half open and the h-pawn is strong.'],['Qa5'],
+  ['gxh5','You have won a knight for a pawn, and your rooks can use the g-file.'],['Qa5'],
   ['Bh6','Trade off the bishop that guards the king.']]),
- M('2kr3r/ppp2ppp/2n1p3/1q6/P1P5/2N2Q2/5PPP/R4RK1 w - - 0 1','Your pawns have reached the black queen. Cash it in.',['axb5','cxb5','Nxb5'],'Something very big can be taken.','Taking on b5 wins the queen. With the a-pawn you also open the a-file towards the black king.'),
+ M('2kr3r/ppp2ppp/2n1p3/1q6/P1P5/2N2Q2/5PPP/R4RK1 w - - 0 1','Your pawns have reached the black queen. Cash it in.',['axb5','cxb5','Nxb5'],'Something very big can be taken.','Taking on b5 wins the queen. With the a-pawn you also open the a-file for your rook.'),
  C(BCOL,'Black\'s king is on the queenside. Which pawns should attack?',['The g and h pawns','The a and b pawns','The d and e pawns only'],1,'Use the pawns on the side of their king, away from your own.'),
  C(HRACE,'Why is a pawn on g6 helpful to the attacker?',['It gives your h-pawn something to trade with','It blocks the black king forever','It cannot be defended'],0,'A moved pawn is a hook. Your pawn can trade on it and open a file.'),
 ]},
@@ -363,7 +363,7 @@ const finishing=[
 {id:'attack-material',title:'Take the material instead',can:'cash in an attack for material when there is no mate',bites:[
  S(LOOSE,'An attack often loosens pieces elsewhere. If mate is not there, take what is free and keep your king safe.',['c3a5']),
  M(LOOSE,'The king has its pawns. What else is loose?',['Qxa5'],'Look across to the other side of the board.','Qxa5 simply wins a bishop. That is better than forcing things near the king.'),
- M('r1b2rk1/pp3p1p/2n1pBp1/8/8/3Q4/PPq2PPP/3R2K1 w - - 0 1','There is no mate yet. What is the sensible move?',['Qxc2'],'Trading can be the best move.','Qxc2 takes the black queen. You do not need an attack once you are winning.'),
+ M('r1b2rk1/pp3p1p/2n1pBp1/8/8/3Q4/PPq2PPP/3R2K1 w - - 0 1','There is no mate yet. What is the sensible move?',['Qxc2'],'Is anything guarding the black queen?','Qxc2 takes the black queen. You do not need an attack once you are winning.'),
  L('6rk/pb3p1p/1p3N2/8/8/8/PP3PPP/3R2K1 w - - 0 1','Win material and keep the pressure.',[
   ['Nxg8','The knight takes the rook. You give a knight for it and come out ahead.'],['Kxg8'],
   ['Rd7','Your rook gets active and attacks the bishop on b7.']]),

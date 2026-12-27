@@ -32,6 +32,20 @@ function isCardData(d: unknown) {
   return (d.kind === 'mistake' || d.kind === 'opening') && str(d.fen) && strs(d.accept);
 }
 
+const count = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+function isBegun(x: Obj) {
+  const a = x.at;
+  return num(x.t) && ['learn', 'practise', 'check'].includes(x.mode as string) && num(x.seed) && num(x.print) && count(x.of)
+    && strs(x.done) && strs(x.missed) && isObj(a) && strs(a.again) && str(a.counted)
+    && [a.index, a.cleared, a.slips, a.misses, a.sub].every(count) && isObj(a.tally) && num(a.tally.ms)
+    && [a.tally.asked, a.tally.right, a.tally.run, a.tally.combo, a.tally.moves].every(count);
+}
+
+const isSet = (x: unknown) => isObj(x) && str(x.id) && str(x.theme) && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle)
+  && Array.isArray(x.passes) && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))
+  && (x.going === undefined || isRun(x.going));
+const isRun = (x: unknown) => isObj(x) && count(x.next) && count(x.ok) && num(x.ms) && strs(x.missed) && (x.spent === undefined || num(x.spent));
+
 function validate(d: unknown): string | null {
   if (!isObj(d)) return 'no data';
   const p = d.profile;
@@ -40,7 +54,10 @@ function validate(d: unknown): string | null {
   if (!isObj(p.settings)) return 'settings';
   if (!every(p.themes, (t) => num(t.elo) && num(t.n) && num(t.ok))) return 'themes';
   if (!every(p.days, (x) => num(x.sec) && num(x.puzzles))) return 'daily history';
-  if (!every(p.lessons, (x) => num(x.step))) return 'lessons';
+  if (!every(p.lessons, (x) => num(x.step) && (x.again === undefined || count(x.again)))) return 'lessons';
+  if (p.paused !== undefined && !every(p.paused, (x) => num(x.t) && str(x.fen) && strs(x.moves)
+    && [x.flawless, x.missed, x.helped].every((v) => v === undefined || typeof v === 'boolean'))) return 'games under way';
+  if (p.begun !== undefined && !every(p.begun, isBegun)) return 'lessons under way';
   if (!every(p.lines, (x) => num(x.streak))) return 'openings';
   if (!strs(p.repertoire)) return 'repertoire';
   // Absent in backups made before these existed.
@@ -72,9 +89,9 @@ function validate(d: unknown): string | null {
   if (p.together !== undefined && !(isObj(p.together) && two(p.together.names) && two(p.together.times)
     && ['turn', 'flat', 'still'].includes(p.together.board as string)
     && (p.together.scores === undefined || every(p.together.scores, (r) => Object.values(r).every(num))))) return 'games on one phone';
-  if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every((x) => isObj(x) && str(x.id) && str(x.theme)
-    && Array.isArray(x.puzzles) && x.puzzles.every(isPuzzle) && Array.isArray(x.passes)
-    && x.passes.every((q) => isObj(q) && num(q.t) && num(q.ms) && num(q.ok))))) return 'puzzle sets';
+  if (p.sets !== undefined && !(Array.isArray(p.sets) && p.sets.every(isSet))) return 'puzzle sets';
+  const run = p.setRun;
+  if (run !== undefined && !(isObj(run) && isSet(run.set) && isRun(run))) return 'puzzle set under way';
   if (p.banter !== undefined && !validMemory(p.banter)) return 'bot chatter';
   const s = p.settings;
   if (s.textSize !== undefined && !(TEXT_SIZES as readonly unknown[]).includes(s.textSize)) return 'settings';

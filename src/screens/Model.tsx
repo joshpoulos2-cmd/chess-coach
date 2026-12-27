@@ -153,7 +153,9 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
     body = (
       <div class="feedback good">
         <strong>{score}</strong>
-        <ul class="takeaways">{game.lessons.map((t) => <li key={t}>{t}</li>)}</ul>
+        {game.remember
+          ? <p>Remember: {game.remember}</p>
+          : <ul class="takeaways">{game.lessons.map((t) => <li key={t}>{t}</li>)}</ul>}
       </div>
     );
   } else if (question) {
@@ -176,7 +178,7 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
 
   return (
     <BoardScreen
-      title={game.title} sub={`${game.white} vs ${game.black}, ${game.year}`} onBack={() => back('/learn/games')}
+      title={game.title} sub={`${game.white} vs ${game.black}, ${game.place ? `${game.place} ` : ''}${game.year}`} onBack={() => back('/learn/games')}
       board={<Board key={rev} fen={fen} orientation={game.side}
         lastMove={tried ? [tried.from, tried.to] : last ? [last.from, last.to] : null}
         movable={question && !checking ? turn : false} onMove={(u) => void onMove(u)} arrows={arrows} />}

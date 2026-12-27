@@ -35,23 +35,52 @@ const keep = (set: PuzzleSet) => store.commit((tx) => {
 
 /** One go through a set. A first go teaches; a timed pass is strict and moves straight on. */
 function Run({ set, timed, onDone, onQuit }: { set: PuzzleSet; timed: boolean; onDone: (ok: number, ms: number, missed: Puzzle[]) => void; onQuit: () => void }) {
-  const [i, setI] = useState(0);
-  const tally = useRef({ ok: 0, ms: 0, missed: [] as Puzzle[] });
+  // Both kinds of go are kept: the first in setRun, a timed pass with its saved set.
+  const [from] = useState(() => (timed ? set.going
+    : store.data.profile.setRun?.set.id === set.id ? store.data.profile.setRun : undefined));
+  const [i, setI] = useState(from?.next ?? 0);
+  const tally = useRef({ ok: from?.ok ?? 0, ms: from?.ms ?? 0, missed: set.puzzles.filter((p) => from?.missed.includes(p.id)) });
   const puzzle = set.puzzles[i]!;
   const last = i + 1 === set.puzzles.length;
-  const next = () => (last ? onDone(tally.current.ok, tally.current.ms, tally.current.missed) : setI(i + 1));
+  const at = (n: number, spent: number) => ({
+    next: n, ok: tally.current.ok, ms: tally.current.ms, spent, missed: tally.current.missed.map((p) => p.id),
+  });
+  const spentRef = useRef(from?.spent ?? 0);
+  const answered = useRef(false);
+  const goingTo = (going: PuzzleSet['going']) => store.commit((tx) => {
+    tx.profile.sets = tx.profile.sets?.map((s) => (s.id === set.id ? { ...s, going } : s));
+  });
+  const next = () => {
+    if (last) return onDone(tally.current.ok, tally.current.ms, tally.current.missed);
+    spentRef.current = 0;
+    answered.current = false;
+    setI(i + 1);
+  };
   return (
     <PuzzleSolver
       key={puzzle.id} puzzle={puzzle} strict={timed} revealTheme={!timed} title={nameOf(set.theme)}
       sub={`${i + 1} of ${set.puzzles.length}${timed ? ', timed' : ''}`} onBack={onQuit}
+      spent={timed ? spentRef.current : undefined}
+      // The time runs only while the set is open, and what is on this puzzle already is kept.
+      onSpent={timed ? (ms) => { if (!answered.current) { spentRef.current = ms; void goingTo(at(i, ms)); } } : undefined}
       onResult={(r) => {
         const ok = !r.wrong && !r.hint;
         const t = tally.current;
         t.ms += r.ms;
         if (ok) t.ok++;
         else t.missed.push(puzzle);
-        if (timed) void recordRetry(store, puzzle, ok, r.ms);
-        else void recordPuzzle(store, puzzle, { ok, ms: r.ms, mode: 'set' });
+        answered.current = true;
+        if (timed) {
+          void recordRetry(store, puzzle, ok, r.ms);
+          // The last one finishes the pass at once, before "See results".
+          if (last) void keep(addPass({ ...set, going: undefined }, { t: Date.now(), ms: t.ms, ok: t.ok }));
+          else void goingTo(at(i + 1, 0));
+        } else {
+          void recordPuzzle(store, puzzle, { ok, ms: r.ms, mode: 'set' });
+          void store.commit((tx) => {
+            tx.profile.setRun = last ? undefined : { set, ...at(i + 1, 0) };
+          });
+        }
       }}
       onNext={next} nextLabel={last ? 'See results' : 'Next'}
     />
@@ -84,14 +113,20 @@ export function Sets() {
     setBusy(true);
     setError('');
     gather(theme, level, count).then(
-      (puzzles) => { if (!alive.current) return; setBusy(false); setRun({ set: newSet(newId(), theme, puzzles), timed: false }); },
+      (puzzles) => {
+        if (!alive.current) return;
+        setBusy(false);
+        // A new set takes the place of one left part way.
+        void store.commit((tx) => { tx.profile.setRun = undefined; });
+        setRun({ set: newSet(newId(), theme, puzzles), timed: false });
+      },
       (e: Error) => { if (!alive.current) return; setBusy(false); setError(e.message); });
   };
 
   const done = (ok: number, ms: number, missed: Puzzle[]) => {
     const { set, timed } = run!;
-    const after = timed ? addPass(set, { t: Date.now(), ms, ok }) : set;
-    if (timed) void keep(after);
+    // A timed pass was recorded with its last answer.
+    const after = timed ? store.data.profile.sets?.find((s) => s.id === set.id) ?? set : set;
     setRun(null);
     setResult({ set: after, timed, ok, ms, missed });
   };
@@ -105,6 +140,7 @@ export function Sets() {
     const again = () => {
       const now = store.data.profile.sets?.find((s) => s.id === set.id) ?? set;
       if (!saved) void keep(now);
+      setResult(null);
       setResult(null);
       setRun({ set: now, timed: true });
     };
@@ -128,6 +164,20 @@ export function Sets() {
 
   return (
     <Page title="Custom sets" back={() => back('/puzzles')}>
+      {profile.setRun && (
+        <section class="panel">
+          <h2>{nameOf(profile.setRun.set.theme)}</h2>
+          <p class="muted">First go, {profile.setRun.next} of {profile.setRun.set.puzzles.length} done</p>
+          <Button variant="primary" block onClick={() => setRun({ set: profile.setRun!.set, timed: false })}>Continue</Button>
+        </section>
+      )}
+      {sets.filter((s) => s.going).map((s) => (
+        <section class="panel" key={s.id}>
+          <h2>{nameOf(s.theme)}</h2>
+          <p class="muted">Timed pass, {s.going!.next} of {s.puzzles.length} done. The clock stops while you are away.</p>
+          <Button variant="primary" block onClick={() => setRun({ set: s, timed: true })}>Continue timed pass</Button>
+        </section>
+      ))}
       <section class="panel">
         <h2>New set</h2>
         <label class="field">
@@ -154,7 +204,7 @@ export function Sets() {
                 <List>
                   <Row
                     title={`${nameOf(s.theme)}, ${s.puzzles.length} puzzles`}
-                    sub={latest ? `Last: ${latest.ok} right in ${clock(latest.ms)}${best < Infinity ? `. Best clean: ${clock(best)}` : ''}` : 'Not timed yet'}
+                    sub={s.going ? `Continue timed pass, ${s.going.next} of ${s.puzzles.length} done` : latest ? `Last: ${latest.ok} right in ${clock(latest.ms)}${best < Infinity ? `. Best clean: ${clock(best)}` : ''}` : 'Not timed yet'}
                     onClick={() => setRun({ set: s, timed: true })}
                   />
                 </List>

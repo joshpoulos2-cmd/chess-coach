@@ -10,6 +10,7 @@ import { readFriend } from '../core/friendStore';
 import { dueCards } from '../core/srs';
 import { streak } from '../core/stats';
 import { loadTracks } from '../core/tracks';
+import { doneText } from '../ui/Begun';
 import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { RestNote } from '../ui/Habits';
@@ -58,8 +59,10 @@ export function Today() {
       }
       case 'lesson': return {
         title: 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
-        line: !next ? (tracks ? 'Every lesson passed' : 'One moment') : c.done ? `Done. Next: ${next.title}` : next.title,
-        start: next && next.title.length <= 24 ? `Start: ${next.title}` : 'Start: next lesson',
+        line: !next ? (tracks ? 'Every lesson passed' : 'One moment')
+          : next.begun ? `${next.title}, ${doneText(next.begun)}` : c.done ? `Done. Next: ${next.title}` : next.title,
+        start: next?.begun ? (next.title.length <= 21 ? `Continue: ${next.title}` : 'Continue lesson')
+          : next && next.title.length <= 24 ? `Start: ${next.title}` : 'Start: next lesson',
       };
       case 'puzzles': {
         const n = left > 0 ? left : 8;

@@ -4,6 +4,8 @@ import type { Profile } from '../core/types';
 import { back, go, store, useStore } from '../app';
 import { mastery, lineKey } from '../core/daily';
 import { parseAnnotated } from '../core/pgn';
+import { pausedAt } from '../core/paused';
+import { trainKey } from './OpeningTrain';
 import { Button, List, Page, Ring, Row, Segmented } from '../ui/common';
 import { OpeningExplorer } from '../ui/OpeningExplorer';
 
@@ -51,7 +53,7 @@ export function Opening({ id }: { id: string }) {
         <h3>Lines</h3>
         <List>
           {o.lines.map((l, i) => (
-            <Row key={l.name} title={l.name} sub={preview(l.pgn)} lead={<Ring value={mastery(p, o.id, i)} />}
+            <Row key={l.name} title={l.name} sub={pausedAt(p, trainKey(o.id, i)) ? `Continue, ${pausedAt(p, trainKey(o.id, i))!.moves.length} moves played` : preview(l.pgn)} lead={<Ring value={mastery(p, o.id, i)} />}
               onClick={() => go(`/opening/${o.id}/learn/${i}`)} />
           ))}
         </List>

@@ -51,6 +51,16 @@ export function Patterns() {
   );
 }
 
+/** The longer lesson, below the one-line idea. */
+function PatternWords({ pattern }: { pattern: Pattern }) {
+  return (
+    <>
+      {pattern.how && <div class="feedback why"><strong>How it works</strong><p><Terms text={pattern.how} before={[pattern.idea]} /></p></div>}
+      {pattern.spot && <div class="feedback why"><strong>Look for it a move or two early</strong>{pattern.spot.map((line) => <p key={line}>{line}</p>)}</div>}
+    </>
+  );
+}
+
 /** One pattern: watch the mate, then try it. */
 function Study({ pattern }: { pattern: Pattern }) {
   const [at, setAt] = useState<{ ply: number; fen: string; last: [string, string] | null }>({ ply: 0, fen: pattern.fen, last: null });
@@ -83,7 +93,7 @@ function Study({ pattern }: { pattern: Pattern }) {
     <BoardScreen title={pattern.name} sub={mateIn(pattern) === 1 ? 'Mate in one' : `Mate in ${mateIn(pattern)}`}
       onBack={() => back('/patterns')} right={<SpeakButton />}
       board={<Board fen={at.fen} lastMove={at.last} orientation={color} />}
-      panel={<><Feedback title={done ? 'Why it is mate' : 'The idea'}><Terms key={text} text={text} /></Feedback><Spoken text={text} /></>}
+      panel={<><Feedback title={done ? 'Why it is mate' : 'The idea'}><Terms key={text} text={text} /></Feedback><Spoken text={text} /><PatternWords pattern={pattern} /></>}
       actions={<>
         <Button onClick={watch}>{playing ? 'Watch again' : 'Show the mate'}</Button>
         <Button variant="primary" onClick={() => setTrying(true)}>Try it</Button>

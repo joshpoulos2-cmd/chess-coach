@@ -55,14 +55,14 @@ const behind=U('behind','Rook behind the passed pawn','put your rook behind a pa
  T('R7/P5k1/8/8/8/8/r5K1/8 w - - 0 1','Which rook is stuck?','a8',
   'White\'s rook is in front of its own pawn. If it leaves a8, the black rook takes the pawn.'),
  C('R7/P5k1/8/8/8/8/r5K1/8 w - - 0 1','What is the result with best play?',['A draw','White wins','Black wins'],0,
-  'The white rook cannot move without losing the pawn, and the black king stays on g7 where checks do not help White.'),
+  'The white rook is stuck. If the white king comes to guard the pawn, Black’s rook checks it away.'),
  C(BH2,'Where does your rook do the most for the a-pawn?',['Behind it, on a1','In front of it, on a8 when it can','Far from it, on the h-file'],0,
   'Behind the pawn the rook gets stronger as the pawn advances. In front of it the rook gets more cramped.')]);
 
 const CO='7r/4k3/8/8/1PK5/8/8/5R2 w - - 0 1';
 const cutoff=U('cutoff','Cut off the king','use your rook as a wall that keeps the enemy king away from your pawn',[
  S(CO,'A rook on an open file makes a wall. With the rook on d1, the black king cannot step on to the d-file to reach your pawn.',['f1d1']),
- M(CO,'Only one move wins. Build the wall.','f1d1','Which file lies between the black king and your pawn?',
+ M(CO,'Only one move wins. Build the wall.','f1d1','Which file next to the black king can your rook shut?',
   'Rd1 shuts the d-file. The black king is left on the far side of it.'),
  L('6r1/5k2/8/8/2PK4/8/8/7R w - - 0 1','Cut the king off, then look after your pawn through the checks.',
   ['h1e1','The only winning move. The black king cannot cross the e-file.'],'g8d8',
@@ -149,7 +149,7 @@ const shortside=U('shortside','Short side and checking distance','put your king 
  L(SS,'You are Black. Check from the long side.',
   ['h2h7','Check from far away. It is the only move that draws.'],'e1e7',
   ['h7h8','Back to the far corner, well away from the white king.'],'e7e1',
-  ['h8h7','When the white king is free again, check again.'],'d7e8',
+  ['h8h7','The white rook has left the seventh rank, so check again.'],'d7e8',
   ['h7h8','Another check. The white king finds no shelter from a distant rook.']),
  L(SS2,'You are Black again. Use the a-file.',
   ['a2a7','The only move. Check from the longest distance.'],'f7e6',
@@ -197,8 +197,8 @@ const knightpawn=U('knightpawn','Hold against a knight pawn','draw against a b-p
  S(KP,'A knight pawn is a b-pawn or g-pawn. Against it, a defender whose king is in front can usually wait with the rook on the back rank.',undefined,['a8','b8','c8','d8','e8','f8','g8','h8']),
  L(KP,'You are Black. Keep your rook on the back rank.',
   ['g8f8','Simply wait along the rank. Nothing needs to change.'],'h7b7',
-  ['b8a8','Your king goes to the corner, the only safe square.'],'b7h7',
-  ['f8b8','Now a check is strong, and it keeps the draw.']),
+  ['b8a8','Your king goes to the corner. Going to c8 instead would lose.'],'b7h7',
+  ['f8b8','Now check: the white king must leave b6, and your rook attacks the b5 pawn.']),
  L(KP2,'Now you are White and the pawn comes down the board.',
   ['g1f1','Wait on the back rank.'],'h2b2',
   ['b1a1','The corner is safe.'],'b2h2',
@@ -219,7 +219,7 @@ const vancura=U('vancura','The Vancura defence','draw against a rook pawn by att
   ['c6f6','Still on the sixth rank, still attacking h6.'],'d4e5',
   ['f6c6','The king came near your rook, so it moves away along the rank.'],'e5f5',
   ['c6c5','Check the king when it comes too close.'],'f5g6',
-  ['c5c6','Check again from the side, keeping an eye on h6.'],'g6g5',
+  ['c5c6','Check again from the side. When the king moves on, your rook sees h6 again.'],'g6g5',
   ['c6c5','White has no shelter. The game is drawn.']),
  L(VA2,'You are White. Black has an a-pawn: do the same.',
   ['f8f3','The only move. From f3 your rook attacks a3 from the side.'],'e5d4',
@@ -264,7 +264,7 @@ const bishopknight=U('bishopknight','Bishop against knight','use a bishop\'s lon
  L(BN,'You have a passed b-pawn. Keep the knight under control.',
   ['g2f3','Bring the king forward first.'],'g7f6',
   ['e3c5','From c5 the bishop attacks the knight and guards your b-pawn.'],'d6b5',
-  ['f3f4','Your king takes space while the knight is busy watching the pawn.'],'b5a3',
+  ['f3f4','Your king takes space while the knight is busy blocking the pawn.'],'b5a3',
   ['c5d4','A check from a distance. The black king has to give way.']),
  L(BN2,'Use the long diagonal to hit two things at once.',
   ['e3d4','A check, and from d4 the bishop also attacks the knight on b2.'],'g7f8',
@@ -284,7 +284,7 @@ const KN1='8/8/8/8/1p5N/2k5/8/6K1 w - - 0 1';
 const KN2='8/8/8/8/7N/kp6/8/6K1 w - - 0 1';
 const knightvpawn=U('knightpawnstop','Stop a pawn with a knight','bring a knight back in time to stop a passed pawn',[
  S(KN2,'A knight cannot catch a pawn by running straight at it. Aim for a square that attacks the queening square or the pawn\'s path.',['h4f3','f3d2','d2b1']),
- L(KN1,'Bring the knight back with tempo.',
+ L(KN1,'Bring the knight back, gaining time with checks.',
   ['h4f5','The knight heads back and prepares a check.'],'c3c4',
   ['f5e3','A check, so the knight gains a move on the way.'],'c4c3',
   ['e3d5','Another check keeps the knight close to the pawn.']),
@@ -298,7 +298,7 @@ const knightvpawn=U('knightpawnstop','Stop a pawn with a knight','bring a knight
  C('8/8/8/6N1/1p6/2k5/8/7K w - - 0 1','Which move still stops the pawn?',['Kg1','Nf3','Ne6'],2,
   'Ne6 is in time: if b3, then Nc5 attacks the pawn. The other moves are too slow.'),
  C(KN2,'Which pawns are usually hardest for a knight to stop?',['Pawns in the centre','Pawns on the edge of the board','Doubled pawns'],1,
-  'On the edge the knight has squares on one side only, so it has fewer routes back.'),
+  'The knight can only get at an edge pawn from one side, so it has fewer routes.'),
  P(KN1,'draw',20,'Hold the draw against the engine.')]);
 
 // ---------- Bishop endings that draw or win ----------
@@ -338,9 +338,9 @@ const oppdraw=U('oppdraw','Opposite bishops: the blockade','hold a draw with bis
  L(OD2,'Now block these two pawns yourself.',
   ['g4d7','The bishop drops back to watch the pawns.'],'e4e5',
   ['d6e6','Stand in front of the pawn on a square the other bishop never touches.'],'c1a3',
-  ['d7c6','Keep the bishop on a useful diagonal.'],'a3c5',
+  ['d7c6','Keep the bishop on the long diagonal, where it can wait.'],'a3c5',
   ['c6b7','A quiet waiting move. White has no way through.']),
- T('8/4b3/3k4/3P4/2P1K3/7B/8/8 w - - 3 3','Tap the black piece that White\'s bishop can never attack.','d6 e7',
+ T('8/4b3/3k4/3P4/2P1K3/7B/8/8 w - - 3 3','Tap a black piece that White\'s bishop can never attack.','d6 e7',
   'Both stand on dark squares, and White\'s bishop only travels on light squares.'),
  C(OD,'Which move holds the draw?',['Be7','Ba3','Kf6'],0,
   'Be7 keeps the bishop in the game. The other moves let White\'s pawns break through.'),
@@ -353,7 +353,7 @@ const OW2='8/2bk4/8/1P5P/8/3K4/8/5B2 w - - 0 1';
 const oppwin=U('oppwin','Opposite bishops: two passers','win with opposite-coloured bishops when your passed pawns are far apart',[
  S(OW,'Opposite bishops often draw, but two passed pawns far apart are a real test. Black cannot block on both sides of the board at once.',['a5a6','g5g6']),
  L(OW,'Tie the bishop to one pawn, then walk your king over to it.',
-  ['a5a6','The only winning move. The far pawn goes first.'],'f7d5',
+  ['a5a6','The only winning move. The pawn further from Black’s king goes first.'],'f7d5',
   ['a6a7','Push on. Now the black bishop must watch a8 all the time.'],'d5g2',
   ['e3d4','Your king sets off towards the a-pawn.'],'g2c6',
   ['d4c5','Closer, and attacking the bishop.'],'c6h1',
@@ -387,7 +387,7 @@ const perpetual=U('perpetual','Perpetual check','save a lost looking queen posit
   ['h6g5','Check the king on the g-file.'],'g8h8',
   ['g5f6','Check on the diagonal.'],'h8g8',
   ['f6g5','The same checks again. Black cannot escape them.']),
- T(PP,'Tap the file where the black king has no pawn in front of it.','g8 g7 g6 g5 g4 g3 g2 g1',
+ T(PP,'Tap any square on the file where the black king has no pawn in front of it.','g8 g7 g6 g5 g4 g3 g2 g1',
   'With the g-pawn gone, your queen can check along that file and around the king.'),
  C(PP,'You are a rook down. What should you play for?',['A mating attack with one queen','Checks that never end','Winning the rook back slowly'],1,
   'A game that repeats the same position three times is drawn. Perpetual check is a lifeline when you are behind.'),

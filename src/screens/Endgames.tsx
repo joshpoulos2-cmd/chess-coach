@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
 import { roadmap } from '../core/roadmap';
 import { Row } from '../ui/common';
+import { pausedAt } from '../core/paused';
 import { Icon } from '../ui/icons';
 import { Level, LEVELS } from '../ui/level';
 import { goalText } from './Endgame';
@@ -36,7 +37,7 @@ export function Endgames() {
               const st = p.endgames[e.id];
               return (
                 <Row key={e.id} title={e.title}
-                  sub={st?.passed ? `Passed, best ${st.best} ${st.best === 1 ? 'move' : 'moves'}` : goalText(e)}
+                  sub={pausedAt(p, `end:${e.id}`) ? `Continue, ${pausedAt(p, `end:${e.id}`)!.moves.length} moves played` : st?.passed ? `Passed, best ${st.best} ${st.best === 1 ? 'move' : 'moves'}` : goalText(e)}
                   lead={<Icon name={st?.passed ? 'check' : 'target'} />}
                   onClick={() => go(`/endgame/${e.id}`)} />
               );

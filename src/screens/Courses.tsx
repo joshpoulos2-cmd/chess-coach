@@ -10,8 +10,10 @@ import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { LEVEL_NAME, LEVELS, levelBadge } from '../ui/level';
 
+/** The same words as a unit left part way. */
 const stepLine = (l: Lesson, step: number | undefined) =>
-  step ? `Step ${step + 1} of ${l.steps.length}` : `${l.mins} min`;
+  step ? `Continue, ${step} of ${l.steps.length} done` : `${l.mins} min`;
+const reached = (st: { step: number; done: boolean; again?: number } | undefined) => (st?.done ? st.again : st?.step);
 const courseName = (l: Lesson) => courses.find((c) => c.id === l.course)?.name ?? '';
 
 /** Learn > Lessons: what to carry on with, what suits you, then the courses. */
@@ -25,7 +27,7 @@ export function LessonsHome() {
   const endgame = nextAt(endgames.filter((e) => !p.endgames[e.id]?.passed), stage);
   const mates = patternQueue(data, stage, patterns.length);
   const lessonRow = (l: Lesson) => (
-    <Row key={l.id} title={l.title} sub={`${courseName(l)}. ${stepLine(l, p.lessons[l.id]?.step)}`}
+    <Row key={l.id} title={l.title} sub={`${courseName(l)}. ${stepLine(l, reached(p.lessons[l.id]))}`}
       lead={<Icon name="learn" />} onClick={() => go(`/lesson/${l.id}`)} />
   );
   return (
@@ -95,7 +97,7 @@ export function Course({ id }: { id: string }) {
               {at.map((l) => {
                 const st = p.lessons[l.id];
                 return (
-                  <Row key={l.id} title={l.title} sub={st?.done ? 'Completed' : stepLine(l, st?.step)}
+                  <Row key={l.id} title={l.title} sub={st?.done ? (st.again ? `Completed. ${stepLine(l, st.again)}` : 'Completed') : stepLine(l, st?.step)}
                     lead={<Icon name={st?.done ? 'check' : 'learn'} />}
                     trail={next?.id === l.id ? <span class="chip good">Next</span> : l.extra ? null : <span class="chip">Core</span>}
                     onClick={() => go(`/lesson/${l.id}`)} />

@@ -1,5 +1,6 @@
 // The whole course as one trail: every track unit and the units of your openings, in one order.
 import openings, { type Opening } from '#openings';
+import { placeOf } from './begun';
 import { crownOf, pathOpenings, unitsOf, unlocked, type Unit } from './path';
 import { startStage } from './roadmap';
 import { openIn, trackIcon, unitCrowns, unitsIn, type Section, type Track } from './tracks';
@@ -38,6 +39,8 @@ export interface Stop {
   to: string;
   /** The short test that clears this unit and those before it. */
   check: string;
+  /** Set when the unit was begun and not finished. */
+  begun?: { done: number; of: number };
   /** A position to picture it with. */
   fen: string;
 }
@@ -109,7 +112,16 @@ export function buildCourse(p: Profile, tracks: Track[], list: Opening[] = openi
     if (section.level >= start) stops.push(...lines.splice(0, OPENINGS_PER_SECTION));
   }
   stops.push(...lines);
-  const next = stops.find((s) => !s.crowns && !s.optional) ?? stops.find((s) => !s.crowns) ?? null;
+  // A unit begun and not finished comes first, the one worked on last before any other.
+  let latest: { stop: Stop; t: number } | null = null;
+  for (const stop of stops) {
+    const at = placeOf(p, stop.key);
+    if (!at) continue;
+    stop.begun = { done: at.done, of: at.of };
+    stop.open = true;
+    if (!latest || at.t > latest.t) latest = { stop, t: at.t };
+  }
+  const next = latest?.stop ?? stops.find((s) => !s.crowns && !s.optional) ?? stops.find((s) => !s.crowns) ?? null;
   if (next) next.open = true;
   return { stops, next };
 }

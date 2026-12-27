@@ -70,6 +70,52 @@ export interface Plan { date: string; minutes: number; steps: PlanStep[] }
 export interface RoundResult { t: number; score: number; total: number; level: number }
 export interface TrainerStat { level: number; best?: RoundResult; /** Newest first. */ recent: RoundResult[] }
 
+/** Where a lesson unit's queue of questions stands. */
+export interface LessonPlace {
+  /** Ids of the missed bites waiting at the end, as they were added. */
+  again: string[];
+  index: number;
+  cleared: number;
+  tally: { asked: number; right: number; run: number; combo: number; ms: number; moves: number };
+  /** The bite already scored, so that answering it once more does not count. */
+  counted: string;
+  /** Wrong tries in the line now on the board. */
+  slips: number;
+  /** Misses in the speed round or the setup now on the board. */
+  misses: number;
+  /** Speed round positions already answered. */
+  sub: number;
+}
+
+/** A game or line left part way. See core/paused. */
+export interface Paused {
+  t: number;
+  /** Where it began, so that one for a position since changed is not used. */
+  fen: string;
+  moves: string[];
+  /** Opening trainer: no move missed so far, and whether the one on the board has been. */
+  flawless?: boolean;
+  missed?: boolean;
+  /** An endgame whose method was opened after the first move. */
+  helped?: boolean;
+}
+
+/** A unit begun and not finished. See core/begun. */
+export interface BegunUnit {
+  t: number;
+  mode: 'learn' | 'practise' | 'check';
+  /** Rebuilds the same queue. */
+  seed: number;
+  /** Tells whether it did. */
+  print: number;
+  /** How many questions the unit has. */
+  of: number;
+  /** Keys of the questions answered, and of those missed that come back: kept across changes of content. */
+  done: string[];
+  missed: string[];
+  at: LessonPlace;
+}
+
 export interface Profile {
   onboarded: boolean;
   created: number;
@@ -81,7 +127,13 @@ export interface Profile {
   pathPoints?: number;
   settings: Settings;
   days: Record<string, DayStat>;
-  lessons: Record<string, { step: number; done: boolean; sub?: number }>;
+  /** `again` is the step reached in going through a finished lesson once more. */
+  lessons: Record<string, { step: number; done: boolean; sub?: number; again?: number }>;
+  /** Lesson units under way, by the key their crowns are kept under. */
+  begun?: Record<string, BegunUnit>;
+  paused?: Record<string, Paused>;
+  /** The first go through a new custom set, until it is done. */
+  setRun?: { set: PuzzleSet; next: number; ok: number; ms: number; spent: number; missed: string[] };
   lines: Record<string, { learned: boolean; streak: number; last?: number }>;
   repertoire: string[];
   endgames: Record<string, EndgameStat>;
@@ -166,7 +218,10 @@ export interface DailyRecord { id: string; rating: number; solved: boolean }
 
 export interface SetPass { t: number; ms: number; ok: number }
 /** A custom set, with its puzzles kept so that it repeats exactly. `theme` is '' for mixed. */
-export interface PuzzleSet { id: string; theme: string; puzzles: Puzzle[]; passes: SetPass[] }
+export interface PuzzleSet { id: string; theme: string; puzzles: Puzzle[]; passes: SetPass[];
+  /** A timed pass left part way. `spent` is the time already on the puzzle it stopped at. */
+  going?: { next: number; ok: number; ms: number; spent: number; missed: string[] };
+}
 
 export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily' | 'set';
 

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import games from '#games';
+import games, { themeNames } from '#games';
 import openings, { type Opening } from '#openings';
 import { back, go, useStore } from '../app';
 import { levelFor, mastery } from '../core/daily';
@@ -12,7 +12,7 @@ import { LearnLibrary } from './LearnLibrary';
 import { Endgames } from './Endgames';
 import { List, Page, Progress, Ring, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
-import { LEVEL_NAME, levelBadge, LEVELS } from '../ui/level';
+import { LEVEL_NAME, levelBadge } from '../ui/level';
 
 export { levelBadge };
 
@@ -20,18 +20,18 @@ function Games() {
   const p = useStore().data.profile;
   return (
     <>
-      {LEVELS.map((level) => {
-        const list = games.filter((g) => g.level === level);
+      {themeNames.map((theme) => {
+        const list = games.filter((g) => g.theme === theme);
         if (!list.length) return null;
         return (
-          <section class="section" key={level}>
-            <h3>{level}. {LEVEL_NAME[level]}</h3>
+          <section class="section" key={theme}>
+            <h3>{theme}</h3>
             <List>
               {list.map((g) => {
                 const st = p.models[g.id];
                 return (
                   <Row key={g.id} title={g.title}
-                    sub={`${g.white} vs ${g.black}, ${g.year}${st?.done && st.asked ? `. Found ${st.found} of ${st.asked}` : ''}`}
+                    sub={`${LEVEL_NAME[g.level]}. ${g.white} vs ${g.black}, ${g.year}${st?.done && st.asked ? `. Found ${st.found} of ${st.asked}` : ''}`}
                     lead={<Icon name={st?.done ? 'check' : 'eye'} />}
                     onClick={() => go(`/model/${g.id}`)} />
                 );

@@ -30,7 +30,8 @@ function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k:
     fetchPuzzle({ target: targetRating(profile.elo.puzzle), themes: step.themes, seen: seenPuzzles(log) })
       .then(setPuzzle, (e: Error) => setError(e.message));
   };
-  useEffect(load, []);
+  // All solved, with the last Next never pressed: straight on.
+  useEffect(() => { if (count >= step.n) onNext(); else load(); }, []);
 
   const advance = () => {
     const n = count + 1;
@@ -50,6 +51,7 @@ function Drill({ step, title, onBack, onNext, id }: StepProps<Extract<Step, { k:
   }
   return (
     <PuzzleSolver key={puzzle.id} puzzle={puzzle} title={title} sub={sub} onBack={onBack}
+      onSolved={() => void store.commit((tx) => { const l = tx.profile.lessons[id]; if (l) l.sub = count + 1; })}
       onResult={(r) => void recordPuzzle(store, puzzle, { ok: !r.wrong && !r.hint, ms: r.ms, mode: 'drill' })}
       onNext={advance} nextLabel={count + 1 >= step.n ? 'Continue' : 'Next puzzle'} />
   );
@@ -59,7 +61,7 @@ function Runner({ lesson }: { lesson: LessonData }) {
   const id = lesson.id;
   const [i, setI] = useState(() => {
     const s = store.data.profile.lessons[id];
-    return s && !s.done ? Math.min(s.step, lesson.steps.length - 1) : 0;
+    return s ? Math.min((s.done ? s.again : s.step) ?? 0, lesson.steps.length - 1) : 0;
   });
   const [finished, setFinished] = useState(false);
   const plan = usePlanStep('lesson');
@@ -67,7 +69,10 @@ function Runner({ lesson }: { lesson: LessonData }) {
   const leave = () => back('/learn/lessons');
 
   const save = (step: number) => store.commit((tx) => {
-    tx.profile.lessons[id] = { step, done: wasDone, sub: 0 };
+    // A finished lesson gone through again stays finished, and keeps its place separately.
+    tx.profile.lessons[id] = wasDone
+      ? { step: lesson.steps.length - 1, done: true, sub: 0, again: step }
+      : { step, done: false, sub: 0 };
   });
   useEffect(() => { if (!wasDone && !store.data.profile.lessons[id]) void save(0); }, []);
 
@@ -77,7 +82,7 @@ function Runner({ lesson }: { lesson: LessonData }) {
       setFinished(true);
       return;
     }
-    if (!wasDone) void save(i + 1);
+    void save(i + 1);
     setI(i + 1);
   };
 
@@ -101,7 +106,11 @@ function Runner({ lesson }: { lesson: LessonData }) {
   const before = lesson.steps.slice(0, i).flatMap((x) => (x.k === 'drill' ? [] : [x.text]));
   if (step.k === 'move') return <MoveStep key={i} step={step} before={before} {...common} />;
   if (step.k === 'drill') return <Drill key={i} id={id} step={step} {...common} />;
-  if (step.k === 'play') return <PlayStep key={i} step={step} before={before} {...common} />;
+  // Reaching the goal counts at once, before Next is pressed.
+  if (step.k === 'play') {
+    return <PlayStep key={i} step={step} before={before} keepAs={`lesson:${id}:${i}`} {...common}
+      onResult={(ok) => { if (ok && i + 1 < lesson.steps.length) void save(i + 1); }} />;
+  }
   // Same view as the exercise that follows on this position, otherwise White's side.
   const turn = lesson.steps.slice(i + 1).some((x) => x.k !== 'say' && x.k !== 'drill' && x.fen === step.fen) && step.fen.split(' ')[1] === 'b' ? 'black' : 'white';
   return (

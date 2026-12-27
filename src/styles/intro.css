@@ -1,0 +1,26 @@
+.intro .bs-head { height: auto; min-height: 56px; }
+.intro .bs-title h1 { white-space: normal; }
+.intro-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.intro-scroll > * { flex: none; }
+.intro-scroll > .words > .words-more summary { min-height: 44px; display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; color: var(--muted); }
+.words-more summary::before { content: '+'; }
+.words-more[open] summary::before { content: '-'; }
+.words-more[open] { display: flex; flex-direction: column; gap: 6px; }
+/* The page says it above the board. The sheet and the folded part have it in place. */
+.intro-scroll > .words > .words-can { display: none; }
+/* An endgame's method, on the same page as a unit's words. */
+.intro-scroll > .how { font-size: calc(16px * var(--ts, 1)); line-height: 1.45; }
+.intro-board { width: min(100%, 270px); margin: 0 auto; pointer-events: none; }
+.words { flex: none; display: flex; flex-direction: column; gap: 6px; font-size: calc(16px * var(--ts, 1)); line-height: 1.45; }
+.words h3 { margin-top: 10px; color: var(--accent); font-size: calc(16px * var(--ts, 1)); }
+.words ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.words-can { font-weight: 700; font-size: calc(17px * var(--ts, 1)); line-height: 1.35; }
+.bite-top { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.bite-top .bite-bar { flex: none; width: 100%; height: 8px; margin: 0; }
+.bite-name { font-size: calc(13px * var(--ts-s, 1)); line-height: 1.25; font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bite-help { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text); display: grid; place-items: center; }
+.bite-help span { width: 28px; height: 28px; border-radius: 50%; background: var(--raised-2); display: grid; place-items: center; font-weight: 800; font-size: 17px; }
+.bite .bs-head > .bite-top:last-child { padding-right: 14px; }
+.remember { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--raised); font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
+.remember-keep { font-size: calc(18px * var(--ts, 1)); line-height: 1.35; }
+.remember > .btn { align-self: flex-start; }

@@ -2,7 +2,9 @@ import { Chess } from 'chess.js';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Step } from '#lessons';
-import { tryMove } from '../core/chess';
+import { store } from '../app';
+import { tryMove, uciOf } from '../core/chess';
+import { pause, pausedAt, unpause } from '../core/paused';
 import { getEngine } from '../core/engine';
 import { play } from '../core/sound';
 import { Board } from './Board';
@@ -12,12 +14,18 @@ import { SpeakButton, Spoken } from './Speak';
 import { Terms } from './Terms';
 
 interface Props {
+  /** Where the moves so far are kept, so that leaving does not lose them. */
+  keepAs?: string;
+  /** Told when the method is opened in an attempt already under way, and kept with it. */
+  helped?: boolean;
   step: Extract<Step, { k: 'play' }>; title: string; sub: string; onBack: () => void; onNext: () => void;
   /** Your own move budget: a win must come within it, a draw is safe once you survive it. */
   maxMoves?: number;
   before?: string[];
   /** A hint shown on request. */
   tip?: string;
+  /** Another button, offered while the attempt is running. */
+  more?: ComponentChildren;
   /** Once per attempt. abandoned = restarted before it ended. */
   onResult?: (ok: boolean, moves: number, abandoned: boolean) => void;
   /** After a failed attempt, find and show the move that threw the result away. */
@@ -30,21 +38,38 @@ interface Props {
 const HOLD_MOVES = 30;
 
 /** Play a position out against the full strength engine. */
-export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onResult, finished, explain, before, layout }: Props) {
+export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more, onResult, finished, explain, before, layout, keepAs, helped }: Props) {
   const hold = maxMoves ?? HOLD_MOVES;
   const [tipOpen, setTipOpen] = useState(false);
   const me = step.fen.split(' ')[1] as 'w' | 'b';
   const color = me === 'w' ? 'white' : 'black';
-  const chess = useRef(new Chess(step.fen));
-  const count = useRef(0);
-  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>({ fen: step.fen, last: null });
+  // The attempt left part way, replayed. One that no longer fits the position is started afresh.
+  const [from] = useState(() => {
+    const kept = keepAs ? pausedAt(store.data.profile, keepAs) : undefined;
+    const c = new Chess(step.fen);
+    const moves = kept?.fen === step.fen ? kept.moves : [];
+    return moves.every((u) => tryMove(c, u)) && !c.isGameOver()
+      ? { chess: c, moves, own: c.history({ verbose: true }).filter((m) => m.color === me).length }
+      : { chess: new Chess(step.fen), moves: [], own: 0 };
+  });
+  const chess = useRef(from.chess);
+  const count = useRef(from.own);
+  const lastMove = from.chess.history({ verbose: true }).at(-1);
+  const [view, setView] = useState<{ fen: string; last: [string, string] | null }>(
+    { fen: from.chess.fen(), last: lastMove ? [lastMove.from, lastMove.to] : null });
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
-  const played = useRef<string[]>([]);
+  const played = useRef<string[]>([...from.moves]);
   const [shown, setShown] = useState<Shown | null>(null);
   const abort = useRef(new AbortController());
   useEffect(() => () => abort.current.abort(), []);
+  const remember = () => {
+    if (keepAs) void pause(store, keepAs, { fen: step.fen, moves: played.current, ...(helped ? { helped } : {}) });
+  };
+  useEffect(() => { if (helped && played.current.length && !result) remember(); }, [helped]);
+  // Left while the engine was to move.
+  useEffect(() => { if (from.chess.turn() !== me) void reply(); }, []);
 
   const judge = (): { ok: boolean; text: string } | null => {
     const c = chess.current;
@@ -60,6 +85,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
 
   const finish = (r: { ok: boolean; text: string }) => {
     setResult(r);
+    if (keepAs) void unpause(store, keepAs);
     play(r.ok ? 'success' : 'fail');
     onResult?.(r.ok, count.current, false);
   };
@@ -80,8 +106,10 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
       const signal = abort.current.signal;
       const a = await engine.analyse(chess.current.fen(), { movetime: 500, signal });
       const m = tryMove(chess.current, a.best);
-      if (m) played.current.push(a.best);
-      if (!m || after(m.from, m.to, !!m.captured)) return;
+      if (!m) return;
+      played.current.push(uciOf(m));
+      if (after(m.from, m.to, !!m.captured)) return;
+      remember();
       if (step.goal === 'draw' && count.current >= hold) {
         const e = await engine.analyse(chess.current.fen(), { movetime: 800, signal });
         const mine = me === 'w' ? e.cp : -e.cp;
@@ -101,6 +129,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
     count.current++;
     played.current.push(uci);
     if (after(m.from, m.to, !!m.captured)) return;
+    remember();
     if (step.goal === 'win' && maxMoves && count.current >= maxMoves)
       finish({ ok: false, text: `That took more than ${maxMoves} moves. Try again and head straight for the plan.` });
     else void reply();
@@ -114,6 +143,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
     count.current = 0;
     played.current = [];
     setShown(null);
+    if (keepAs) void unpause(store, keepAs);
     setResult(null);
     setError('');
     setView({ fen: step.fen, last: null });
@@ -139,7 +169,8 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, onRe
             <Button icon="refresh" onClick={retry}>Restart</Button>
             {error && <Button onClick={() => void reply()}>Retry engine</Button>}
             {tip && !result && <Button icon="hint" onClick={() => setTipOpen(!tipOpen)}>{tipOpen ? 'Goal' : 'Tip'}</Button>}
-            {(!finished || layout) && <Button variant="ghost" onClick={onNext}>Skip</Button>}
+            {!result && more}
+            {(!finished || layout) && <Button variant="ghost" onClick={() => { if (keepAs) void unpause(store, keepAs); onNext(); }}>Skip</Button>}
           </>,
   };
   return layout ? layout(parts) : <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />} {...parts} />;

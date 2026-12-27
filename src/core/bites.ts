@@ -27,6 +27,8 @@ export type Bite = { id: string } & (
   | { k: 'speed'; items: Ask[]; seconds: number }
 );
 
+/** A tap question with several right squares wants every one of them, unless it says "Tap a ..." or "Tap one ...". */
+export const wantsAll = (b: { ask: string; squares: string[] }) => b.squares.length > 1 && !/\btap (a|an|any|one)\b/i.test(b.ask);
 export const graded = (b: Bite) => b.k !== 'watch' && b.k !== 'show';
 export const MAX_BITES = 12;
 export const MIN_BITES = 8;
@@ -54,7 +56,8 @@ const asks = (o: Opening, u: Unit): Ask[] => ownMoves(o, u).map((m) => {
   return { fen: m.before, prev: prev ? { fen: prev.before, uci: prev.uci } : null, uci: m.uci, san: m.san, why: m.comment || defaultWhy(m), accept };
 });
 
-function defaultWhy(m: LineMove) {
+/** What is said of a move when the line has no note: true, but no reason. */
+export function defaultWhy(m: Pick<LineMove, 'san'>) {
   if (m.san.startsWith('O-O')) return 'The king gets safe and the rook joins in.';
   if (m.san.includes('x')) return `${m.san} takes back or wins something.`;
   if (/^[NB]/.test(m.san)) return `${m.san} brings a piece into the game.`;
@@ -168,7 +171,7 @@ function queueFor(o: Opening, n: number, { mode, rng = Math.random, data = bites
   const own = extra[n] ?? [];
   const questions: Bite[] = pick(own, 3);
   if (!questions.some((q) => q.k === 'choice')) {
-    const made = reason(o, focus.find((a) => a.why !== defaultWhy({ san: a.san } as LineMove)) ?? focus[0]!, rng);
+    const made = reason(o, focus.find((a) => a.why !== defaultWhy(a)) ?? focus[0]!, rng);
     if (made) questions.push(made);
   }
   if (n === 0 && data?.setup?.pieces.length)

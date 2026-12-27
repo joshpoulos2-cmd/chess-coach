@@ -5,6 +5,7 @@ import { posKey, START_FEN } from '../core/chess';
 import { lineKey } from '../core/daily';
 import { MOVE_SECONDS, pickReply, weakLines } from '../core/openingPractice';
 import { buildLine, buildTree, type LineMove } from '../core/pgn';
+import { pause, pausedAt, unpause } from '../core/paused';
 import { recordLine, recordPosition } from '../core/record';
 import { play } from '../core/sound';
 import { Board } from '../ui/Board';
@@ -32,13 +33,26 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   const learning = line !== null;
   // Asked once, after learning a line of an opening that is not saved yet.
   const [offer, setOffer] = useState(() => learning && !store.data.profile.repertoire.includes(opening.id));
-  const [path, setPath] = useState<LineMove[]>([]);
-  const [missed, setMissed] = useState(false);
+  // The line left part way, taken up where it stood. Moves no longer in the lines are dropped.
+  const keepAs = trainKey(opening.id, line, focus);
+  const [from] = useState(() => {
+    const kept = pausedAt(store.data.profile, keepAs);
+    const at: LineMove[] = [];
+    for (const u of kept?.moves ?? []) {
+      const here = posKey(at.at(-1)?.after ?? START_FEN);
+      const m = (learning ? [lines[line]![at.length]] : tree.get(here) ?? []).find((x) => x?.uci === u);
+      if (!m) break;
+      at.push(m);
+    }
+    return { path: at, flawless: kept?.flawless ?? true, missed: !!kept?.missed && at.length === kept.moves.length };
+  });
+  const [path, setPath] = useState<LineMove[]>(from.path);
+  const [missed, setMissed] = useState(from.missed);
   const [hinted, setHinted] = useState(false);
   const [rev, setRev] = useState(0);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(() => from.path.findLast((m) => m.comment)?.comment ?? '');
   const [timedOut, setTimedOut] = useState(false);
-  const flawless = useRef(true);
+  const flawless = useRef(from.flawless);
   const shownAt = useRef(Date.now());
   const saved = useRef(false);
   const plan = usePlanStep('opening');
@@ -73,6 +87,14 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
     setTimedOut(false);
     shownAt.current = Date.now();
   };
+
+  // Each move played is kept, and a miss with it.
+  useEffect(() => {
+    if (done) void unpause(store, keepAs);
+    else if (path.length || missed) {
+      void pause(store, keepAs, { fen: START_FEN, moves: path.map((m) => m.uci), flawless: flawless.current, missed });
+    }
+  }, [path.length, missed]);
 
   // The opponent replies on its own, choosing among known lines when practising.
   useEffect(() => {
@@ -195,9 +217,12 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   );
 }
 
+export const trainKey = (id: string, line: number | null, focus?: number) =>
+  `open:${id}:${line === null ? `practise${focus === undefined ? '' : `:${focus}`}` : `learn:${line}`}`;
+
 export function OpeningTrain({ id, line, focus }: { id: string; line: number | null; focus?: number }) {
   const [run, setRun] = useState(0);
   const opening = openings.find((o) => o.id === id);
   if (!opening || (line !== null && !opening.lines[line])) { go('/learn/openings', true); return null; }
-  return <Trainer key={`${id}/${line}/${focus}/${run}`} opening={opening} line={line} focus={focus} onRestart={() => setRun(run + 1)} />;
+  return <Trainer key={`${id}/${line}/${focus}/${run}`} opening={opening} line={line} focus={focus} onRestart={() => { void unpause(store, trainKey(id, line, focus)); setRun(run + 1); }} />;
 }

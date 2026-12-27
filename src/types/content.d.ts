@@ -31,6 +31,8 @@ declare module '#endgames' {
     id: string; level: number; title: string; idea: string; tip: string; fen: string;
     goal: 'win' | 'draw'; maxMoves: number;
     group?: string; extra?: boolean;
+    /** The method: what a won or held position looks like, the steps in order and the usual slip. */
+    aim?: string; steps?: string[]; slip?: string;
   }
   const endgames: Endgame[];
   export default endgames;
@@ -40,7 +42,10 @@ declare module '#games' {
     id: string; level: number; title: string; white: string; black: string; year: number; result: string;
     side: 'white' | 'black'; idea: string; lessons: string[]; pgn: string;
     extra?: boolean;
+    /** Where it was played, the closing sentence and the list heading it sits under. */
+    place?: string; remember?: string; theme?: string;
   }
+  export const themeNames: string[];
   const games: ModelGame[];
   export default games;
 }
@@ -80,6 +85,8 @@ declare module '#patterns' {
     /** The whole forced line, replies included. */
     line: string[];
     why: string; themes?: string[];
+    /** Which pieces do what and how it arises, then what to look for a move or two earlier. */
+    how?: string; spot?: string[];
   }
   const patterns: Pattern[];
   export default patterns;

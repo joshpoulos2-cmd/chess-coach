@@ -1,0 +1,7 @@
+.begun-bar { display: block; width: 56px; height: 6px; border-radius: 99px; overflow: hidden; background: var(--raised-2); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.begun-bar i { display: block; height: 100%; background: var(--accent); }
+.pzt-stop > .begun-bar { position: absolute; left: 50%; bottom: -3px; transform: translateX(-50%); }
+.trk-stop .begun-bar { margin: 2px auto 0; }
+.begun-text { font-weight: 700; }
+.begun-again { align-self: center; }
+.learn-part p { font-size: calc(13px * var(--ts, 1)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

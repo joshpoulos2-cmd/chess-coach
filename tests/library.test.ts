@@ -1,6 +1,6 @@
 import bots from '#bots';
 import endgames from '#endgames';
-import games from '#games';
+import games, { themeNames } from '#games';
 import glossary from '#glossary';
 import lessons, { courses } from '#lessons';
 import patterns from '#patterns';
@@ -12,8 +12,11 @@ import oldEndgames from '../content/endgames.mjs';
 import oldGames from '../content/games.mjs';
 // @ts-ignore plain content module
 import oldLessons from '../content/lessons.mjs';
+// @ts-ignore plain content module
+import themes from '../content/game-themes.mjs';
 import { readBackup, makeBackup } from '../src/core/backup';
 import { tryMove } from '../src/core/chess';
+import { buildLine } from '../src/core/pgn';
 import { nextInCourse } from '../src/core/courses';
 import { nextLesson } from '../src/core/daily';
 import { linkTerms } from '../src/core/glossary';
@@ -133,5 +136,18 @@ describe('read aloud', () => {
     expect(spoken('Bxe6 puts your bishop where dxe6 takes it.')).toBe('bishop takes e 6, puts your bishop where d takes e 6 takes it.');
     expect(spoken('exd5, e8=Q, 3...Bc5')).toBe('e takes d 5, e 8 makes a queen, 3, bishop c 5');
     expect(emptyData().profile.settings.readAloud).toBe(false);
+  });
+});
+
+describe('model games list', () => {
+  it('replays every game, asks at least three questions and puts each under one theme', () => {
+    for (const g of games) {
+      const line = buildLine(g.pgn);
+      expect(line.filter((m) => m.ask).length, g.id).toBeGreaterThanOrEqual(3);
+      expect(g.theme, g.id).toBeTruthy();
+    }
+    const listed = (themes as { ids: string[] }[]).flatMap((t) => t.ids);
+    expect(themeNames).toHaveLength(themes.length);
+    expect([...listed].sort()).toEqual(games.map((g) => g.id).sort());
   });
 });

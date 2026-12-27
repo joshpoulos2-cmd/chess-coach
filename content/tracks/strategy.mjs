@@ -45,7 +45,7 @@ const target=()=>{
    ['h2h3','Black is tied to c6. You have time to give your king some air.']),
   C('r5k1/3n1p1p/4p1p1/p7/8/1N2P2P/3B1PP1/R5K1 w - - 0 1','Which black pawn is the target?',['The pawn on a5','The pawn on f7','The pawn on g6'],0,'Your rook, knight and bishop all reach a5, and only the black rook defends it.'),
   L('r5k1/3n1p1p/4p1p1/p7/8/1N2P2P/3B1PP1/R5K1 w - - 0 1','Count attackers and defenders, then win the pawn.',
-   ['a1a5','Rook first: you have other pieces ready to take back.'],'a8a5',
+   ['a1a5','Taking with the rook swaps rooks too, and your other pieces can take back.'],'a8a5',
    ['b3a5','You have won the pawn. Three attackers were too many for one defender.']),
   T('3r2k1/pp1q1p2/2p1p3/3p4/8/4P3/PP1Q1PPP/3R2K1 w - - 0 1','Tap the biggest target in Black’s camp.',['g8'],'The g and h pawns are gone, so the king has little cover. A king is the most valuable target of all.'),
  ]);
@@ -60,7 +60,7 @@ const iso=()=>{
    ['b3d4','The knight sits right in front of the pawn, safe from black pawns.'],'a7a6',
    ['e2f3','The bishop aims at d5, so Black’s pieces have to stay on guard.'],'g8f8',
    ['g1f1','There is no hurry. The pawn cannot move, so improve your king.']),
-  T(start,'Tap every black piece that is defending d5.',['d8','e6','f6'],'Rook, bishop and knight all have to guard one pawn. Pieces on guard duty cannot do much else.'),
+  T(start,'Tap every black piece that is defending d5.',['d8','e6','f6'],'Rook, bishop and knight are all guarding one pawn. Pieces on guard duty cannot do much else.'),
   L('3r2k1/pp3ppp/4bn2/3p4/3N4/4PB2/PP3PPP/2R3K1 w - - 0 1','The pawn is blocked and Black is passive. Use the open c-file.',
    ['c1c7','While Black guards d5, your rook walks in.'],'e6c8',
    ['d4b5','The knight protects your rook and attacks a7 as well.'],'f6e8',
@@ -81,7 +81,7 @@ const doubled=()=>{
    ['e1e2','With no queens on, the king belongs in the middle.'],'e8e7',
    ['e2e3','Keep walking towards the action.'],'f7f6',
    ['e3f4','The king leads. Your kingside pawns can make a passed pawn, while Black’s queenside pawns cannot.']),
-  T(cc,'Tap Black’s doubled pawns.',['c5','c6'],'They are isolated as well, so only pieces can protect them.'),
+  T(cc,'Tap both of Black’s doubled pawns.',['c5','c6'],'They are isolated as well, so only pieces can protect them.'),
   C(cc,'What makes these doubled pawns weak?',['The queens are already off','No black pawn can protect them','Black has a knight and a bishop'],1,'With no b-pawn or d-pawn, pieces must do all the defending, and the front pawn cannot be helped by the back one.'),
   C(ruy,'Black has doubled pawns. What does Black get in return?',['Two bishops and open lines','An extra pawn','A much safer king than White'],0,'White gave up a bishop for a knight. Black keeps both bishops and gets a half-open d-file.'),
   L(ruy,'Now you have the doubled pawns. Show what you got for them.',
@@ -217,12 +217,12 @@ const makeOutpost=()=>{
    ['g5f6','Give up the bishop to remove the defender.'],'e7f6',
    ['c3d5','Your knight arrives, and no black pawn can ever push it away.']),
   C(d5,'Why swap your bishop for the knight on f6?',['A bishop is always worse than a knight','That knight is one of the guards of d5','It wins a pawn at once'],1,'To own a square, trade off the pieces that can contest it.'),
-  L(d4,'You are Black. This time d4 is the hole. Clear a way in.',
+  L(d4,'You are Black. This time d4 is your outpost square. Clear a way in.',
    ['e6g4','Attack the knight that guards d4.'],'h2h3',
    ['g4f3','Take the guard off the board.'],'e2f3',
    ['c6d4','No white pawn can hit d4, and if a piece takes your knight, the e5 pawn takes back.']),
   T(d4,'Tap the two white pieces that guard d4.',['f3','e3'],'The knight and the bishop both cover d4. The fewer guards, the easier the square is to use.'),
-  C('2r2rk1/pp3ppp/3p1b2/3Np3/4P3/8/PPP2PPP/3R1RK1 w - - 0 1','Which makes d5 such a good home for this knight?',['No black pawn can attack it and e4 protects it','It is close to the white king','The black bishop can never move'],0,'A safe, protected square in the centre is what you are looking for. The black bishop moves on dark squares and cannot touch d5.'),
+  C('2r2rk1/pp3ppp/3p1b2/3Np3/4P3/8/PPP2PPP/3R1RK1 w - - 0 1','What makes d5 such a good home for this knight?',['No black pawn can attack it and e4 protects it','It is close to the white king','The black bishop can never move'],0,'A safe, protected square in the centre is what you are looking for. The black bishop moves on dark squares and cannot touch d5.'),
  ]);
 };
 
@@ -233,7 +233,7 @@ const useOutpost=()=>{
   S(a,'The knight on d5 cannot be attacked by pawns, and the dark bishop can never reach it. Keep it there and improve everything around it.',{marks:['d5']}),
   T(a,'Tap the black piece that can never attack the knight on d5.',['f6'],'d5 is a light square and that bishop only moves on dark squares.'),
   L(a,'Take away Black’s ideas while your knight watches.',
-   ['c2c3','This takes b4 and d4 from Black’s pieces and keeps your knight secure.'],'c8c4',
+   ['c2c3','This takes b4 and d4 away from Black’s pieces, so they have less to do.'],'c8c4',
    ['f2f3','Protect e4, the pawn that holds your knight up. There is no hurry.']),
   C(a,'Which piece is doing more here?',['The bishop on f6, as bishops are long range','Neither, they are exactly equal','The knight on d5, which hits squares all round it'],2,'The knight is central and safe. The bishop looks at its own pawn on e5 and has little to aim at.'),
   L(b,'Sometimes you trade the outpost knight for a lasting weakness.',
@@ -251,7 +251,7 @@ const colour=()=>{
  const gone='3r2k1/ppq2p1p/2n1p1p1/8/8/2N1P2P/PP2QPP1/3R2K1 w - - 0 1';
  return unit('colour','Weak colour squares','use the squares left weak when a bishop has been swapped',[
   S(holes,'Black’s kingside pawns stand on light squares and there is no dark-squared bishop. So the dark squares near the king, like f6 and g7, are holes.',{marks:['f6','g7','h6']}),
-  T(gone,'Black has no dark bishop. Tap the two holes on either side of the g6 pawn.',['f6','h6'],'The pawn on g6 guards f5 and h5. It can never guard f6 or h6.'),
+  T(gone,'Black has no dark bishop. Tap the two holes beside the g6 pawn.',['f6','h6'],'The pawn on g6 guards f5 and h5. It can never guard f6 or h6.'),
   L(holes,'Your bishop sits in a hole. Bring the queen to the dark squares.',
    ['e3h6','The queen threatens mate on g7, protected by the bishop.'],'c8c1',
    ['h6c1','Take the rook that gave check.'],'f8d8',
@@ -260,7 +260,7 @@ const colour=()=>{
    ['e3h6','Offer to trade the dark-squared bishops.'],'g7h6',
    ['d2h6','The dark squares around the king have lost their main guard.']),
   C(dragon,'Which black piece looks after the dark squares near the king?',['The rook on f8','The bishop on g7','The queen on d8'],1,'With pawns on g6 and f7, the bishop on g7 covers the gaps. Trade it and they are exposed.'),
-  C(gone,'White to move. Which piece plan fits the dark squares?',['Put a knight on e4 and head for f6','Trade the knight for a pawn','Move the knight to a1'],0,'From e4 the knight can jump to f6 with check. A hole is only useful if a piece can get there.'),
+  C(gone,'White to move. Which piece plan fits the dark squares?',['Put a knight on e4 and head for f6','Trade the knight for a pawn','Move the knight back to b1'],0,'From e4 the knight can jump to f6 with check. A hole is only useful if a piece can get there.'),
   T(holes,'Tap the white piece that already sits in a hole.',['f6'],'No black pawn can attack f6, and Black has no dark bishop to challenge it.'),
  ]);
 };
@@ -295,7 +295,7 @@ const hanging=()=>{
   T(w,'Tap the two hanging pawns.',['c4','d4'],'They are a pair with no friendly pawn on either side.'),
   L(w,'Put the rooks behind them, then pick your moment.',
    ['a1d1','A rook comes to the d-file, ready behind the pawns.'],'f8e8',
-   ['f1e1','Every piece joins before anything moves.'],'a8c8',
+   ['f1e1','The other rook joins in before you push a pawn.'],'a8c8',
    ['d4d5','The push opens the long diagonal for your bishop on b2.']),
   C(w,'What makes hanging pawns strong?',['They control central squares and can advance','They can never be attacked','They protect the white king'],0,'Side by side they cover b5, c5, d5 and e5. A push at the right time opens lines.'),
   L(b,'You are Black. Aim your pieces at the pawns.',
@@ -327,7 +327,7 @@ const minority=()=>{
    ['c2c5','c6 is still weak and your queen is very active.']),
   C(s,'Why does White push the side with fewer pawns?',['To make a passed pawn at once','To open the white king','To leave Black with a weak pawn'],2,'Two pawns hit three. When the dust settles, Black has a pawn that needs looking after.'),
   T(after,'Tap the weak black pawn.',['c6'],'No black pawn can protect it, and it sits on a file White can use.'),
-  C(after,'What should White do now?',['Pile up on c6 with pieces','Swap rooks and offer a draw','Push the d4 pawn at once'],0,'A weak pawn that cannot move is a fixed target. Add attackers one at a time.'),
+  C(after,'What should White do now?',['Pile up on c6 with pieces','Swap rooks and offer a draw','Push the d4 pawn at once'],0,'A weak pawn that cannot safely move is a fixed target. Add attackers one at a time.'),
  ]);
 };
 
@@ -363,7 +363,7 @@ const maroczy=()=>{
    ['f2f3','Protect e4 firmly. The bind stays.']),
   L(b,'Gain space on the queenside.',
    ['b3b4','Extend your space and take c5 away.'],'b7b6',
-   ['c3b5','The knight looks for new squares.'],'d8d7',
+   ['c3b5','The knight attacks the pawns on a7 and d6.'],'d8d7',
    ['b5d4','Back to the centre, hitting the bishop.']),
   C(a,'Why should White usually avoid swapping pieces here?',['The side with less room is helped by swaps','White is a pawn down','Black’s king is stuck in the centre'],0,'Fewer pieces means Black’s remaining ones have space to move.'),
   C(a,'Which pawn break does Black most want to make?',['...h5','...d5','...a5'],1,'A safe ...d5 or ...b5 would free Black’s position. The bind is there to stop it.'),
@@ -404,7 +404,7 @@ const space=()=>{
    ['d2f1','Behind your pawns there is time to regroup. Next the knight can go to g3 or e3.']),
   C(ruy,'With more space, which approach is usually right?',['Regroup calmly and keep pieces on','Swap as many pieces as possible','Leave your pieces where they are'],0,'A cramped opponent suffers most when there are many pieces to get in each other’s way.'),
   L(french,'Your e5 pawn gives you room on the kingside. Keep it strong.',
-   ['f1e1','The rook supports e5 before Black can attack it.'],'f7f6',
+   ['f1e1','Two black knights attack e5, so the rook adds another defender.'],'f7f6',
    ['e5f6','Swap, and your rook gets a half-open e-file.'],'d7f6',
    ['a2a3','A quiet move that takes b4 away from Black.']),
   T(french,'Tap the pawn that keeps a black knight away from f6.',['e5'],'e5 covers both d6 and f6, two squares Black’s pieces would like.'),
@@ -428,7 +428,7 @@ const cramped=()=>{
    ['e5d4','Open the centre while your rook faces e4.'],'f3d4',
    ['f6e4','The knight takes, because the rook backs it up.'],'c3e4',
    ['e8e4','A pair of knights has gone, you are a pawn up and your rook is active.']),
-  C(kid,'Which change helped Black most here?',['The centre opened for the rook and bishop','Black’s king moved to the middle','White’s queen was trapped'],0,'A cramped position often holds hidden power. A pawn break lets it out.'),
+  C(kid,'Black plays ...exd4 and pawns come off. What helps Black most?',['The centre opened for the rook and bishop','Black’s king moved to the middle','White’s queen was trapped'],0,'A cramped position often holds hidden power. A pawn break lets it out.'),
   T(kid,'Tap the black rook that the pawn swap on d4 wakes up.',['e8'],'With the e5 pawn gone, the rook looks straight down the e-file.'),
  ]);
 };
@@ -437,7 +437,7 @@ const pair=()=>{
  const knights='6k1/pp3ppp/4pn2/8/1n6/4B3/PP2BPPP/6K1 w - - 0 1';
  const swap='3r2k1/pp3ppp/2n1pn2/8/8/4BB2/PP3PPP/2R3K1 w - - 0 1';
  return unit('pair','The bishop pair','use two bishops to restrict knights, and know when to give one up',[
-  S(knights,'Two bishops cover both colours and reach across the board. Knights need support points, so take those away with pawns.',{marks:['e3','e2']}),
+  S(knights,'Two bishops cover both colours and reach across the board. Knights need safe squares, so take those away with pawns.',{marks:['e3','e2']}),
   T(knights,'Tap White’s two bishops.',['e3','e2'],'One moves on dark squares and the other on light squares. Together they can reach any square.'),
   L(knights,'Push the knights back and give your bishops room.',
    ['a2a3','Ask the knight on b4 to leave.'],'b4c6',
@@ -459,7 +459,7 @@ const opposite=()=>{
  const hold='8/8/3bk3/8/4PP2/4K3/2B5/8 b - - 0 1';
  const att='r4rk1/pp3ppp/2qb4/8/2B5/1Q4P1/PP3P1P/3RR1K1 w - - 0 1';
  return unit('opposite','Opposite-coloured bishops','hold endings with opposite bishops and attack with them in the middlegame',[
-  S(hold,'The bishops live on different colours, so neither can ever challenge the other. In endings that helps the defender to set up a blockade.',{marks:['d6','c2']}),
+  S(hold,'The bishops live on different colours, so neither can ever challenge the other. In endings that helps the defender to block the pawns.',{marks:['d6','c2']}),
   L(hold,'You are two pawns down. Hold the draw.',
    ['e6f6','Stay in front of the pawns.'],'e4e5',
    ['d6e5','Give the bishop for one pawn.'],'f4e5',
@@ -468,9 +468,9 @@ const opposite=()=>{
   S(att,'With queens and rooks on, it is the other way round. The attacker’s bishop hits squares the defender’s bishop cannot cover.',{marks:['c4','f7'],arrows:['c4f7']}),
   T(att,'Tap the pawn White’s bishop is aiming at.',['f7'],'Black’s bishop moves on dark squares and can never guard a light square like f7 directly.'),
   L(att,'Bring a rook to join the bishop.',
-   ['e1e3','The rook lifts, ready to swing across.'],'c6c7',
+   ['e1e3','The rook comes up, ready to swing across.'],'c6c7',
    ['e3f3','Now rook and bishop both point at f7.'],'a8d8',
-   ['h2h4','Gain ground near the king. Black has to stay careful.']),
+   ['h2h4','The h-pawn starts forward, to loosen the pawns in front of Black’s king.']),
   C(att,'Who is helped by opposite bishops in this kind of position?',['Always the defender','Neither side at all','The side that is attacking'],2,'It is like having an extra piece on the squares the other bishop cannot reach.'),
  ]);
 };
@@ -490,8 +490,8 @@ const prophylaxis=()=>{
    ['c4b3','The bishop steps back before it can be chased.'],'c5a7',
    ['a2a4','Stop the a-pawn from going further.'],'c6e7',
    ['f1e1','With Black’s ideas slowed down, carry on developing.']),
-  C(ita,'What is White preventing with h2h3?',['...Bg4, pinning the knight','...O-O','...d5 for ever'],0,'The bishop on c8 would love to pin the knight on f3 against the queen.'),
-  C(sic,'What is a good use for the move a2a4 here?',['To checkmate on the a-file','To discourage ...b5','To make room for the white king'],1,'With a pawn on a4, ...b5 can be met by a capture.'),
+  C(ita,'What is White preventing with h3?',['...Bg4, pinning the knight','...Re8','...d5 for ever'],0,'The bishop on c8 would love to pin the knight on f3 against the queen.'),
+  C(sic,'What is a good use for the move a4 here?',['To checkmate on the a-file','To discourage ...b5','To make room for the white king'],1,'With a pawn on a4, ...b5 can be met by a capture.'),
   T(ita,'Tap every black piece that could move to g4.',['c8','f6'],'The bishop and the knight can both go there. The bishop is the one that would pin your knight.'),
  ]);
 };
@@ -512,7 +512,7 @@ const restrict=()=>{
    ['f1e2','Improve calmly and bring your king towards the middle.']),
   C(trap,'What made the trap work?',['The knight started on the edge','White had a queen','The black king was in check'],0,'A knight on the rim has at most four moves, so it is much easier to shut in.'),
   C(push,'Which pawn stops the black knight from using c4?',['The f2 pawn','The b3 pawn','The h2 pawn'],1,'A pawn on b3 attacks a4 and c4.'),
-  T(push,'Tap the white piece that can attack the knight in one move.',['e3'],'The bishop on e3 goes to d2 and hits a5 along the diagonal.'),
+  T(push,'Tap the white piece, not a pawn, that can attack the knight in one move.',['e3'],'The bishop on e3 goes to d2 and hits a5 along the diagonal.'),
  ]);
 };
 
@@ -547,7 +547,7 @@ const exchange=()=>{
    ['f3f6','A rook for a bishop, to open up the king.'],{r:'g7f6',say:'Black takes the rook, and the king loses its cover.'},
    ['d2h6','The queen walks into the gap.'],'f6f5',
    ['e1e3','The second rook comes to join in.'],'f7f6',
-   ['e3g3','Check, along the open g-file.'],'g8f7',
+   ['e3g3','Check, up the g-file, where no pawn is in the way.'],'g8f7',
    ['g3g7','Another check that drives the king into the open.'],'f7e8',
    ['g7d7','The rook takes the queen. Even after the king takes back, you are winning.']),
   L(drg,'You are Black. The knight on c3 guards a2 and e4. Give a rook for it.',
@@ -574,7 +574,7 @@ const comp=()=>{
    ['d8b6','The queen looks at b2.'],'a1a3',
    ['f8b8','The rook joins on the b-file.'],'d1c2',
    ['b6b4','Queen and rook keep White tied to the defence.']),
-  T(later,'Tap the white pawn on the b-file that Black presses.',['b2'],'It is backed by nothing but pieces, so White has to guard it for a long time.'),
+  T(later,'Tap the white pawn on the b-file that Black will press.',['b2'],'It is backed by nothing but pieces, so White has to guard it for a long time.'),
   C(later,'What is Black’s compensation for the pawn?',['A check that wins the queen','Half-open files and steady pressure','An extra knight'],1,'This pressure does not vanish after a move or two. That is what makes it long term.'),
   C(later,'If White gets the queens off, does Black’s pressure end?',['Yes, always','Only if Black resigns','No, the rooks and bishop still use the open lines'],2,'The files stay open for the rooks. This kind of pressure often carries on into the ending.'),
   T(later,'Tap the black bishop that works on the long diagonal.',['g7'],'Once the f6 knight moves, it looks all the way to c3.'),

@@ -342,3 +342,8 @@
 .setting .swatches button { width: 48px; height: 48px; padding: 0; border: 3px solid transparent; border-radius: 12px; }
 .setting .swatches button:not([data-board='wood']) { background: conic-gradient(var(--sq-dark) 25%, var(--sq-light) 0 50%, var(--sq-dark) 0 75%, var(--sq-light) 0); }
 .setting .swatches button.on { border-color: var(--accent); }
+
+/* The method of an endgame, read before playing it out. */
+.how { display: flex; flex-direction: column; gap: 10px; font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
+.how ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
+.sheet > .how + .btn { position: sticky; bottom: 0; flex: none; }

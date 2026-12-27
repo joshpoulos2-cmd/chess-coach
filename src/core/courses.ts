@@ -5,7 +5,7 @@ export const doneCount = (p: Profile, list: Lesson[]) => list.filter((l) => p.le
 
 /** Lessons begun and not finished. */
 export const inProgress = (p: Profile, list: Lesson[]) =>
-  list.filter((l) => !p.lessons[l.id]?.done && (p.lessons[l.id]?.step ?? 0) > 0);
+  list.filter((l) => (p.lessons[l.id]?.done ? p.lessons[l.id]!.again ?? 0 : p.lessons[l.id]?.step ?? 0) > 0);
 
 /** Where "Continue" leads in a course: one under way, else the first open one at your level or above, else any open. */
 export function nextInCourse(p: Profile, list: Lesson[], level: number): Lesson | null {
