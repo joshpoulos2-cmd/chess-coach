@@ -1,9 +1,10 @@
 // Which lesson lines start with a move that is clearly the best one. The step tests ask only those.
-//   node scripts/clear-lines.mjs <shard> <of>      prints "unit|step" for every line whose first move is NOT clearly best
+//   node scripts/clear-lines.mjs <shard> <of> [unit,unit]   prints "unit|step" for every line whose first move is NOT clearly best
 // The answers are kept in content/unclear.mjs. Run it again after changing a line's position or first move.
 import { spawn } from 'child_process';
 import { readdirSync } from 'fs';
-const [shard, of] = process.argv.slice(2).map(Number);
+const [shard, of] = process.argv.slice(2, 4).map(Number);
+const only = process.argv[4]?.split(',');
 const p = spawn('node', ['node_modules/stockfish/bin/stockfish-19-lite-single.js']);
 let buf = '', top = {}, done;
 p.stdout.on('data', (d) => {
@@ -20,7 +21,7 @@ let n = 0;
 for (const f of readdirSync('content/tracks').filter((x) => x.endsWith('.mjs')).sort()) {
   const track = (await import(`../content/tracks/${f}`)).default;
   for (const unit of track.sections.flatMap((s) => s.units)) for (const [i, b] of unit.bites.entries()) {
-    if (b.k !== 'line' || n++ % of !== shard) continue;
+    if (b.k !== 'line' || (only && !only.includes(unit.id)) || n++ % of !== shard) continue;
     const t = await look(b.fen), a = t[1], z = t[2];
     // One legal move is no question either. Two moves that both win easily are both fine to play.
     const clear = z && a.u === b.moves[0].u && a.v - z.v >= 80 && (z.v < 500 || a.v > 9000 && z.v < 9000);

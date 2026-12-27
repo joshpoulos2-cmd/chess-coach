@@ -293,82 +293,78 @@ const ready=()=>{
 const twominor=()=>{
  const pre='r1bq1rk1/pppp1ppp/2n2n2/2b1p1N1/2B1P3/8/PPPP1PPP/RNBQ1RK1 w - - 8 6';
  const it='r1bq4/pppp1kpp/2n2n2/2b1p3/4P3/3P4/PPP2PPP/RNBQ1RK1 b - - 0 8';
- const nf4='3r2k1/pp2qppp/1n2b3/3n4/2P5/5B2/P3QPPP/2RR2K1 b - - 0 3';
- const c4='3r2k1/pp2qppp/4bn2/3n4/8/2P2B2/P3QPPP/2RR2K1 w - - 0 3';
- const end='6k1/5pp1/4n2p/3b4/P7/1P6/5PPP/2R3K1 w - - 0 1';
+ const hit='6k1/2p2qp1/Q2p3p/8/3P4/P1P3bP/1P3nK1/R7 b - - 1 34';
+ const pin='2r3k1/Bp3p1p/7p/3p4/8/1P3B2/P5PP/2rR2K1 b - - 0 29';
+ const fork='4r3/p5k1/2p2p2/1p4pp/3Pp3/P1P5/1P1N1KPP/3B4 b - - 1 35';
  return unit('strategy-b-twominor','Two pieces for rook and pawn','judge when two minor pieces beat a rook and pawn, and when the rook wins',[
   S(it,'White has just traded a knight and bishop for your rook and f-pawn. Points look level, but two pieces attack two things at once. You are better.',{marks:['c5','c6','f6']}),
   T(it,'Tap the white pawn that your bishop on c5 is aiming at.',['f2'],'Two minor pieces and a queen find soft spots like this, while a lone rook has no targets yet.'),
   L(it,'You are Black. Use your extra pieces before White’s rooks find open files.',
    ['d7d5','Open the centre, so that every minor piece gets into the game.'],'c1e3',
    ['c5e7','Keep the two bishops. The one on e7 stays safe and the other comes out next.']),
-  C(pre,'White can take on f7 with knight and bishop, winning rook and pawn. Best?',['Nxf7','Nc3','Qh5'],1,'Develop instead. Giving two working pieces for a rook that has no open file is a poor deal in the middlegame.'),
-  L(nf4,'You have two pieces against a rook. Make them work together.',
-   ['d5f4','The knight hits the queen and opens the d-file for your rook.'],'d1d8',
-   ['e7d8','Trade one pair of rooks, and your two pieces are left against one rook.']),
-  M(c4,'Now you have the rooks against two pieces. What should White do?',['c3c4'],
-   'The pieces are dangerous while they have good squares. Push one of them away.',
-   'c4 kicks the knight and gains space. Rooks do well when the enemy minor pieces lose their posts.'),
-  L(end,'Few pieces, two passers ready and an open board. Show that the rook is better here.',
-   ['c1c8','Start with a check, so the black king has to move.'],'g8h7',
-   ['b3b4','Passed pawns on an open board are what rooks love.'],'h6h5',
-   ['a4a5','The pawns run while the pieces struggle to stop them.']),
+  C(pre,'White can take on f7 with knight and bishop, winning rook and pawn. Best?',['Nxf7','Nc3','Qh5'],1,'Nxf7 Rxf7 Bxf7+ Kxf7 gives two working pieces for a rook with no open file, and Qh5 loses the queen to Nxh5. Develop instead.'),
+  L(hit,'You have queen, bishop and knight against queen and rook. Strike together.',
+   ['f7f5','The queen joins the knight and bishop against h3, the pawn in front of White’s king.'],'a6a8',
+   ['g8h7','Step out of the check.'],'a1e1',
+   ['f5h3','Check, and White’s king cannot take back because your knight guards h3.']),
+  M(pin,'You have two rooks against a rook and two bishops. Win material.',['c1d1'],
+   'Only one bishop can take back on d1. See what your other rook can do after a capture there.',
+   'Rxd1+ takes a rook, and if Bxd1 then Rc1 pins the bishop to the king and wins it. Bishops struggle to hold open files against two rooks.'),
+  L(fork,'You have the rook against bishop and knight. Show what a pawn can do to them.',
+   ['e4e3','The pawn checks and forks the king and the knight.'],'f2e1',
+   ['e3d2','The pawn takes the knight with check. Your rook now faces only a bishop.']),
  ]);
 };
-
 const tworooks=()=>{
- const look='3r1rk1/pp3ppp/4p3/8/3P4/1Q6/PP3PPP/6K1 b - - 0 1';
- const split='1r4kr/pp3pp1/7p/8/8/2Q3P1/PP3P1P/6K1 w - - 0 1';
- const loose='r2r2k1/pp3p1p/6p1/8/8/1Q4P1/PP3P1P/6K1 w - - 0 1';
- const back='2rr2k1/pp3ppp/4p3/8/8/1Q2P3/PP3PPP/6K1 b - - 0 1';
+ const look='5r2/6k1/p3p1p1/3pP3/3P2PP/4Q1K1/2r5/8 b - - 1 42';
+ const split='r7/4Qrkp/p1p1p3/1p4p1/2nP1B2/P3PP1P/4KP2/8 w - - 0 25';
+ const loose='r6k/1pp2p2/3p2p1/p1r5/2P3b1/4PN2/PP1Q1P2/1K6 w - - 0 24';
+ const team='R7/5ppk/4q2p/1p1pNn2/3P1P2/4P2P/5RP1/6K1 w - - 1 40';
  return unit('strategy-b-tworooks','Queen against two rooks','know when the queen wins and when the two rooks do',[
-  S(look,'Two rooks against a queen is nearly level on points. Rooks that guard each other, with a safe king, are strong. A queen feeds on loose pawns and checks.',{marks:['d8','f8','b3']}),
-  T(split,'Tap the black rook that is doing no work.',['h8'],'It sits in the corner behind its own king. Rooks that do not work together are what a queen wants.'),
-  L(split,'You have the queen. Hit things while the rooks are apart.',
-   ['c3c7','The queen attacks b7 and f7 from one square.'],'g8h7',
-   ['c7f7','The black king has stepped away, so f7 has no guard left.'],'h8f8',
-   ['f7c7','Step back to a square that still eyes b7.']),
-  L(look,'Now you have the rooks. Win a pawn and keep your pieces together.',
-   ['d8d4','One rook takes the pawn that no pawn defends.'],'g2g3',
-   ['b7b6','Give your queenside pawns cover before the queen reaches them.'],'b3a3',
-   ['d4d7','The rook comes back to guard your pawns on a7 and f7.']),
-  L(loose,'Nothing protects Black’s pawn on b7. Collect, then make your king safe.',
-   ['b3b7','The queen takes a pawn and attacks into the queenside.'],'a7a5',
-   ['h2h4','Give your king air, so that back-rank checks are no danger.'],'h7h5',
-   ['a2a4','Fix Black’s pawn on a5, so that your queen can pick it off later.']),
-  M(back,'You have the rooks. White’s back rank is bare. Find the blow.',['c8c1'],
-   'Two rooks can follow each other down a file. Look at what the white king can reach.',
-   'Rc1+ forces Qd1, and Rcxd1 is mate. Two rooks on open files beat a queen when the king has no air.'),
-  C(split,'What does the side with the queen want most?',['Quiet positions with the rooks doubled','An exposed king and loose pieces to fork','To swap the queen for a rook'],1,'A queen attacks in many directions at once, so scattered pawns, rooks and an open king give it work.'),
-  C(look,'What makes two rooks strong?',['They protect each other on open lines','They can jump over pawns','They are safest on the edge'],0,'Connected rooks cannot be picked off one at a time, and together they attack the same target twice.'),
+  S(look,'Two rooks are worth a little more than a queen on points. Rooks that work together are strong. A queen feeds on loose pieces and checks. Here Black has the rooks.',{marks:['c2','f8','e3']}),
+  T(split,'Tap the black rook that nothing is guarding.',['a8'],'It sits alone in the corner. Rooks that do not protect each other are what a queen wants.'),
+  L(split,'You have the queen. Black’s rooks are apart and pawns are loose. Start collecting.',
+   ['e7g5','The g5 pawn had no guard, so the queen takes it with check.'],'g7f8',
+   ['g5c5','Another check, and from c5 the queen looks at the knight and the c6 pawn.'],'f8g7',
+   ['c5c6','A second pawn goes, and the queen now hits the a8 rook and the pawns on a6 and e6.']),
+  L(look,'Now you have the rooks. Bring them together against the queen.',
+   ['f8c8','The second rook joins the first on the c-file.'],'g3f4',
+   ['c8c3','The rook hits the queen, guarded by its partner behind it.']),
+  L(loose,'Black’s king and bishop are both loose. Use your queen.',
+   ['d2d4','Check on the long diagonal, while the queen also looks along the rank at the bishop.'],'h8g8',
+   ['d4g4','The bishop falls. A queen can attack two things that two rooks cannot both cover.']),
+  M(team,'You have the rooks. One of them is doing little. Put it to work.',['f2c2'],
+   'A rook wants an open line that leads into the enemy camp.',
+   'Rc2 brings the second rook into play, heading for c7 and the f7 pawn. Two rooks working together can outplay a queen.'),
+  C(split,'White has the queen. What does it want most here?',['Quiet play with nothing attacked','Loose pawns and checks','To swap itself for a rook'],1,'Swapping by Qxf7+ Kxf7 leaves White well behind. Qxg5+ wins a pawn with check and hunts the next one.'),
+  C(look,'What makes Black’s two rooks strong here?',['They can work together on the c-file','They can jump over pawns','They are safest on their first rank'],0,'Rfc8 doubles them and Rc3 follows, hitting the queen. A slow move such as a5 lets h5 in, and the win is gone.'),
  ]);
 };
-
 const three=()=>{
- const roll='2r3k1/5ppp/4bn2/8/PPP5/8/4BPPP/2R3K1 w - - 0 1';
- const race='6k1/5ppp/2n5/8/PPP5/8/5PPP/6K1 w - - 0 1';
- const back='2r3k1/5ppp/3b4/8/PPP5/8/5PPP/2R3K1 b - - 0 1';
- const king='2b3k1/5ppp/8/1P6/P1P5/8/5PPP/6K1 b - - 0 1';
+ const roll='2k5/p7/3p3p/3B1p2/4pp1r/8/PPP3K1/7R b - - 1 37';
+ const push='8/1r1kbpp1/7p/2P5/1P2K2P/4P1P1/5P2/2R5 w - - 3 33';
+ const lone='r4rk1/1R5p/p2p2p1/3Pp3/2P1P3/2p3q1/4Q1B1/4R1K1 b - - 1 30';
+ const trick='8/7p/8/kpp2pp1/8/P3p1PP/1r1N1RK1/8 w - - 0 37';
  const sac='r1bqkb1r/3n1ppp/p2ppn2/1p4B1/3NP3/2N2P2/PPPQ2PP/2KR1B1R w kq - 0 9';
  return unit('strategy-b-three','A piece for three pawns','tell when three pawns are worth more than a knight or bishop',[
-  S(roll,'White has three pawns for a knight. Points are level. The pawns are connected and can move together with rook support, so here they are the stronger side.',{marks:['a4','b4','c4']}),
-  T(roll,'Tap the three pawns that pay for the missing knight.',['a4','b4','c4'],'Side by side they protect each other and take squares from the knight and bishop.'),
-  L(roll,'Push the pawns before Black can set up a blockade.',
-   ['a4a5','The pawns advance together, keeping each other safe.'],'g8f8',
-   ['a5a6','A pawn this far up ties a black piece to stopping it.'],'e6d5',
-   ['b4b5','The second pawn joins in, and the knight runs short of squares.']),
-  M(race,'Your pawns are racing a knight. Which move gives it the hardest job?',['b4b5'],
-   'Push with a threat against the knight, so that it cannot rest and take a pawn.',
-   'b5 hits the knight and drives it to the edge. Waiting lets it gobble a pawn, and then the piece is worth more.'),
-  L(back,'You are Black with the bishop. Cut the pawn group down.',
-   ['d6b4','Take a pawn while it is not protected. Two pawns are far easier to stop than three.'],'g1f1',
-   ['g8f8','The king heads towards the queenside to help the bishop.'],'f1e2',
-   ['b4d6','The bishop drops back to a safe square and watches the passers.']),
-  M(king,'You are Black and the pawns are coming. Which piece must hurry over?',['g8f8'],
-   'A bishop alone covers only one colour of square. Think which piece can cover the other.',
-   'Kf8 sends the king to help blockade. Moving kingside pawns first lets the passers run through.'),
-  C(sac,'Should White give a bishop for the b5 pawn to start an attack?',['Bxb5','a3','Nxe6'],1,'Black has developed soundly, so a pawn or two and a vague attack are not enough for a bishop. Prepare first.'),
-  C(roll,'When are the three pawns usually better than the piece?',['In a crowded middlegame','When they are passed, connected and supported','When they are doubled'],1,'Passed pawns that move together grow in strength. Scattered or blocked pawns do not.'),
+  S(roll,'Black has three more pawns, and White has a bishop for them. The pawns on e4, f4 and f5 stand together, ready to roll, so here they are the stronger side.',{marks:['e4','f4','f5']}),
+  T(roll,'Tap the three black pawns that stand together.',['e4','f4','f5'],'The f5 pawn guards e4. The pair on e4 and f4 shuts in White’s bishop and keeps the king off f3 and g3.'),
+  L(roll,'You are Black. Roll the pawns forward with threats.',
+   ['f4f3','The pawn checks the king, with the other pawns behind it.'],'g2g1',
+   ['f3f2','Another check. If the king takes, it stops guarding the rook on h1.'],'g1f2',
+   ['h4h1','Your rook wins the rook on h1, and the e4 and f5 pawns are still on their way.']),
+  M(push,'White has three pawns for the bishop. Find the strongest push.',['c5c6'],
+   'A pawn can attack two pieces at once.',
+   'c6+ forks the king and the b7 rook. Passed pawns that advance together carry a threat with every step.'),
+  L(lone,'You are Black, with pawns for the bishop. Use the one that is furthest up.',
+   ['c3c2','The passer threatens to queen, so a white rook has to stop and block it.'],'e1c1',
+   ['f8f4','The rook hits e4 and makes room for the other rook.'],'e2e1',
+   ['g3d3','The queen guards c2 and looks at c4. White’s pieces are tied down by one pawn.']),
+  M(trick,'Now White has the knight and the pawns are coming. Make the piece count.',['d2c4'],
+   'Look for one knight move that attacks two black pieces.',
+   'Nc4+ forks the king and the rook, and after bxc4 comes Rxb2. Before pawns get rolling, a piece has tricks they lack.'),
+  C(sac,'Should White give a bishop for the b5 pawn to start an attack?',['Bxb5','a3','Nxe6'],1,'Bxb5 axb5 Ndxb5 gets only two pawns for the bishop, and Ra6 holds. Nxe6 fxe6 loses a knight for one pawn. Prepare with a3.'),
+  C(roll,'When are the three pawns usually better than the piece?',['In a crowded middlegame','When they are passed, connected and supported','When they are doubled'],1,'Here f3+ and f2+ drag the king about until the h1 rook falls. Doubled or blocked pawns could not make those threats.'),
  ]);
 };
 
@@ -482,6 +478,7 @@ const hold=()=>{
  const main='2rr2k1/pp2qppp/1n2bn2/3P4/8/2N2B2/PP2QPPP/2RR2K1 b - - 0 1';
  const two='1q4k1/pp3ppp/4b1n1/8/2nQ4/5B2/P4PPP/2R3K1 w - - 0 8';
  const cz='2bqk2r/3nbp1p/p2p2p1/2pPp2n/1rB1P3/P1N1B1PP/1P2QP2/R4KNR b k - 0 14';
+ const h7='3rr1k1/1b3p2/1q3b1Q/p1pn4/3pB3/1P3N2/P1P2PPP/4RRK1 b - - 0 23';
  return unit('strategy-b-hold','The exchange sacrifice in defence','give back a rook to stop a passed pawn or a strong piece, then block',[
   S(main,'White’s pawn on d5 is passed and looks dangerous. Sometimes the best defence is to give a rook for a knight, then stop the pawn with pieces that are hard to shift.',{marks:['d5','c3']}),
   T(main,'Tap the white knight that defends the passed pawn.',['c3'],'The bishop on f3 helps too, but removing the knight leaves the pawn short of friends.'),
@@ -495,7 +492,10 @@ const hold=()=>{
   L(cz,'Black is cramped and the rook on b4 is attacked. Do not simply run.',
    ['b4c4','The rook takes White’s strong bishop instead of retreating.'],'e2c4',
    ['f7f5','Now your pawns can break out, with the light-squared bishop gone.']),
-  C(main,'What do you need before a defensive exchange sacrifice?',['A blocking square your piece can keep','A check next move','A queen swap'],0,'The rook is worth giving if the piece that stays behind shuts the position. Without that square it is just a loss.'),
+  M(h7,'You are Black, and White’s pieces are aiming at your king. Defend.',['e8e4'],
+   'Two white pieces point at h7. One of them is worth giving a rook for.',
+   'Rxe4 removes the bishop aimed at h7, and after Rxe4 comes Bg7, chasing the queen. Bg7 at once allows Qxb6.'),
+  C(main,'What do you need before a defensive exchange sacrifice?',['A blocking square your piece can keep','A check next move','A queen swap'],0,'Here Rxc3 Rxc3 Nbxd5 leaves a knight blocking the pawn on d5. With no such square, the rook is simply given away.'),
   T(two,'Tap the black knight that has pushed forward into White’s camp.',['c4'],'A piece this far forward, supported by the bishop, is worth a rook to remove when your position is squeezed.'),
  ]);
 };
