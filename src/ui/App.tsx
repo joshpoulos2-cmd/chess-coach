@@ -19,6 +19,7 @@ import { Endgame } from '../screens/Endgame';
 import { Friend } from '../screens/Friend';
 import { FriendGame } from '../screens/FriendGame';
 import { Game } from '../screens/Game';
+import { GameDefaults } from '../screens/GameDefaults';
 import { Import } from '../screens/Import';
 import { Insights } from '../screens/Insights';
 import { Learn } from '../screens/Learn';
@@ -179,7 +180,7 @@ function screen(route: string[]) {
     case 'more': return b === 'stats' ? <Stats /> : b === 'milestones' ? <Milestones /> : <You />;
     case 'games': return <Library />;
     case 'insights': return <Insights />;
-    case 'settings': return <Settings />;
+    case 'settings': return b === 'games' ? <GameDefaults /> : <Settings />;
     case 'backup': return <Backup />;
     case 'about': return <About />;
     default: return libraryScreen(route) ?? <Today />;

@@ -31,6 +31,12 @@ export interface Settings {
   /** Board help in bot games (off keeps them rated) and in review and analysis. */
   aids: Aids;
   studyAids: Aids;
+  /** Board help in games with the coach; see `coachAidsOf` for what absent means. */
+  coachAids?: Aids;
+  /** The mode last chosen for bot games. Rated and With help hide `aids` without forgetting them. */
+  botMode?: 'rated' | 'help' | 'custom';
+  /** Whether a move may be taken back, for each kind of game. A missing one is allowed. */
+  takebacks?: { bots?: boolean; coach?: boolean; friends?: boolean };
   /** In games: a promoting pawn becomes a queen without asking. */
   autoQueen?: boolean;
   /** In games: your move waits for Confirm before it is played. */

@@ -1,6 +1,7 @@
 /** Setting up a game with the coach: a lesson while you play, or a quiet coach in a rated game. */
 import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
+import { takebacksOf } from '../core/aids';
 import { BOT_LEVELS } from '../core/bot';
 import { eloText } from '../core/bots';
 import { coachElo, coachLabel, TALK } from '../core/coach';
@@ -46,7 +47,8 @@ export function Coach() {
           <h2>Coach <span>{eloText(elo)}</span></h2>
           <p class="bubble">
             {quiet ? 'I will stay out of the way and only stop you after a big mistake.'
-              : 'We play, and I talk. You can take a mistake back and try again.'}
+              : takebacksOf(s).coach ? 'We play, and I talk. You can take a mistake back and try again.'
+                : 'We play, and I talk. After a mistake I show you the better move.'}
           </p>
         </div>
       </section>

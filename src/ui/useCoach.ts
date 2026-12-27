@@ -23,6 +23,8 @@ export interface Judged {
   notable: boolean;
   /** Set when the move should be taken back or meant. */
   stop: boolean;
+  /** Where the move stops the game: the reason with the better move named, for when it cannot be taken back. */
+  full?: string;
   cause?: Lesson;
   reply?: Draw;
   /** The better line from before the move. */
@@ -97,7 +99,7 @@ export function useCoach(game: CurrentGame, fen: string, on: boolean, talk: Talk
     const told = toldBefore(game.startFen, game.moves, ply);
     const m = slip ? mistake({ fen: from, uci, before, after, named: !stop, told }) : null;
     if (m && (end || scolds(ply, winDrop(before, after, me), m.cause))) {
-      return { cls: isSlip(cls) ? cls : 'mistake', text: m.text || (stop ? 'There was a stronger move here.' : ''), notable: true, stop, ...(stop ? { cause: m.cause } : {}), reply: m.reply, line, after };
+      return { cls: isSlip(cls) ? cls : 'mistake', text: m.text || (stop ? 'There was a stronger move here.' : ''), notable: true, stop, ...(stop ? { cause: m.cause, full: mistake({ fen: from, uci, before, after, named: true, told }).text } : {}), reply: m.reply, line, after };
     }
     const shown: MoveClass = slip ? 'good' : cls;
     const praised = !!praiseFor(shown, before, from, uci) && shown !== 'book';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
+import { setTakebacks, takebacksOf } from '../core/aids';
 import { replay, START_FEN } from '../core/chess';
 import { parseControl } from '../core/clock';
 import { cleanName, CLOCK_RULE, CODE_LENGTH, makeCode, myColor, NAME_LENGTH, newSession, cleanSecret, readCode, readSecret, type Person, type Setup } from '../core/friend';
@@ -30,7 +31,7 @@ export function Friend({ code: linked, secret: linkedSecret }: { code?: string; 
   const [name, setName] = useState(s.data.profile.friendName ?? '');
   const [time, setTime] = useState(parseControl(s.data.profile.settings.time) ? s.data.profile.settings.time : '600+0');
   const [colour, setColour] = useState<Color | 'random'>('random');
-  const [takebacks, setTakebacks] = useState<'yes' | 'no'>('yes');
+  const takebacks = takebacksOf(s.data.profile.settings).friends ? 'yes' : 'no';
   const [code, setCode] = useState((linked ?? '').toUpperCase().slice(0, CODE_LENGTH));
   /** From a followed or pasted link, and only good with its own code. */
   const [invite, setInvite] = useState({ code, secret: cleanSecret(linkedSecret?.toUpperCase()) });
@@ -103,7 +104,8 @@ export function Friend({ code: linked, secret: linkedSecret }: { code?: string; 
             {mode === 'create' ? (
               <div class="setting">
                 <h3>Takebacks</h3>
-                <Segmented label="Takebacks" value={takebacks} onChange={setTakebacks} options={[['yes', 'Allowed'], ['no', 'Not allowed']]} />
+                <Segmented label="Takebacks" value={takebacks}
+                  onChange={(v) => void store.commit((tx) => setTakebacks(tx.profile.settings, 'friends', v === 'yes'))} options={[['yes', 'Allowed'], ['no', 'Not allowed']]} />
               </div>
             ) : !invited && (
               <label class="setting">

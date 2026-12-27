@@ -2,6 +2,7 @@
 import { useAwake } from '../ui/useAwake';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
+import { takebacksOf } from '../core/aids';
 import { replay, START_FEN } from '../core/chess';
 import { controlLabel, formatClock } from '../core/clock';
 import { loadEco, openingName } from '../core/eco';
@@ -285,7 +286,8 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
     {steps}
   </> : <>
     {options}
-    <BarButton icon="undo" label="Undo" disabled={!ply || !!t.asking || t.paused} onClick={() => set((s) => ask(s, 'undo'))} />
+    {takebacksOf(profile.settings).friends
+      && <BarButton icon="undo" label="Undo" disabled={!ply || !!t.asking || t.paused} onClick={() => set((s) => ask(s, 'undo'))} />}
     {timed(t) && <BarButton icon="clock" label={t.paused ? 'Resume' : 'Pause'} onClick={() => { setView(null); set((s) => setPaused(s, !s.paused)); }} />}
     {steps}
   </>;
@@ -354,7 +356,8 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
         )}
       />
       {sheet === 'options' && (
-        <GameOptions onClose={() => setSheet(null)} onFlip={() => setFlipped(!flipped)}
+        <GameOptions onClose={() => setSheet(null)} onFlip={() => setFlipped(!flipped)} defaults={!timed(t)}
+          takebacks={end ? undefined : 'friends'}
           draw={end ? undefined : { off: !!t.asking || t.paused, go: () => set((s) => ask(s, 'draw')) }}
           end={end ? undefined : { label: 'Resign', go: () => setSheet('resign') }}
           onNew={end ? done : undefined} />

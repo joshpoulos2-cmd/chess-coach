@@ -4,7 +4,6 @@ import { back, go, store, useStore } from '../app';
 import { readBackup, summarise } from '../core/backup';
 import { applyExtras, type Extras } from '../core/extras';
 import { forget } from '../core/owner';
-import { play, unlockAudio } from '../core/sound';
 import { canSpeak } from '../core/speech';
 import { setReadAloud } from '../ui/Speak';
 import { SOURCE_NAME } from '../core/autoImport';
@@ -39,6 +38,9 @@ export function Settings() {
   };
   return (
     <Page title="Settings" back={() => back('/you')}>
+      <List>
+        <Row title="Game defaults" sub="Sound, board aids, takebacks, the coach and bot chat" onClick={() => go('/settings/games')} />
+      </List>
       <div class="setting">
         <h3>Daily training</h3>
         <Segmented label="Daily training" value={s.minutes} onChange={(v) => set('minutes', v)} options={[[10, '10 min'], [20, '20 min'], [30, '30 min']]} />
@@ -72,22 +74,11 @@ export function Settings() {
         </div>
       </div>
       <Toggle label="Coordinates" value={s.coords} onChange={(v) => set('coords', v)} />
-      <Toggle label="Always promote to a queen" value={!!s.autoQueen} onChange={(v) => set('autoQueen', v)} />
-      <Toggle label="Confirm each move" value={!!s.confirmMove} onChange={(v) => set('confirmMove', v)} />
-      <p class="muted small">Both are for games only. Puzzles and lessons always ask which piece.</p>
-      <Toggle label="Sound" value={s.sound} onChange={(v) => { set('sound', v); if (v) { unlockAudio(); setTimeout(() => play('success'), 50); } }} />
       <Toggle label="Celebrations" value={s.celebrate !== false} onChange={(v) => set('celebrate', v)} />
       {canSpeak() && <Toggle label="Read aloud" value={!!s.readAloud} onChange={setReadAloud} />}
       <Toggle label="Quiz questions in lessons" value={!!s.quizzes} onChange={(v) => set('quizzes', v)} />
       <p class="muted small">Multiple-choice questions and a timed round after the moves. With this off you play the moves and read a short note instead.</p>
       {'vibrate' in navigator && <Toggle label="Haptics" value={s.haptics} onChange={(v) => set('haptics', v)} />}
-      <section class="section">
-        <h2>Opponents</h2>
-        <Toggle label="Bot chat" value={s.botChat !== false} onChange={(v) => set('botChat', v)} />
-        <Toggle label="Facts" value={s.facts !== false} onChange={(v) => set('facts', v)} />
-        <Toggle label="Conspiracy theories" value={s.theories !== false} onChange={(v) => set('theories', v)} />
-        <Toggle label="Bots that swear" value={s.swear !== false} onChange={(v) => set('swear', v)} />
-      </section>
       {accounts.length > 0 && (
         <section class="section">
           <h3>Checked for new games</h3>

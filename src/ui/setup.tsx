@@ -2,6 +2,7 @@
 import openings from '#openings';
 import { useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
+import { botAids, setBotAids } from '../core/aids';
 import { nearestLevel } from '../core/bot';
 import { coachElo } from '../core/coach';
 import { category, CLASSICAL, controlKey, controlLabel, parseControl, PRESETS } from '../core/clock';
@@ -137,7 +138,7 @@ export function HelpChips({ coach, onCoach, aids }: { coach: boolean; onCoach: (
     <div class="help-chips">
       {chip('Stop me after mistakes', coach, () => onCoach(!coach))}
       {AID_NAMES.map(([key, label]) => chip(label, aids[key], () => void store.commit((tx) => {
-        tx.profile.settings.aids = { ...tx.profile.settings.aids, [key]: !aids[key] };
+        setBotAids(tx.profile.settings, { ...aids, [key]: !aids[key] });
       })))}
     </div>
   );
@@ -186,7 +187,7 @@ export function useStartGame(onKeep?: () => void) {
       // The coach plays at your level, moved by your recent results unless you set the strength.
       const elo = lesson && s.strength === undefined ? coachElo(ratingOf(tx.profile, 'none').elo, tx.profile.coachRun) : choice.elo;
       // A quiet coach game has no aids on the board, so none of them can unrate it.
-      const aided = kind === 'coach' || step ? false : Object.values(s.aids).some(Boolean);
+      const aided = kind === 'coach' || step ? false : Object.values(botAids(s)).some(Boolean);
       const game = newGame({ ...choice, elo, ...(kind === 'coach' ? { coach: true } : {}), ...(lesson ? { lesson } : {}), control, aided }, newId(), Date.now());
       tx.current(step ? { ...game, step } : game);
     });

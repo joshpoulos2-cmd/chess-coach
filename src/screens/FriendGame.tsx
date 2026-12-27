@@ -327,7 +327,7 @@ function Table({ session, problem, retry }: Props) {
         </Sheet>
       )}
       {sheet === 'options' && (
-        <GameOptions onClose={() => setSheet(null)} onFlip={() => setFlipped(!flipped)}
+        <GameOptions onClose={() => setSheet(null)} onFlip={() => setFlipped(!flipped)} defaults={!game.clock && !end}
           draw={end ? undefined : { off: !up || !session.canOfferDraw(), go: () => session.offerDraw() }}
           end={end ? undefined : { label: 'Resign', go: () => setSheet('resign') }}
           onNew={end ? done : undefined} />

@@ -1,8 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { store, useStore } from '../app';
+import { go, store, useStore } from '../app';
+import { setTakebacks, takebacksOf, type GameKind } from '../core/aids';
 import type { Settings } from '../core/types';
-import { AID_NAMES } from './AidsSheet';
 import { Button, Segmented, Sheet } from './common';
 import type { Talk } from '../core/coach';
 import { canSpeak } from '../core/speech';
@@ -11,10 +11,10 @@ import type { Aids } from '../core/types';
 import { pieceUrl } from './piece';
 
 const BOARDS: Settings['board'][] = ['wood', 'moss', 'walnut', 'slate', 'sand', 'ocean', 'plum', 'graphite', 'cherry'];
-const LABELS: Record<keyof Aids, string> = { bar: 'Evaluation bar', threats: 'Threat arrows', suggest: 'Suggestions', feedback: 'Move feedback' };
-const ORDER: (keyof Aids)[] = ['bar', 'threats', 'suggest', 'feedback'];
+export const AID_LABELS: Record<keyof Aids, string> = { bar: 'Evaluation bar', threats: 'Threat arrows', suggest: 'Suggestions', feedback: 'Move feedback' };
+export const AID_ORDER: (keyof Aids)[] = ['bar', 'threats', 'suggest', 'feedback'];
 
-function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} class="opt-row" onClick={() => onChange(!on)}>
       <span>{label}</span><i class={on ? 'switch on' : 'switch'} />
@@ -23,7 +23,7 @@ function Switch({ label, on, onChange }: { label: string; on: boolean; onChange:
 }
 
 /** The sheet behind Options. Only what is passed in appears. */
-export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew, coach, chat }: {
+export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate, onAid, blind, onBlind, onNew, coach, chat, defaults, takebacks }: {
   onClose: () => void; onFlip: () => void;
   draw?: { off: boolean; go: () => void };
   end?: { label: 'Resign' | 'Abort'; go: () => void };
@@ -35,6 +35,10 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
   coach?: { talk: Talk; options: [Talk, string][]; onTalk: (v: Talk) => void };
   /** A bot opponent: what it may say. Facts and theories only matter for the unhinged ones. */
   chat?: { unhinged: boolean };
+  /** Offer the page of game defaults. Left out where leaving the game for a moment would lose something. */
+  defaults?: boolean;
+  /** The kind of game whose takebacks can be switched here. */
+  takebacks?: GameKind;
 }) {
   const settings = useStore().data.profile.settings;
   const [asking, setAsking] = useState<keyof Aids | null>(null);
@@ -71,11 +75,16 @@ export function GameOptions({ onClose, onFlip, draw, end, aids, rated, onUnrate,
       </>)}
       {group(<>
         <Switch label="Sound" on={settings.sound} onChange={(v) => set((s) => { s.sound = v; })} />
-        {aids && ORDER.filter((k) => AID_NAMES.some(([a]) => a === k)).map((k) => (
-          <Switch key={k} label={LABELS[k]} on={aids[k]} onChange={(v) => (v && rated ? setAsking(k) : onAid?.(k, v))} />
+        {takebacks && <Switch label="Takebacks" on={takebacksOf(settings)[takebacks]} onChange={(v) => set((s) => setTakebacks(s, takebacks, v))} />}
+        {aids && AID_ORDER.map((k) => (
+          <Switch key={k} label={AID_LABELS[k]} on={aids[k]} onChange={(v) => (v && rated ? setAsking(k) : onAid?.(k, v))} />
         ))}
-        {onBlind && <Switch label={blind || !rated ? 'Blindfold' : 'Blindfold (unrated)'} on={!!blind} onChange={close(onBlind)} />}
       </>)}
+      <p class="muted small">Kept for your next game.</p>
+      {onBlind && group(<Switch label={blind || !rated ? 'Blindfold' : 'Blindfold (unrated)'} on={!!blind} onChange={close(onBlind)} />)}
+      {defaults && (
+        <button type="button" class="opt-row opt-more" onClick={close(() => go('/settings/games'))}><span>All game defaults</span></button>
+      )}
       <button type="button" class="opt-row opt-more" aria-expanded={looks} onClick={() => setLooks(!looks)}>
         <span>Board and pieces</span><em>{looks ? 'Hide' : 'Change'}</em>
       </button>

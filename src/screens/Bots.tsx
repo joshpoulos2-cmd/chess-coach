@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { back, store, useStore } from '../app';
+import { botAids, takebacksOf } from '../core/aids';
 import { isUnhinged } from '../core/banter';
 import { BOT_LEVELS } from '../core/bot';
 import { PLAIN_BOT, BOTS, eloText, MEASURED_TO, findBot, recommended, STYLES, type Bot, type Style } from '../core/bots';
@@ -35,11 +36,11 @@ export function Bots({ pick = false }: { pick?: boolean }) {
   const { elo: freeElo, matched, rating, ratingName } = useStrength();
   const bot = findBot(p.settings.bot);
   const elo = bot?.elo ?? freeElo;
-  const aids = p.settings.aids;
+  const aids = botAids(p.settings);
   const aided = Object.values(aids).some(Boolean);
   // Coach mode stops the game, so it starts off whenever there is a clock.
   const coach = coachChoice ?? (parseControl(p.settings.time) ? false : coachOn());
-  const mode: Mode = aided ? 'custom' : coach ? 'help' : 'rated';
+  const mode: Mode = aided || p.settings.botMode === 'custom' ? 'custom' : coach ? 'help' : 'rated';
   const swear = p.settings.swear !== false;
   // With swearing off the unhinged group is not offered; everything else stays.
   const offered = swear ? BOTS : BOTS.filter((b) => !isUnhinged(b));
@@ -53,9 +54,13 @@ export function Bots({ pick = false }: { pick?: boolean }) {
   const choose = (id: string) => void store.commit((tx) => { tx.profile.settings.bot = id; });
   const setMode = (m: Mode) => {
     setPicking(m === 'custom');
-    if (m === 'custom') return;
-    setCoach(m === 'help');
-    void store.commit((tx) => { tx.profile.settings.aids = { bar: false, suggest: false, threats: false, feedback: false }; });
+    if (m !== 'custom') setCoach(m === 'help');
+    void store.commit((tx) => {
+      const s = tx.profile.settings;
+      s.botMode = m;
+      // Coach mode is remembered as it is when a game starts: only where there is no clock.
+      if (m !== 'custom' && !parseControl(s.time)) s.coach = (m === 'help') === (tx.profile.elo.play < 1200) ? null : m === 'help';
+    });
   };
   const play = () => start({
     kind: 'bot', elo, ...(bot ? { bot: bot.id } : {}), colour: p.settings.playColour ?? 'random', coach, coachChoice,
@@ -150,7 +155,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
           <p class="muted small">
             {aided ? 'Aids are on, so your rating stays as it is.'
               : opening ? 'A repertoire start is unrated.'
-                : coach ? 'Stops you after a big mistake. A takeback or hint makes it unrated.' : 'No help. Counts for your rating.'}
+                : coach ? `Stops you after a big mistake. ${takebacksOf(p.settings).coach ? 'A takeback or hint' : 'A hint'} makes it unrated.` : 'No help. Counts for your rating.'}
           </p>
           {(picking || mode === 'custom') && <>
             <p class="muted small">Any board aid makes the game unrated. Stopping after mistakes does so only if you take a move back.</p>

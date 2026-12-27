@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
+import { botAids } from '../core/aids';
 import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
 import { coachElo } from '../core/coach';
 import { ratingOf } from '../core/rating';
@@ -66,7 +67,7 @@ export function Play() {
 
   const opponent = kind === 'coach' ? { name: 'Coach', elo: freeElo }
     : { name: bot?.name ?? PLAIN_BOT, elo: bot?.elo ?? freeElo };
-  const unrated = Object.values(p.settings.aids).some(Boolean);
+  const unrated = Object.values(botAids(p.settings)).some(Boolean);
   const quick = () => {
     if (kind === 'friend') return setFriends(true);
     const plain = kind === 'coach' || !bot;
