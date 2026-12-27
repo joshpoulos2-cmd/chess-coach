@@ -177,7 +177,7 @@ describe('version 1 data', () => {
     const { data } = readBackup(file);
     const seeded = { elo: 1100, n: 0 };
     expect(data.profile).toEqual({
-      ...profile, begun: {}, paused: {}, endgames: {}, models: {}, roadmapStart: 3, puzzleRd: 350, offerReset: true, ratingsVersion: 10,
+      ...profile, begun: {}, paused: {}, endgames: {}, models: {}, roadmapStart: 3, puzzleRd: 350, offerReset: true, ratingsVersion: 11, botsNote: true,
       settings: {
         ...profile.settings, time: 'none', board: 'wood', pieces: 'wood', look: 2, bot: '', readAloud: false, textSize: 'phone', autoQueen: false, confirmMove: false,
         aids: { bar: false, suggest: false, threats: false, feedback: false },

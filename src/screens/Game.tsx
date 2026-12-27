@@ -1,4 +1,5 @@
 import { forget, keep as keepItem } from '../core/owner';
+import { useTracks } from '../ui/useTracks';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { botMove } from '../core/bot';
@@ -109,6 +110,8 @@ function Table({ game }: { game: CurrentGame }) {
   const abort = useRef(new AbortController());
   const baseline = useRef<{ fen: string; a: Promise<Analysis> } | null>(null);
   const plan = usePlanStep('game');
+  // The lesson files tell which steps of the ladder are passed, when the game comes to be filed.
+  useTracks();
   const { profile, games } = useStore().data;
   const settings = profile.settings;
   // A game with the coach: it talks, grades every move and lets you try again.
@@ -213,6 +216,8 @@ function Table({ game }: { game: CurrentGame }) {
       ...(g.clock && g.times ? { clocks: g.times } : {}),
     };
     void recordGame(store, record, g.rated ? score : null, cat);
+    // The steps of the ladder this game has just counted for.
+    const counted = Object.entries(store.data.profile.steps ?? {}).filter(([, s]) => s.game?.id === g.id).map(([to]) => to);
     const now = ratingOf(store.data.profile, cat).elo;
     const delta = now - before;
     const lines = linesOf(findBot(g.bot), store.data.profile.settings.swear !== false);
@@ -231,6 +236,7 @@ function Table({ game }: { game: CurrentGame }) {
     setEnding({
       gameId: g.id, said: learned?.text ?? said, result, me: mine, how: text,
       ...(learned ? { lesson: { text: learned.text, button: learned.button, go: learned.path ? () => go(learned.path!) : undefined } } : {}),
+      ...(counted.length ? { note: `This game counts for the ${counted.join(' and ')} ${counted.length > 1 ? 'steps' : 'step'}.` } : {}),
       rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta, sure: uncertainty(ratingOf(store.data.profile, cat)) } : null,
       facts: [
         ['Moves', String(Math.ceil(g.moves.length / 2))],

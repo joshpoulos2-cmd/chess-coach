@@ -134,19 +134,19 @@ describe('starting again at 800', () => {
   });
 });
 
-describe('untimed ratings from few games', () => {
-  const widened = (patch: object) => {
-    const data = old();
-    Object.assign(data.profile, { rd: 120 }, patch);
-    return migrate(data, 1).profile.rd;
-  };
-  it('widen once, unless earned over ten games or set by you', () => {
-    expect(widened({})).toBe(200);
-    expect(widened({ rd: 260 })).toBe(260);
-    expect(widened({ count: { puzzle: 0, play: 10 } })).toBe(120);
-    expect(widened({ puzzleRd: 90, resets: [{ t: 1, to: 800, puzzle: 1, play: 1, themes: {} }] })).toBe(120);
-    expect(widened({ puzzleRd: 90 })).toBe(200);
-    expect(widened({ puzzleRd: 90, ratingsVersion: 10 })).toBe(120);
+describe('play ratings from before the bots were made stronger', () => {
+  it('are unsure again once, and say why, after games against the weaker bots', () => {
+    const data = emptyData();
+    Object.assign(data.profile, { onboarded: true, puzzleRd: 90, rd: 60, ratingsVersion: 10, elo: { puzzle: 1200, play: 1100 }, count: { puzzle: 50, play: 30 } });
+    data.profile.tc = { bullet: { elo: 1100, n: 0 }, blitz: { elo: 1100, n: 0 }, rapid: { elo: 1180, n: 12, rd: 70, t: 5 } };
+    const p = migrate(data, 1).profile;
+    expect([p.elo.play, p.rd, p.tc!.rapid, p.tc!.blitz.rd, p.botsNote]).toEqual([1100, 200, { elo: 1180, n: 12, rd: 200, t: 5 }, undefined, true]);
+    // Only once, and never for someone who has not played.
+    p.rd = 80; delete p.botsNote;
+    expect([migrate({ ...data, profile: p }, 1).profile.rd, p.botsNote]).toEqual([80, undefined]);
+    const fresh = emptyData();
+    Object.assign(fresh.profile, { onboarded: true, puzzleRd: 90, rd: 120, ratingsVersion: 10 });
+    expect([migrate(fresh, 1).profile.rd, fresh.profile.botsNote]).toEqual([120, undefined]);
   });
 });
 

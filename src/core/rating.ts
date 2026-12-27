@@ -11,7 +11,7 @@ export const RD_PLAY_NEW = 250;
 export const RD_RESET = 300;
 /** Everyone starts here. */
 export const START_ELO = 800;
-export const RATINGS_VERSION = 10;
+export const RATINGS_VERSION = 11;
 /** Puzzle difficulties are measured on many solvers, but not exactly. */
 const PUZZLE_RD = 70;
 export const THEMED_NOTE = 'Themed practice does not change your rating, because you know what to look for.';

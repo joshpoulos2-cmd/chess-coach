@@ -4,6 +4,7 @@ import { opponentName } from './bots';
 import { crownOf, leftLine, pathOpenings, unitsOf, type Unit } from './path';
 import { posKey } from './chess';
 import { lineKey } from './repertoire';
+import { noteStepGame } from './ladder';
 import { bumpPlan } from './daily';
 import { clockCategory, type Category } from './clock';
 import { EXAMPLE_IDS } from './examples';
@@ -186,6 +187,7 @@ function fileGame(tx: Tx, game: Game, score: number | null, cat: Category) {
     p.botRecord = { ...p.botRecord, [game.bot]: { ...old, [key]: old[key] + 1 } };
   }
   tx.game(game);
+  noteStepGame(tx, game);
   noteDeviation(tx, game);
   // A game with a friend is stored elsewhere while it runs, so a bot game may be waiting here.
   if (game.source !== 'friend') tx.current(null);

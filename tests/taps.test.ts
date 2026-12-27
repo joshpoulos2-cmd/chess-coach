@@ -40,5 +40,5 @@ it('shows the board from the side the words speak to', async () => {
     expect(b.fen.split(' ')[1], unit.id).not.toBe(b.side);
     expect(toBite(b, `${unit.id}:${i}`).side).toBe(b.side);
   });
-  expect(named).toBe(23);
+  expect(named).toBe(24);
 });

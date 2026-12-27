@@ -30,14 +30,14 @@ export const trackName = (id: string) => TRACKS.find((t) => t.id === id)?.name ?
 export const trackIcon = (id: string) => TRACKS.find((t) => t.id === id)?.icon ?? 'opening';
 
 /**
- * Puts the files together, keyed by file name. Further files, such as endgames2 and endgames3, add their
- * sections to the first. Sections run from easy to hard.
+ * Puts the files together, keyed by file name. Further files, endgames2 to endgames5 for
+ * one, add their sections to the first. Sections run from easy to hard.
  */
 export function assemble(files: Record<string, unknown>): Track[] {
   type File = Partial<Track> | Section[] | undefined;
   return TRACKS.flatMap(({ id, name }) => {
     const main = files[id] as Partial<Track> | undefined;
-    const extras = [2, 3].map((n) => files[`${id}${n}`] as File);
+    const extras = [2, 3, 4, 5].map((n) => files[`${id}${n}`] as File);
     const sections = [...(main?.sections ?? []), ...extras.flatMap((x) => (Array.isArray(x) ? x : x?.sections) ?? [])]
       .filter((s) => s?.units?.length)
       .sort((a, b) => a.level - b.level);

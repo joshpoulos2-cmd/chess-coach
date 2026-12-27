@@ -74,7 +74,7 @@ export function You() {
           <h3>Progress</h3>
           <List>
             {row('Your ratings', 'target', '/ratings', 'How sure they are, and your chess.com rating')}
-            {row('Roadmap', 'flag', '/roadmap')}
+            {row('The ladder', 'flag', '/roadmap')}
             <WeeklyReport />
             {row('Milestones', 'check', '/more/milestones')}
           </List>

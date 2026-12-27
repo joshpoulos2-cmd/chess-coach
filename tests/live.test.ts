@@ -37,7 +37,7 @@ const botCommands = async (withAids: boolean) => {
   }
   const from = f.log.length;
   stop();
-  const move = botMove(f.engine, START_FEN, 1800, undefined, 0);
+  const move = botMove(f.engine, START_FEN, 2300, undefined, 0);
   await vi.advanceTimersByTimeAsync(10);
   return { move: await move, log: f.log.slice(from) };
 };

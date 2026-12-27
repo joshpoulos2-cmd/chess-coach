@@ -55,7 +55,7 @@ function played(o: Opening) {
   return found;
 }
 
-const asks = (o: Opening, u: Unit): Ask[] => ownMoves(o, u).map((m) => {
+export const asks = (o: Opening, u: Unit): Ask[] => ownMoves(o, u).map((m) => {
   const i = u.moves.indexOf(m);
   const prev = u.moves[i - 1];
   // Any move some line of the opening plays here is right.

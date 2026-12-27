@@ -68,7 +68,7 @@ describe('the order of the course', () => {
     expect(unitRefs(data())).toEqual(['fork-1', 'fork-2', 'mate-2', 'mate-1', 'pin-1', 'pin-2', 'spare-1', 'spare-2']);
     const { stops } = build(data());
     expect(stops[0]).toMatchObject({ group: 'Forks', part: { n: 1, title: 'One' }, chapter: { n: 1, of: 3, say: 'Two targets.' }, lesson: { n: 1, of: 2 } });
-    expect(stops.at(-1)).toMatchObject({ ref: 'spare-2', group: 'spare', part: { n: 2 } });
+    expect(stops.filter((x) => x.kind !== 'opening').at(-1)).toMatchObject({ ref: 'spare-2', group: 'spare', part: { n: 2 } });
     expect(stops.some((s) => s.group === 'Gone')).toBe(false);
   });
 
@@ -116,7 +116,7 @@ describe('the order of the course', () => {
     const d = data();
     expect(buildCourse(d.profile, [track('middlegame', ['x'], [3])]).stops.some((s) => s.ref === 'x-1')).toBe(true);
     const none = buildCourse(d.profile, []);
-    expect(none.stops).toHaveLength(openingUnits(d));
+    expect(none.stops.filter((s) => s.kind === 'opening')).toHaveLength(openingUnits(d));
     expect(none.next!.kind).toBe('opening');
   });
 });

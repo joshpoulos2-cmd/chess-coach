@@ -14,7 +14,7 @@ import { doneText } from '../ui/Begun';
 import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { RestNote } from '../ui/Habits';
-import { ResetCard } from '../ui/ResetCard';
+import { BotsNote, ResetCard } from '../ui/ResetCard';
 import { MiniBoard } from '../ui/MiniBoard';
 import { useStrength } from '../ui/setup';
 import { useTracks } from '../ui/useTracks';
@@ -58,7 +58,7 @@ export function Today() {
         return { title: 'Resume your game', line: `Against ${opponentName(current!)}`, fen, to: '/game', start: 'Resume your game' };
       }
       case 'lesson': return {
-        title: 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
+        title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
         line: !next ? (tracks ? 'Every lesson passed' : 'One moment')
           : next.begun ? `${next.title}, ${doneText(next.begun)}` : c.done ? `Done. Next: ${next.title}` : next.title,
         start: next?.begun ? (next.title.length <= 21 ? `Continue: ${next.title}` : 'Continue lesson')
@@ -117,6 +117,7 @@ export function Today() {
         )}
         <RestNote />
         <ResetCard />
+        <BotsNote />
         <div class="home-cards">
           {home.cards.map((c) => {
             const x = show(c);

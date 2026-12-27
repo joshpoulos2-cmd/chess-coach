@@ -271,6 +271,7 @@
 .bite .bs-board { width: min(100%, calc(100dvh - 292px - var(--bite-more) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 .bite .bs-head { height: 44px; }
 .bite .bs-panel { padding-top: 8px; gap: 6px; }
+@media (max-height: 700px) { .bite .bs-panel { padding: 5px 14px 2px; gap: 5px; } }
 /* With no button to show, answers and notes may use the room below. The board stays put. */
 .bite .bs-actions:empty { min-height: 0; padding-top: 0; }
 .choices { display: flex; flex-direction: column; gap: 6px; }

@@ -51,6 +51,12 @@ export async function findPuzzle(
   return null;
 }
 
+/** Every puzzle in the bands within `width` of a rating. */
+export async function puzzlesNear(target: number, width: number): Promise<Puzzle[]> {
+  const { bands } = await loadIndex();
+  return (await Promise.all(bandsFor(bands.map((b) => b[0]), target, width).map(loadBand))).flat();
+}
+
 /** The puzzle a given fraction of the way through one rating band. */
 export async function puzzleAt(band: number, fraction: number): Promise<Puzzle | null> {
   const list = await loadBand(band);

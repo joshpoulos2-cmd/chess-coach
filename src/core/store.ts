@@ -5,6 +5,7 @@ import { RATINGS_VERSION, RD_START, rdAfter, seedRatings } from './rating';
 import { openDB, type IDBPDatabase } from 'idb';
 import { reopening } from './idb';
 import { claimLocal, ME } from './owner';
+import { cleanSteps } from './stepState';
 import type { Study } from './study';
 import type { AppData, Card, CurrentGame, Game, LogEntry, Profile } from './types';
 
@@ -46,6 +47,7 @@ export function migrate(data: AppData, from: number): AppData {
   const base = defaultProfile();
   const p = data.profile;
   data.profile = { ...base, ...p, settings: { ...base.settings, ...p.settings } };
+  if (p.steps !== undefined) data.profile.steps = cleanSteps(p.steps);
   // Settings saved before the wood look: whoever still has the old defaults never chose.
   if (p.settings && !p.settings.look && p.settings.board === 'moss') data.profile.settings.board = 'wood';
   // Sets that are no longer here, Staunty among them, in old profiles and old backups alike.
@@ -59,11 +61,15 @@ export function migrate(data: AppData, from: number): AppData {
   // Profiles from before the roadmap start at the stage their puzzle Elo has reached.
   if (data.profile.onboarded && !data.profile.roadmapStart) data.profile.roadmapStart = levelFor(data.profile.elo.puzzle);
   if (data.profile.onboarded && !data.profile.tc) data.profile.tc = seedRatings(data.profile);
-  // Once: an untimed rating from only a few games was mostly a guess. Ratings you set yourself are left.
-  if (data.profile.onboarded && data.profile.ratingsVersion === undefined) {
-    const q = data.profile;
+  // Once: until version 11 the weaker bots played hundreds of points below their number, so ratings won
+  // against them read too high. The numbers stay; they are only made unsure enough to settle again soon.
+  const q = data.profile;
+  if (q.onboarded && (q.ratingsVersion ?? 0) < 11) {
     // A missing deviation already counts as 200.
-    if (!q.resets?.length && q.count.play < 10 && q.rd !== undefined) q.rd = Math.max(q.rd, RD_START);
+    const timed = Object.values(q.tc ?? {}).filter((r) => r.n > 0);
+    if (q.count.play && q.rd !== undefined) q.rd = Math.max(q.rd, RD_START);
+    for (const r of timed) if (r.rd !== undefined) r.rd = Math.max(r.rd, RD_START);
+    if (q.count.play || timed.length) q.botsNote = true;
     q.ratingsVersion = RATINGS_VERSION;
   }
   // Once, for profiles from before ratings carried a deviation: offer to start again, never do it unasked.

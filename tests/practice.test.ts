@@ -133,7 +133,12 @@ describe('new saved fields', () => {
 });
 
 describe('the weak levels', () => {
-  it('gives 1150 the depth of 1000, not of 1300, which made it play far above its number', () => {
-    expect([1000, 1150, 1300].map((elo) => weakParams(elo).depth)).toEqual([3, 3, 4]);
+  it('get stronger step by step in every way, with no jumps', () => {
+    const rows = Array.from({ length: 37 }, (_, i) => weakParams(400 + i * 50));
+    rows.slice(1).forEach((b, i) => {
+      const a = rows[i]!;
+      expect(b.depth - a.depth === 0 || b.depth - a.depth === 1).toBe(true);
+      expect([b.maxLoss < a.maxLoss, b.temperature < a.temperature, b.missTactic < a.missTactic, b.takeMate >= a.takeMate]).toEqual([true, true, true, true]);
+    });
   });
 });

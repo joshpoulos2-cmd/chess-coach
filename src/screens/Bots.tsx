@@ -125,7 +125,7 @@ export function Bots({ pick = false }: { pick?: boolean }) {
             {open(level) && <div class="bot-grid">{bots.map(tile)}</div>}
           </section>
         ))}
-        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. Above {MEASURED_TO} nobody has measured them, so those numbers are estimates.</p>
+        <p class="muted small">A style changes which of the good enough moves get played, not how strong the opponent is. Up to {MEASURED_TO} each one goes wrong about as often as real players with that rating. Above that the numbers are estimates.</p>
       </div>
 
       <div class="lobby-dock">

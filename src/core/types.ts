@@ -62,7 +62,8 @@ export interface Clock { base: number; inc: number; white: number; black: number
 
 export interface DayStat { sec: number; puzzles: number; reviews: number; lessons: number; lines: number; games: number }
 
-export type StepKind = 'review' | 'puzzles' | 'lesson' | 'endgame' | 'model' | 'opening' | 'unit' | 'game';
+/** 'test' and 'match' are a step's test and game, which fill the lesson's place in the plan. */
+export type StepKind = 'review' | 'puzzles' | 'lesson' | 'endgame' | 'model' | 'opening' | 'unit' | 'game' | 'test' | 'match';
 
 export interface EndgameStat { passed: boolean; /** Fewest moves in a pass, 0 before one. */ best: number; tries: number }
 export interface ModelStat { done: boolean; found: number; asked: number }
@@ -140,6 +141,8 @@ export interface Profile {
   /** Lesson units under way, by the key their crowns are kept under. */
   begun?: Record<string, BegunUnit>;
   paused?: Record<string, Paused>;
+  /** The steps of the ladder, by rating. */
+  steps?: Record<string, import('./stepState').StepState>;
   /** The first go through a new custom set, until it is done. */
   setRun?: { set: PuzzleSet; next: number; ok: number; ms: number; spent: number; missed: string[] };
   lines: Record<string, { learned: boolean; streak: number; last?: number }>;
@@ -198,6 +201,8 @@ export interface Profile {
   ratingsVersion?: number;
   /** Public ratings from chess.com or Lichess, fetched by username. */
   real?: RealRating;
+  /** True until you have read that the bots were made as strong as their numbers. */
+  botsNote?: boolean;
   /** True until the one offer to start every rating again has been answered. */
   offerReset?: boolean;
   /** Each time you set your ratings yourself, with what they were before. */
@@ -231,7 +236,7 @@ export interface PuzzleSet { id: string; theme: string; puzzles: Puzzle[]; passe
   going?: { next: number; ok: number; ms: number; spent: number; missed: string[] };
 }
 
-export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily' | 'set';
+export type PuzzleMode = 'train' | 'theme' | 'rush' | 'review' | 'drill' | 'placement' | 'streak' | 'daily' | 'set' | 'test';
 
 export type LogEntry =
   | { id: string; t: number; k: 'puzzle'; pid: string; rating: number; themes: string[]; ok: boolean; ms: number; mode: PuzzleMode; elo: number }

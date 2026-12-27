@@ -2,6 +2,8 @@
 import openings, { type Opening } from '#openings';
 import course, { type PlanChapter, type PlanPart } from '../../content/course.mjs';
 import { placeOf } from './begun';
+import { pausedAt } from './paused';
+import { START_FEN } from './chess';
 import { crownOf, pathOpenings, unitsOf, type Unit } from './path';
 import { openingVs } from './repertoire';
 import { trackIcon, unitCrowns, unitsIn, type Placed, type Track } from './tracks';
@@ -21,14 +23,15 @@ export interface Stop {
   key: string;
   /** The unit id of a track, or the opening's unit number. */
   ref: string;
-  kind: 'unit' | 'opening';
+  kind: 'unit' | 'opening' | 'test' | 'game';
   title: string;
   /** Completes "you will learn to ...". */
   can: string;
   icon: string;
   /** Heading of the stretch of trail the stop belongs to: the chapter's title. */
   group: string;
-  part: { n: number; title: string };
+  /** `to` is the rating the step leads up to and `from` where it starts; `goal` what you can do after it. */
+  part: { n: number; title: string; to?: number; from?: number; goal?: string };
   /** `n` and `of` count within the part. */
   chapter: { n: number; of: number; title: string; say: string };
   lesson: { n: number; of: number };
@@ -49,6 +52,29 @@ export interface Course { stops: Stop[]; next: Stop | null; also: Stop | null }
 
 type Lesson = Omit<Stop, 'group' | 'part' | 'chapter' | 'lesson' | 'begun'>;
 interface Chapter { title: string; say: string; lessons: Lesson[]; opening?: boolean }
+
+/** A test is kept here while it is under way. */
+export const testKey = (to: number) => `step:${to}`;
+export const TEST_COUNT = 12;
+
+/** "an 1100 bot", "a 1200 bot": as the number is said. */
+export const aRating = (to: number) => `${/^(8|11|18)/.test(String(to)) ? 'an' : 'a'} ${to}`;
+
+/** The last chapter of a step: its test and its game. */
+function checkChapter(p: Profile, to: number): Chapter {
+  const at = p.steps?.[to];
+  const stop = (kind: 'test' | 'game', title: string, can: string, done: boolean): Lesson => ({
+    key: `s:${to}:${kind}`, ref: String(to), kind, title, can, icon: kind === 'test' ? 'flag' : 'play',
+    crowns: done ? 1 : 0, to: `/step/${to}/${kind}`, check: `/step/${to}/${kind}`, fen: START_FEN,
+  });
+  return {
+    title: `The ${to} check`, say: 'Twelve positions and one game. They show whether this step has stuck.',
+    lessons: [
+      stop('test', `The ${to} test`, 'show that this step has stuck', !!at?.passed),
+      stop('game', `Beat ${aRating(to)} bot`, 'use it in a real game', !!at?.game),
+    ],
+  };
+}
 
 const fenOfUnit = (bites: Track['sections'][number]['units'][number]['bites']) => bites[0]?.fen ?? '';
 
@@ -123,8 +149,8 @@ function chaptersOf(p: Profile, tracks: Track[], list: Opening[], plan: PlanPart
         ? x.section.id === 'middlegame-plans' && yours.has(x.unit.id) === (c.plans === 'yours')
         : x.section.id === c.section)),
   );
-  const parts = plan.map((part) => ({
-    title: part.title,
+  const parts = plan.map((part, i) => ({
+    title: part.title, to: part.to, from: plan[i - 1]?.to, goal: part.goal,
     chapters: part.chapters.flatMap((c): Chapter[] => {
       if (c.opening) return [opening()].flatMap((x) => x ?? []);
       const lessons = lessonsOf(c);
@@ -134,32 +160,41 @@ function chaptersOf(p: Profile, tracks: Track[], list: Opening[], plan: PlanPart
 
   const last = parts.at(-1);
   if (!last) return parts;
-  // Opening lessons the plan had no room for go between the chapters of the last part.
+  const sections = [...new Set(all.filter((x) => !used.has(x.unit.id)).map((x) => x.section))].sort((a, b) => a.level - b.level);
+  // Taken before the openings left over are placed, so that the plan's own lessons are all spoken for.
+  const rest = sections.flatMap((section) => cut({ title: section.title, say: '', lessons: take(all.filter((x) => x.section === section)) }));
+  last.chapters.push(...rest);
+  // Opening lessons the plan had no room for go between the chapters from the middle of the course on,
+  // evenly, and never two in a row.
   const over: Chapter[] = [];
   for (let c = opening(); c; c = opening()) over.push(c);
-  const written = last.chapters;
-  last.chapters = written.flatMap((c, i) => (c.opening || written[i + 1]?.opening ? [c] : [c, ...over.splice(0, 1)]));
-  last.chapters.push(...over);
-  const sections = [...new Set(all.filter((x) => !used.has(x.unit.id)).map((x) => x.section))].sort((a, b) => a.level - b.level);
-  for (const section of sections) {
-    const lessons = take(all.filter((x) => x.section === section));
-    last.chapters.push(...cut({ title: section.title, say: '', lessons }));
+  const gaps = parts.slice(Math.floor(parts.length / 2)).flatMap((part) => part.chapters.slice(0, -1)
+    .flatMap((c, i) => (c.opening || part.chapters[i + 1]!.opening ? [] : [{ part, after: c }])));
+  const placed = Math.min(over.length, gaps.length);
+  for (let k = 0; k < placed; k++) {
+    const { part, after } = gaps[Math.floor(((k + 0.5) * gaps.length) / placed)]!;
+    part.chapters.splice(part.chapters.indexOf(after) + 1, 0, over[k]!);
   }
+  last.chapters.push(...over.slice(placed));
   return parts;
 }
 
 /** The order depends only on the content and your openings, so it is the same from one day to the next. */
 export function buildCourse(p: Profile, tracks: Track[], list: Opening[] = openings, plan: PlanPart[] = course): Course {
-  const stops: Stop[] = chaptersOf(p, tracks, list, plan).filter((part) => part.chapters.length)
-    .flatMap((part, i) => part.chapters.flatMap((c, n) => c.lessons.map((lesson, k) => ({
-      ...lesson, group: c.title, part: { n: i + 1, title: part.title },
+  const parts = chaptersOf(p, tracks, list, plan).filter((part) => part.chapters.length);
+  // A step with no lessons yet has nothing to check.
+  for (const part of parts) if (part.to) part.chapters.push(checkChapter(p, part.to));
+  const stops: Stop[] = parts.flatMap((part, i) => part.chapters.flatMap((c, n) => c.lessons.map((lesson, k) => ({
+      ...lesson, group: c.title, part: { n: i + 1, title: part.title, to: part.to, from: part.from, goal: part.goal },
       chapter: { n: n + 1, of: part.chapters.length, title: c.title, say: c.say },
       lesson: { n: k + 1, of: c.lessons.length },
     }))));
-  const next = stops.find((s) => !s.crowns) ?? null;
+  // A test or game put off stays on the trail and is passed over.
+  const next = stops.find((s) => !s.crowns && !((s.kind === 'test' || s.kind === 'game') && p.steps?.[s.ref]?.later)) ?? null;
   let also: { stop: Stop; t: number } | null = null;
   for (const stop of stops) {
-    const at = placeOf(p, stop.key);
+    const test = stop.kind === 'test' ? pausedAt(p, testKey(Number(stop.ref))) : undefined;
+    const at = test ? (test.n ? { done: test.n, of: TEST_COUNT, t: test.t } : null) : placeOf(p, stop.key);
     if (!at) continue;
     stop.begun = { done: at.done, of: at.of };
     if (stop !== next && (!also || at.t > also.t)) also = { stop, t: at.t };

@@ -1,6 +1,10 @@
 // Checks what each unit says before its first question.  node scripts/validate-intros.mjs [track ...]
+import { readdirSync } from 'fs';
 const LIMITS = { idea: [18, 45], why: [12, 32], slip: [8, 24], keep: [5, 16] };
-const TRACKS = { tactics: ['tactics'], calculation: ['calculation', 'calculation2'], middlegame: ['middlegame'], strategy: ['strategy'], attack: ['attack', 'attack2'], endgames: ['endgames', 'endgames2', 'endgames3'] };
+// tactics.mjs, tactics2.mjs and so on belong together, in content/tracks and in content/intros alike.
+const names = (dir) => readdirSync(new URL(`../content/${dir}`, import.meta.url)).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
+const filesOf = (dir, t) => names(dir).filter((f) => f.replace(/\d$/, '') === t).sort();
+const TRACKS = Object.fromEntries(['tactics', 'calculation', 'middlegame', 'strategy', 'attack', 'endgames'].map((t) => [t, filesOf('tracks', t)]));
 const BAD = [[/\u2014|\u2013/, 'a long dash'], [/\b(he|she|his|her|him|hers)\b/i, 'he or she'], [/!/, 'an exclamation mark'], [/\b(color|center|defense|offense|favorite|maneuver|analyze|practiced)\b/i, 'American spelling'],
   [/\b(powerful|crucial|essential|master|unlock|dive|amazing|simply|just remember|key to)\b/i, 'filler or hype'], [/\b[a-h][1-8]\b/, 'a square name: the words must hold for any position']];
 const words = (s) => s.trim().split(/\s+/).length;
@@ -49,7 +53,7 @@ function check(id, x, keeps, rules) {
 }
 for (const t of process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(TRACKS), 'openings']) {
   if (t === 'openings') { await openings(); continue; }
-  const intros = (await import(`../content/intros/${t}.mjs`)).default;
+  const intros = Object.assign({}, ...(await Promise.all(filesOf('intros', t).map((f) => import(`../content/intros/${f}.mjs`)))).map((m) => m.default));
   const units = (await Promise.all(TRACKS[t].map((f) => import(`../content/tracks/${f}.mjs`)))).flatMap((m) => (m.default.sections ?? m.default).flatMap((s) => s.units));
   const ids = new Set(units.map((u) => u.id)); let missing = 0; const keeps = new Map();
   for (const id of Object.keys(intros)) if (!ids.has(id)) say(`${id}: no such unit`);

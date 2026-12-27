@@ -24,7 +24,7 @@ const time=[
   ['Bxh7+','Now only the king guards h7.'],['Kh8'],
   ['Be4','The bishop comes back safely and now attacks the pawn on b7. You are a pawn up.']]),
  M('r4rk1/pp1nqppp/4pn2/6B1/3P4/3B4/PPQ2PPP/4RRK1'+W,'h7 looks guarded twice. Is one defender real?',['Bxh7+'],'Look at what stands behind the f6 knight.','The f6 knight is pinned by your g5 bishop. If it takes on h7, your bishop takes the queen.'),
- C('r1bq1rk1/ppp1bppp/2n1pn2/3p4/3P4/2NBPN2/PPP2PPP/R1BQK2R'+W,'h7 is attacked once and guarded twice. Best plan?',['Take on h7 with the bishop anyway','Castle and bring more pieces first','Move the king towards the centre'],1,'One attacker against two defenders loses material. Finish developing, then count again.'),
+ C('r1bq1rk1/ppp1bppp/2n1pn2/3p4/3P4/2NBPN2/PPP2PPP/R1BQK2R'+W,'h7 is attacked once and guarded twice. Best plan?',['Take on h7 with the bishop anyway','Castle and bring more pieces first','Move the king towards the centre'],1,'Bxh7+ is met by Nxh7, a bishop gone for one pawn. Finish developing, then count again.'),
  C('r2q1rk1/pp1bbppp/4pn2/6N1/3P4/3B4/PPQ2PPP/R1B2RK1'+W,'Three of your pieces aim at h7. Which move is right?',['Nxh7','Bxh7+','h3'],1,'Three attackers beat two defenders. With the bishop first, the knight stays on g5 for the next wave.'),
 ]},
 {id:'attack-weak',title:'Spot a weak king',can:'spot the holes around a castled king and aim your pieces at them',bites:[

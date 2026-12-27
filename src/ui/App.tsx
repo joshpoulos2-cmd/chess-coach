@@ -39,6 +39,8 @@ import { Puzzles } from '../screens/Puzzles';
 import { Ratings } from '../screens/Ratings';
 import { Review } from '../screens/Review';
 import { RoadmapScreen } from '../screens/Roadmap';
+import { StepGame } from '../screens/StepGame';
+import { StepTest } from '../screens/StepTest';
 import { Rush } from '../screens/Rush';
 import { Backup, Settings } from '../screens/Settings';
 import { Odds } from '../screens/Odds';
@@ -166,6 +168,7 @@ function screen(route: string[]) {
     case 'play': return b === 'together' ? <Together key={c} playing={c === 'game'} /> : b === 'bots' ? <Bots pick={c === 'pick'} /> : b === 'coach' ? <Coach /> : b === 'odds' ? <Odds /> : <Play />;
     case 'studies': return <StudyRoute study={b} chapter={c} mode={d} />;
     case 'roadmap': return <RoadmapScreen />;
+    case 'step': return c === 'game' ? <StepGame key={b} to={Number(b)} /> : <StepTest key={b} to={Number(b)} />;
     case 'game': return <Game />;
     case 'friend': return b === 'play' ? <FriendGame /> : <Friend key={b} code={b} secret={c} />;
     case 'analysis': return <Analysis key={b} id={b ?? ''} />;
@@ -190,7 +193,7 @@ export function App() {
   const p = store.data.profile;
   useTheme();
   useHeadingFocus(route.join('/'));
-  useTrainingTime((route[0] === 'cards' && route.length > 1) || ['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
+  useTrainingTime((route[0] === 'cards' && route.length > 1) || ['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'step', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
   // Once a day keep a copy to go back to; when online, look for new games.
   useEffect(() => {

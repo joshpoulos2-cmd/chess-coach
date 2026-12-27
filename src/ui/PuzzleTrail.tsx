@@ -4,6 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PATH_THEMES } from '../core/puzzlePath';
 import { themeLabel } from '../core/stats';
 import { ThemeIcon } from './themeIcons';
+import { Icon } from './icons';
 
 /** Distance between neighbouring tiles, matched by the floor pattern in puzzletab.css. */
 const DX = 87, DY = 70;
@@ -23,7 +24,9 @@ export function Tile({ theme, state, size = 128 }: { theme: string; state: 'done
       {state === 'now' && <ellipse class="pzt-halo" cx="64" cy="58" rx="64" ry="54" fill="url(#pzt-halo)" />}
       {face(61, 'pzt-edge')}
       {face(52, 'pzt-face')}
-      <g class="pzt-glyph" transform="translate(42 30)"><ThemeIcon theme={theme} size={44} /></g>
+      <g class="pzt-glyph" transform="translate(42 30)">
+        {theme === 'flag' || theme === 'play' ? <Icon name={theme} size={44} /> : <ThemeIcon theme={theme} size={44} />}
+      </g>
     </svg>
   );
 }

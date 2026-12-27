@@ -2,7 +2,8 @@ import { useMemo, useState } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { focus } from '../core/focus';
 import { monday, weeklyReport } from '../core/report';
-import { roadmap } from '../core/roadmap';
+import { buildCourse } from '../core/course';
+import { loadedTracks } from '../core/tracks';
 import { dayKey, formatTime } from '../core/stats';
 import { dueCards } from '../core/srs';
 import { Button, Row, Sheet } from './common';
@@ -17,11 +18,11 @@ export function WeeklyReport() {
 
   const read = () => void store.commit((tx) => { tx.profile.reportSeen = week; });
   const leak = open ? focus(data) : null;
-  const next = open ? roadmap(data).next : null;
+  const next = open ? buildCourse(data.profile, loadedTracks()).next : null;
   const due = open ? dueCards(data.cards).length : 0;
   const plan = [
     leak?.button.route ? leak.button.label : null,
-    next?.next,
+    next ? `Next on the ladder: ${next.title}` : null,
     due ? `Clear your ${due} due ${due === 1 ? 'review' : 'reviews'}` : 'Keep up your daily plan',
   ].filter((x, i, all): x is string => !!x && all.indexOf(x) === i);
 

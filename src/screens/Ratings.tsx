@@ -39,8 +39,8 @@ export function Ratings() {
         <h2>What these numbers mean</h2>
         <p class="small">Puzzle ratings use Lichess's difficulty scale. They usually sit well above game ratings, because in a puzzle you know there is something to find.</p>
         <p class="small">Only mixed puzzles and placement change your puzzle rating. Themed practice does not, because you know what to look for.</p>
-        <p class="small">Play is measured against bots whose strength is estimated.</p>
-        <p class="small">Neither is a chess.com rating. The best measure of your level is rated games against people.</p>
+        <p class="small">Each bot is set to go wrong about as often as chess.com players with that rapid rating. So your play rating should land near a chess.com rapid rating, though it is still an estimate.</p>
+        <p class="small">The best measure of your level is rated games against people. If you play on chess.com or Lichess, link your name above and compare.</p>
       </section>
 
       {asking && (

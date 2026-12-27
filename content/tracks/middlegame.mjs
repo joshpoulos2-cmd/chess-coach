@@ -494,7 +494,7 @@ U('break-c', 'The c-pawn break', 'use a c-pawn to challenge the centre and open 
     ['Nc3', 'The knight adds pressure to d5.'], 'a6',
     ['O-O', 'You castle and keep the choice of when to take.']),
   C(F('d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3'), 'Black wants to challenge the centre. Which move?', ['g5', 'c5', 'e5'], 1,
-    'c5 hits d4 safely. After ...e5, dxe5 forks a bishop and knight. ...g5 drops a pawn and opens your king.'),
+    'c5 hits d4 safely. After ...e5, dxe5 forks a bishop and knight. ...g5 loses the pawn to Nxg5 and opens your king.'),
   C(F('d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 O-O'), 'What can happen to the c-file after ...c5?',
     ['It can open for a rook if the c-pawn is traded', 'It disappears', 'It can only be used by White'], 0,
     'A break often ends in a trade, and that opens a line for your rooks.'),

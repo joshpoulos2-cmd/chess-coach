@@ -54,8 +54,8 @@ describe('rating', () => {
     }
   });
   it('maps bot labels to engine settings without ever changing their order', () => {
-    expect([1320, 1400, 1600, 1900, 3000].map(engineElo)).toEqual([1320, 1400, 1500, 1900, 3000]);
-    const all = Array.from({ length: 33 }, (_, i) => engineElo(1400 + i * 50));
+    expect([2200, 2250, 2500, 3000].map(engineElo)).toEqual([2550, 2575, 2720, 3000]);
+    const all = Array.from({ length: 17 }, (_, i) => engineElo(2200 + i * 50));
     expect(all.every((x, i) => i === 0 || x > all[i - 1]!)).toBe(true);
   });
   it('is provisional until settled and widens when idle', () => {

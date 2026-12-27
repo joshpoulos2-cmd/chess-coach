@@ -73,6 +73,7 @@ function validate(d: unknown): string | null {
   if (real !== undefined && !(isObj(real) && (real.source === 'chesscom' || real.source === 'lichess') && str(real.name) && num(real.at)
     && isObj(real.ratings) && Object.values(real.ratings).every(num))) return 'chess.com or Lichess rating';
   if (p.offerReset !== undefined && typeof p.offerReset !== 'boolean') return 'rating offer';
+  if (p.botsNote !== undefined && typeof p.botsNote !== 'boolean') return 'note about the bots';
   if (p.resets !== undefined && !(Array.isArray(p.resets) && p.resets.every((r) => isObj(r) && num(r.t) && num(r.to) && num(r.puzzle)
     && num(r.play) && every(r.themes, (t) => num(t.elo) && num(t.n)) && (r.tc === undefined || every(r.tc, (x) => num(x.elo) && num(x.n))))))
     return 'earlier ratings';

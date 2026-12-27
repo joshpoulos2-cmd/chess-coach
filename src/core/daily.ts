@@ -2,7 +2,7 @@ import lessons from '#lessons';
 import { levelFor } from './elo';
 import { applyFocus, focus } from './focus';
 import { nextUnit } from './path';
-import { CONTENT, roadmap, type Content, type GoalKind, type Roadmap } from './roadmap';
+import { CONTENT, type Content } from './roadmap';
 import { dueCards } from './srs';
 import { dayKey, themeLabel, weakestThisWeek } from './stats';
 import { buildCourse } from './course';
@@ -18,20 +18,18 @@ export function nextLesson(p: Profile, level = levelFor(p.elo.puzzle), list = le
 }
 
 type NewStep = Omit<PlanStep, 'done'>;
-interface Ctx { data: AppData; content: Content; map: Roadmap; now: number }
-
-/** " For your Stage 2 lessons goal.", only while that goal is open. */
-const serves = (map: Roadmap, kind: GoalKind, words: string) =>
-  map.current.goals.some((g) => g.kind === kind && !g.done) ? ` For your Stage ${map.current.n} ${words} goal.` : '';
+interface Ctx { data: AppData; content: Content }
 
 /** Today's lesson is the next stop on the Learn trail. With every stop done, it practises an opening. */
-function lessonStep({ data, content, map }: Ctx): NewStep | null {
+function lessonStep({ data, content }: Ctx): NewStep | null {
   const { next } = buildCourse(data.profile, loadedTracks(), content.openings);
+  if (next?.kind === 'test') return { kind: 'test', target: 1, title: next.title, ref: next.ref, reason: 'Twelve positions. They show whether this step has stuck.' };
+  if (next?.kind === 'game') return { kind: 'match', target: 1, title: next.title, ref: next.ref, reason: 'Win or draw, with no hints or undo.' };
   if (next) {
     const opening = next.kind === 'opening';
     return {
       kind: next.kind, target: 1, title: next.title, ref: opening ? `${next.ref}/unit` : next.ref,
-      reason: `You will learn to ${next.can}.${opening ? serves(map, 'openings', 'openings') : ''}`,
+      reason: `You will learn to ${next.can}.`,
     };
   }
   const weak = nextUnit(data.profile, content.openings);
@@ -41,8 +39,8 @@ function lessonStep({ data, content, map }: Ctx): NewStep | null {
   };
 }
 
-/** Units and opening units fill the same place in the plan. */
-const isLesson = (k: StepKind) => k === 'unit' || k === 'opening';
+/** Units, opening units and a step's test and game fill the same place in the plan. */
+const isLesson = (k: StepKind) => k === 'unit' || k === 'opening' || k === 'test' || k === 'match';
 export const sameSlot = (a: StepKind, b: StepKind) => a === b || (isLesson(a) && isLesson(b));
 /** Older plans could also hold these in that place. */
 const isOldLesson = (k: StepKind) => isLesson(k) || k === 'lesson' || k === 'endgame' || k === 'model';
@@ -51,7 +49,7 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
   const p = data.profile;
   const minutes = p.settings.minutes;
   const size = minutes === 10 ? 0 : minutes === 20 ? 1 : 2;
-  const ctx: Ctx = { data, content, map: roadmap(data, content), now };
+  const ctx: Ctx = { data, content };
   const steps: PlanStep[] = [];
   const add = (s: NewStep | null) => { if (s) steps.push({ ...s, done: 0 }); };
 
@@ -66,12 +64,11 @@ export function buildPlan(data: AppData, now = Date.now(), content: Content = CO
   const count = [5, 8, 12][size]!;
   add({ kind: 'puzzles', target: count, title: `Solve ${count} puzzles`,
     reason: (weak ? `${themeLabel(weak.theme)} are your weakest theme: ${weak.pct}% this week.`
-      : 'Tactics decide most games. Aimed just below your level.')
-      + (serves(ctx.map, 'themes', 'theme') || serves(ctx.map, 'elo', 'puzzle Elo')) });
+      : 'Tactics decide most games. Aimed just below your level.') });
   const lesson = lessonStep(ctx);
   add(lesson);
   if (size) add({ kind: 'game', target: 1, title: 'Play a game',
-    reason: `Use what you practised, then review it.${serves(ctx.map, 'games', 'games')}` });
+    reason: 'Use what you practised, then review it.' });
   // What your games say may sharpen the puzzles. The lesson is always the next one on the trail.
   const focused = applyFocus(steps, focus(data, content)).map((s, i) => (isLesson(steps[i]!.kind) ? steps[i]! : s));
   return { date: dayKey(now), minutes, steps: focused };
@@ -86,7 +83,7 @@ export function topUpPlan(data: AppData, now = Date.now(), content: Content = CO
   if (!plan || plan.date !== dayKey(now) || plan.steps.every((s) => s.done >= s.target)) return null;
   const old = plan.steps.filter((s) => isOldLesson(s.kind));
   if (old.some((s) => s.done >= s.target)) return null;
-  const step = lessonStep({ data, content, map: roadmap(data, content), now });
+  const step = lessonStep({ data, content });
   if (!step || (old.length === 1 && old[0]!.kind === step.kind && old[0]!.ref === step.ref)) return null;
   const rest = plan.steps.filter((s) => !isOldLesson(s.kind));
   const after = rest.reduce((at, s, i) => (s.kind === 'review' || s.kind === 'puzzles' ? i + 1 : at), 0);
@@ -115,6 +112,8 @@ export function stepRoute(s: PlanStep): string {
       return mode === 'unit' ? `/unit/${o}/${i}` : `/opening/${o}/${mode}/${i}`;
     }
     case 'game': return '/play';
+    case 'test': return `/step/${s.ref}/test`;
+    case 'match': return `/step/${s.ref}/game`;
   }
 }
 

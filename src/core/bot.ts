@@ -8,15 +8,26 @@ export const nearestLevel = (elo: number) => Math.min(2400, Math.max(400, Math.r
 
 interface WeakParams { depth: number; maxLoss: number; temperature: number; missTactic: number; takeMate: number }
 
-/** Tuned by self-play, see scripts/measure-bots.test.ts. Interpolated between rows. */
+/**
+ * Set so that a bot goes wrong as often as people of its rating do, see scripts/human-check.test.ts: moves that
+ * lose a pawn or more, over 336 million moves on chess.com, on its rapid scale. Interpolated between rows.
+ */
 export const WEAK_TABLE: [number, WeakParams][] = [
-  [400, { depth: 1, maxLoss: 650, temperature: 260, missTactic: 0.45, takeMate: 0.45 }],
-  [700, { depth: 2, maxLoss: 540, temperature: 180, missTactic: 0.35, takeMate: 0.65 }],
-  [1000, { depth: 3, maxLoss: 445, temperature: 155, missTactic: 0.24, takeMate: 0.81 }],
-  // Without its own row, 1150 rounded up to the depth of 1300 and played only about 50 points below it.
-  [1150, { depth: 3, maxLoss: 410, temperature: 135, missTactic: 0.2, takeMate: 0.87 }],
-  [1300, { depth: 4, maxLoss: 350, temperature: 120, missTactic: 0.15, takeMate: 0.97 }],
+  [400, { depth: 3, maxLoss: 400, temperature: 130, missTactic: 0.2, takeMate: 0.8 }],
+  [700, { depth: 4, maxLoss: 350, temperature: 112, missTactic: 0.17, takeMate: 0.9 }],
+  [900, { depth: 5, maxLoss: 305, temperature: 97, missTactic: 0.145, takeMate: 0.95 }],
+  [1200, { depth: 6, maxLoss: 276, temperature: 79, missTactic: 0.116, takeMate: 0.98 }],
+  [1400, { depth: 6, maxLoss: 246, temperature: 66, missTactic: 0.097, takeMate: 0.985 }],
+  [1600, { depth: 7, maxLoss: 228, temperature: 59, missTactic: 0.085, takeMate: 0.99 }],
+  [1800, { depth: 8, maxLoss: 208, temperature: 51, missTactic: 0.068, takeMate: 0.995 }],
+  [2000, { depth: 8, maxLoss: 190, temperature: 43, missTactic: 0.055, takeMate: 1 }],
+  [2200, { depth: 9, maxLoss: 172, temperature: 35, missTactic: 0.044, takeMate: 1 }],
 ];
+/**
+ * Below this a bot chooses its own mistakes; from here on the engine's strength setting does. Lower down that
+ * setting is uneven: what it calls 1500 loses to a 1400 of ours, and its 1900 to our 1600.
+ */
+export const STRONG_FROM = 2200;
 
 export function weakParams(elo: number): WeakParams {
   const i = Math.min(WEAK_TABLE.length - 2, Math.max(0, WEAK_TABLE.findIndex((_, j) => elo < (WEAK_TABLE[j + 1]?.[0] ?? Infinity))));
@@ -59,18 +70,16 @@ export function chooseWeak(
 /** Node limit above the depth-limited range, so strength does not depend on the device. */
 export const STRONG_NODES = 200_000;
 /**
- * The engine's own Elo setting is not on our scale: measured by self-play, its 1600 beats its 1400
- * as if 400 points stronger, its 1900 is hardly stronger than its 1600, and its 2150 only about 125
- * stronger than its 1900. Above 2150 nothing is measured. [label, setting].
+ * The engine's own Elo setting is not on our scale, so labels are translated: [label, setting]. In about 240 games against
+ * our bots of 2000 to 2150 and each other, its 2500 played like about 2100, its 2600 like 2300 and its 2760 like 2550.
  */
-export const STRONG_TABLE: [number, number][] = [[1400, 1400], [1600, 1500], [1900, 1900], [2150, 2350], [2500, 2600], [3000, 3000]];
+export const STRONG_TABLE: [number, number][] = [[2200, 2550], [2300, 2600], [2500, 2720], [2700, 2850], [3000, 3000]];
 
 export function engineElo(elo: number): number {
-  const i = STRONG_TABLE.findIndex(([label]) => label >= elo);
-  if (i <= 0) return elo;
-  const [a, x] = STRONG_TABLE[i - 1]!;
-  const [b, y] = STRONG_TABLE[i]!;
-  return Math.round(x + ((elo - a) / (b - a)) * (y - x));
+  const i = STRONG_TABLE.findIndex(([e]) => e >= elo);
+  if (i <= 0) return STRONG_TABLE.at(i)![1];
+  const [e0, s0] = STRONG_TABLE[i - 1]!, [e1, s1] = STRONG_TABLE[i]!;
+  return Math.round(s0 + ((s1 - s0) * (elo - e0)) / (e1 - e0));
 }
 
 /** Kept short so a phone still answers in about a second. */
@@ -87,12 +96,12 @@ export async function botMove(
   engine: Engine, fen: string, elo: number, signal?: AbortSignal, delay = 200 + Math.random() * 300, bot?: Bot,
 ): Promise<string> {
   const started = Date.now();
-  if (bot && elo < 1400) elo -= TRIM[bot.id] ?? 0;
+  if (bot && elo < STRONG_FROM) elo -= TRIM[bot.id] ?? 0;
   const book = bot && bookMove(bot, fen);
   let move: string;
   if (book) {
     move = book;
-  } else if (elo < 1400) {
+  } else if (elo < STRONG_FROM) {
     const a = await engine.analyse(fen, { depth: weakParams(elo).depth, multipv: WEAK_MULTIPV, fresh: true, signal });
     move = chooseWeak(fen, a.lines, elo, Math.random, bot);
   } else {

@@ -1,49 +1,51 @@
+// The ladder: one step for every part of the course, with where you are on it.
 import { useState } from 'preact/hooks';
 import { back, go, useStore } from '../app';
+import { buildCourse } from '../core/course';
 import { focus } from '../core/focus';
-import { roadmap, type Stage } from '../core/roadmap';
-import { List, Page, Progress, Row } from '../ui/common';
+import { stepsOf, type Step } from '../core/ladder';
+import { List, Loading, Page, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
-
-const percent = (s: Stage) => `${Math.floor(s.progress * 100)}%`;
-const statusText = (s: Stage) =>
-  s.status === 'done' ? 'Done'
-    : s.status === 'skipped' ? 'Skipped by placement, open any time'
-      : s.status === 'current' ? `You are here, ${percent(s)} done` : `${percent(s)} done`;
+import { StepSheet } from '../ui/StepSheet';
+import { useTracks } from '../ui/useTracks';
+import '../styles/ladder.css';
 
 export function RoadmapScreen() {
   const { data } = useStore();
-  const map = roadmap(data);
+  const tracks = useTracks();
+  const [picked, setPicked] = useState<number | null>(null);
   const found = focus(data);
-  const [open, setOpen] = useState(map.current.n);
+  const course = tracks ? buildCourse(data.profile, tracks) : null;
+  const steps = course ? stepsOf(data.profile, course.stops) : [];
+  const here = course?.next?.part.n ?? steps.at(-1)?.n;
+  const sheet = steps.find((s) => s.n === picked);
+
+  const row = (s: Step) => {
+    const done = s.lessons.filter((l) => l.crowns).length;
+    return (
+      <li key={s.n} class={`${s.n === here ? 'here' : ''}${s.gold ? ' gold' : ''}`}>
+        <button type="button" aria-current={s.n === here ? 'step' : undefined} onClick={() => setPicked(s.n)}
+          aria-label={`Step ${s.n}, ${s.to}: ${s.title}. ${done} of ${s.lessons.length} lessons. Test ${s.state.passed ? 'passed' : 'not passed'}, game ${s.state.game ? 'won or drawn' : 'still to play'}.${s.n === here ? ' You are here.' : ''}`}>
+          <span class="rung">{s.to}</span>
+          <span class="what">
+            <b>{s.title}</b>
+            <small>{done} of {s.lessons.length} lessons{s.n === here && <span class="here-tag">. You are here</span>}</small>
+          </span>
+          <span class="marks" aria-hidden="true">
+            <span class={s.state.passed ? 'on' : ''}><Icon name="flag" size={20} /></span>
+            <span class={s.state.game ? 'on' : ''}><Icon name="play" size={20} /></span>
+          </span>
+        </button>
+      </li>
+    );
+  };
+
   return (
-    <Page title="Roadmap" back={() => back('/today')}>
+    <Page title="The ladder" back={() => back('/today')}>
       {found && <List><Row title={found.title} sub="From your games. See the numbers and train it." onClick={() => go('/insights')} /></List>}
-      <ol class="path">
-        {map.stages.map((s) => (
-          <li key={s.n} class={`stage ${s.status}`}>
-            <button type="button" class="stage-head" aria-expanded={open === s.n} onClick={() => setOpen(open === s.n ? 0 : s.n)}>
-              <i>{s.status === 'done' ? <Icon name="check" size={16} /> : s.n}</i>
-              <b>{s.name}</b>
-              <span>{statusText(s)}</span>
-            </button>
-            {open === s.n && (
-              <>
-                <p>{s.blurb}</p>
-                <List>
-                  {s.goals.map((g) => (
-                    <div class="goal" key={g.kind}>
-                      <Row title={g.title} onClick={() => go(g.route)}
-                        sub={<>{g.detail}<Progress value={g.progress} /></>}
-                        trail={g.done ? <Icon name="check" size={18} /> : null} />
-                    </div>
-                  ))}
-                </List>
-              </>
-            )}
-          </li>
-        ))}
-      </ol>
+      <p class="muted small">Each step has its lessons, a test (flag) and a game (knight).</p>
+      {course ? <ol class="ladder">{steps.map(row)}</ol> : <Loading />}
+      {sheet && <StepSheet step={sheet} onClose={() => setPicked(null)} />}
     </Page>
   );
 }

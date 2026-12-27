@@ -40,7 +40,7 @@ export function LessonsHome() {
       )}
       <section class="section">
         <h3>Recommended for you</h3>
-        <p class="muted small">Picked for Stage {stage} of your roadmap, {LEVEL_NAME[stage]}.</p>
+        <p class="muted small">Picked for your level: {LEVEL_NAME[stage]}.</p>
         <List>
           {suggest && lessonRow(suggest)}
           {endgame && <Row title={endgame.title} sub="Endgame to play out" lead={<Icon name="target" />} onClick={() => go(`/endgame/${endgame.id}`)} />}
@@ -85,7 +85,7 @@ export function Course({ id }: { id: string }) {
     <Page title={course.name} back={() => back('/learn/lessons')}>
       <p class="muted">{course.blurb}</p>
       <Progress value={list.length ? done / list.length : 0} />
-      <p class="muted small">{done} of {list.length} done. Core lessons count towards your roadmap; the others are extra.</p>
+      <p class="muted small">{done} of {list.length} done. The others are extra.</p>
       {next && <Button variant="primary" onClick={() => go(`/lesson/${next.id}`)}>{done || p.lessons[next.id]?.step ? 'Continue' : 'Start'}: {next.title}</Button>}
       {LEVELS.map((level) => {
         const at = list.filter((l) => l.level === level);

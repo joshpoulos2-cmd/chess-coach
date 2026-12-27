@@ -169,38 +169,41 @@ export interface Start extends Omit<GameChoice, 'aided' | 'control'> {
   kind: 'bot' | 'coach';
   /** Set when coach mode was chosen by hand; remembered for untimed games. */
   coachChoice?: boolean | null;
+  /** A step's game: no aids whatever is switched on, the setup's memory is left alone, and it takes this screen's place. */
+  step?: boolean;
 }
 
 /** Starts the game, asking first if that would lose a rated one. Render `asking` somewhere on the screen. */
-export function useStartGame() {
+export function useStartGame(onKeep?: () => void) {
   const [held, setHeld] = useState<Start | null>(null);
-  const begin = ({ kind, coachChoice, ...choice }: Start) => {
+  const begin = ({ kind, coachChoice, step, ...choice }: Start) => {
     void store.commit((tx) => {
       const s = tx.profile.settings;
       const control = parseControl(s.time);
-      s.lastPlay = kind;
+      if (!step) s.lastPlay = kind;
       if (!control && coachChoice != null) s.coach = coachChoice === (tx.profile.elo.play < 1200) ? null : coachChoice;
       const lesson = kind === 'coach' && !s.quietCoach;
       // The coach plays at your level, moved by your recent results unless you set the strength.
       const elo = lesson && s.strength === undefined ? coachElo(ratingOf(tx.profile, 'none').elo, tx.profile.coachRun) : choice.elo;
       // A quiet coach game has no aids on the board, so none of them can unrate it.
-      const aided = kind === 'coach' ? false : Object.values(s.aids).some(Boolean);
+      const aided = kind === 'coach' || step ? false : Object.values(s.aids).some(Boolean);
       tx.current(newGame({ ...choice, elo, ...(kind === 'coach' ? { coach: true } : {}), ...(lesson ? { lesson } : {}), control, aided }, newId(), Date.now()));
     });
-    go('/game');
+    go('/game', step);
   };
   const start = (s: Start) => {
     const current = store.data.current;
     if (current && worthAsking(current)) return setHeld(s);
     begin(s);
   };
+  const keep = () => { setHeld(null); onKeep?.(); };
   const asking = held && (
-    <Sheet title="Abandon the current game?" onClose={() => setHeld(null)}>
+    <Sheet title="Abandon the current game?" onClose={keep}>
       <p class="muted">{store.data.current && lossOnAbandon(store.data.current) ? 'It is rated and under way, so it counts as a loss.'
         : 'It is still under way. Starting a new game ends it.'}</p>
       <Button variant="danger" onClick={() => { setHeld(null); void abandonGame(store); begin(held); }}>
         {store.data.current && lossOnAbandon(store.data.current) ? 'Take the loss and start' : 'End it and start'}</Button>
-      <Button onClick={() => setHeld(null)}>Keep the game</Button>
+      <Button onClick={keep}>Keep the game</Button>
     </Sheet>
   );
   return { start, asking };
