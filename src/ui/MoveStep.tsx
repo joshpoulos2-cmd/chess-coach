@@ -35,15 +35,15 @@ export function MoveStep({ step, title, sub, onBack, onNext, before, onSolved, o
   const said = solved || misses >= 3 ? step.why : misses > 0 ? `Hint: ${step.hint}` : step.text;
   const body = <Terms key={said} text={said} before={before} />;
   return (
-    <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />}
-      board={<Board key={misses} fen={solved?.fen ?? step.fen} lastMove={solved?.last} orientation={color}
+    <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />} turn={solved ? undefined : color}
+      board={<Board sync={misses} fen={solved?.fen ?? step.fen} lastMove={solved?.last} orientation={color}
         movable={solved ? false : color} onMove={onMove}
         arrows={!solved && misses >= 3 ? [{ from: answer.from, to: answer.to }] : []} />}
       panel={<>
         {solved ? <Feedback tone="good" title="Correct">{body}</Feedback> :
           misses >= 3 ? <Feedback tone="bad" title={`Play ${sanOf(step.fen, step.best[0]!)}`}>{body}</Feedback> :
           misses > 0 ? <Feedback tone="bad" title={misses === 1 ? 'Not that one' : 'Still not it'}>{body}</Feedback> :
-          <Feedback title="Your move">{body}</Feedback>}
+          <Feedback>{body}</Feedback>}
         <Spoken text={said} />
       </>}
       actions={<>

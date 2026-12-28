@@ -9,6 +9,7 @@ import { cardData, cardId, countTraining } from '../core/studyStore';
 import { posKey } from '../core/chess';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
+import { turnIn } from '../ui/TurnChip';
 
 function Trainer({ study, chapter, onAgain }: { study: Study; chapter: Chapter; onAgain: () => void }) {
   const lines = useMemo(() => trainLines(chapter), []);
@@ -98,12 +99,12 @@ function Trainer({ study, chapter, onAgain }: { study: Study; chapter: Chapter; 
     : done ? <Feedback tone="good" title="Line done">{note}</Feedback>
     : missed ? <Feedback tone={missed.startsWith('Play ') ? 'bad' : 'warn'} title={missed}>{show ? next!.comment : ''}</Feedback>
     : mine && isNew ? <Feedback title={`New: play ${next!.san}`}>{next!.comment || note}</Feedback>
-    : <Feedback title={mine ? 'Your move' : 'Opponent replies'}>{note}</Feedback>;
+    : <Feedback>{note}</Feedback>;
 
   return (
     <BoardScreen
-      title={chapter.name} sub={lines.length > 1 ? `Line ${line + 1} of ${lines.length}` : 'Train'} onBack={leave}
-      board={<Board key={rev} fen={fen} orientation={chapter.side} movable={mine ? chapter.side : false} onMove={onMove}
+      title={chapter.name} sub={lines.length > 1 ? `Line ${line + 1} of ${lines.length}` : 'Train'} onBack={leave} turn={done ? undefined : turnIn(fen)}
+      board={<Board scene={line} sync={rev} fen={fen} orientation={chapter.side} movable={mine ? chapter.side : false} onMove={onMove}
         lastMove={previous ? [previous.uci.slice(0, 2), previous.uci.slice(2, 4)] : null}
         arrows={show ? [{ from: next!.uci.slice(0, 2), to: next!.uci.slice(2, 4) }]
           : hinted && mine ? [{ from: next!.uci.slice(0, 2), color: 'blue' }]

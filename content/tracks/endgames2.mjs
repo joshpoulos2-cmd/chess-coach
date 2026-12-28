@@ -8,6 +8,8 @@ const L=(fen,ask,...ms)=>({k:'line',fen,ask,moves:ms.map(m=>Array.isArray(m)?{u:
 const M=(fen,ask,best,hint,why)=>({k:'move',fen,ask,best:best.split(' '),hint,why});
 const C=(fen,ask,options,answer,why)=>({k:'choice',fen,ask,options,answer,why});
 const T=(fen,ask,squares,why)=>({k:'tap',fen,ask,squares:squares.split(' '),why});
+// Which side's piece it is, is the question: a tap on the other side's counts as wrong.
+const bySide=(b)=>({...b,sides:true});
 const P=(fen,goal,maxMoves,ask)=>({k:'play',fen,goal,maxMoves,ask});
 const U=(id,title,can,bites)=>({id:'endgames-b-'+id,title,can,bites});
 const sec=(id,title,level,units)=>({id:'endgames-b-'+id,title,level,units});
@@ -54,8 +56,8 @@ const behind=U('behind','Rook behind the passed pawn','put your rook behind a pa
   ['f3e3','Your king faces the black king and holds it back while the pawn ties down the rook.']),
  T('6k1/5ppp/8/p7/8/8/5PPP/3R2K1 w - - 0 1','Black\'s a-pawn moves down the board. Tap a square behind it.','a6 a7 a8',
   'Behind a black pawn means above it on the board. From there the rook follows the pawn as it advances.'),
- T('R7/P5k1/8/8/8/8/r5K1/8 w - - 0 1','Which rook is stuck?','a8',
-  'White\'s rook is in front of its own pawn. If it leaves a8, the black rook takes the pawn.'),
+ bySide(T('R7/P5k1/8/8/8/8/r5K1/8 w - - 0 1','Which rook is stuck?','a8',
+  'White\'s rook is in front of its own pawn. If it leaves a8, the black rook takes the pawn.')),
  C('R7/P5k1/8/8/8/8/r5K1/8 w - - 0 1','What is the result with best play?',['A draw','White wins','Black wins'],0,
   'The white rook is stuck. If the white king comes to guard the pawn, Black’s rook checks it away.'),
  C(BH2,'Where does your rook do the most for the a-pawn?',['Behind it, on a1','In front of it, on a8 when it can','Far from it, on the h-file'],0,
@@ -606,7 +608,7 @@ const fortress=U('fortress','Build a fortress','hold a queen with a rook and paw
   ['c6d6','Return to the square the c7 pawn protects.'],'e1e4',
   ['b7b8','The king stays close to the pawn.'],'b3c4',
   ['d6b6','Shuffle the guarded rook. White cannot break in.']),
- T(FO,'Tap the pawn that holds the whole fortress together.','f7','It guards e6 and g6, the squares your rook uses.'),
+ T(FO,'Tap the black pawn that holds the whole fortress together.','f7','It guards e6 and g6, the squares your rook uses.'),
  C(FO,'What must the rook avoid?',['Giving any check','Standing where nothing guards it','Moving along the sixth rank'],1,
   'A rook with no guard can be forked by the queen. Let the pawn or the king look after it.'),
  C(FO,'Why can the white king not get through?',['White has no queen left','Black keeps giving check for ever','The rook on the sixth rank bars the way'],2,

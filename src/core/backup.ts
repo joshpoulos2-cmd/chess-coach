@@ -46,6 +46,10 @@ const isSet = (x: unknown) => isObj(x) && str(x.id) && str(x.theme) && Array.isA
   && (x.going === undefined || isRun(x.going));
 const isRun = (x: unknown) => isObj(x) && count(x.next) && count(x.ok) && num(x.ms) && strs(x.missed) && (x.spent === undefined || num(x.spent));
 
+/** Moves taken back and positions given away, in a game under way or finished. */
+const isTried = (g: Obj) => (g.tries === undefined || (Array.isArray(g.tries) && g.tries.every((t) => isObj(t) && str(t.fen) && str(t.uci))))
+  && (g.helped === undefined || strs(g.helped));
+
 function validate(d: unknown): string | null {
   if (!isObj(d)) return 'no data';
   const p = d.profile;
@@ -73,7 +77,7 @@ function validate(d: unknown): string | null {
   if (real !== undefined && !(isObj(real) && (real.source === 'chesscom' || real.source === 'lichess') && str(real.name) && num(real.at)
     && isObj(real.ratings) && Object.values(real.ratings).every(num))) return 'chess.com or Lichess rating';
   if (p.offerReset !== undefined && typeof p.offerReset !== 'boolean') return 'rating offer';
-  if (p.backupLater !== undefined && !num(p.backupLater)) return 'backup reminder';
+  if (p.savedAt !== undefined && !num(p.savedAt)) return 'time of saving';
   if (p.botsNote !== undefined && typeof p.botsNote !== 'boolean') return 'note about the bots';
   if (p.resets !== undefined && !(Array.isArray(p.resets) && p.resets.every((r) => isObj(r) && num(r.t) && num(r.to) && num(r.puzzle)
     && num(r.play) && every(r.themes, (t) => num(t.elo) && num(t.n)) && (r.tc === undefined || every(r.tc, (x) => num(x.elo) && num(x.n))))))
@@ -115,10 +119,10 @@ function validate(d: unknown): string | null {
   if (!every(d.cards, (c) => str(c.id) && isObj(c.fsrs) && num(c.fsrs.due) && isCardData(c.data))) return 'review cards';
   if (!every(d.games, (g) => str(g.id) && num(g.t) && strs(g.moves) && str(g.startFen)
     && (!isObj(g.review) || g.review.deep === undefined || typeof g.review.deep === 'boolean')
-    && (g.mine === undefined || typeof g.mine === 'boolean'))) return 'games';
+    && (g.mine === undefined || typeof g.mine === 'boolean') && isTried(g) && [g.myElo, g.myRd].every((v) => v === undefined || num(v)))) return 'games';
   if (d.studies !== undefined && !validStudies(d.studies)) return 'studies';
   const c = d.current;
-  if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo))) return 'game in progress';
+  if (c != null && !(isObj(c) && str(c.id) && strs(c.moves) && str(c.startFen) && num(c.botElo) && isTried(c))) return 'game in progress';
   const k = isObj(c) ? c.clock : undefined;
   if (k !== undefined && !(isObj(k) && num(k.base) && num(k.inc) && num(k.white) && num(k.black) && num(k.from))) return 'game clock';
   return null;

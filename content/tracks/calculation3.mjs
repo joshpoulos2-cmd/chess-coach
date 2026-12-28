@@ -300,7 +300,7 @@ L('1r4kb/p2QBp1p/2p3pP/3pP1N1/3P4/3R1R2/1rPK1PP1/5q2 b - - 4 24','Black to move.
  'c1d2|Mate.'),
 C('8/3b2kr/3b1q2/2p5/2PpQ1P1/1P1P1p2/P2B1RP1/4R1K1 b - - 0 32','Black to move. Which check starts a line that lasts?',['Rh1+','Bxg4','Bh2+'],0,
  'Rh1 check drags the king to h1 and the queen follows. Bh2 check lets the king slip to f1.'),
-T('6k1/8/5p1p/6P1/P3Q1PK/2q4P/8/8 b - - 0 39','Picture hxg5+ Kh5 Qxh3+ Kg6 Qh7+. Tap the pawn the king must take.','f6',
+T('6k1/8/5p1p/6P1/P3Q1PK/2q4P/8/8 b - - 0 39','Picture hxg5+ Kh5 Qxh3+ Kg6 Qh7+. Tap the black pawn the king must take.','f6',
  'The king has to walk on to f6, and that leaves the queen on e4 behind.'),
 L('6k1/8/5p1p/6P1/P3Q1PK/2q4P/8/8 b - - 0 39','Black to move. Follow it through.',
  'h6g5|Take with check.',

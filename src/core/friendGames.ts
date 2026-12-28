@@ -1,5 +1,6 @@
 /** Games against a friend, once they are over: the library and the score between you. */
 import { START_FEN } from './chess';
+import { gameCategory, ratingNow } from './howPlayed';
 import { gameId, myColor, type SessionData } from './friend';
 import { recordGame } from './record';
 import type { Store } from './store';
@@ -25,7 +26,7 @@ export function saveFriendGame(store: Store, d: SessionData): Promise<void> | nu
   if (!d.game?.end || !d.them || !d.game.moves.length) return null;
   const record = friendRecord(d);
   const old = store.data.games[record.id];
-  if (!old) return recordGame(store, record, null);
+  if (!old) return recordGame(store, { ...record, ...ratingNow(store.data.profile, gameCategory(record)) }, null);
   if (old.result === record.result && old.moves.join() === record.moves.join()) return null;
   const { review: _, ...kept } = old;
   return store.commit((tx) => tx.game({ ...kept, moves: record.moves, result: record.result }));

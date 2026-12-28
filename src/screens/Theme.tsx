@@ -15,7 +15,8 @@ import type { Puzzle } from '../core/types';
 import { buildWalk } from '../core/walk';
 import { Board } from '../ui/Board';
 import { Button, Progress } from '../ui/common';
-import { Act, PuzzleShell, ScoreCard, Verdict, ToMove } from '../ui/PuzzleShell';
+import { Act, PuzzleShell, ScoreCard, Verdict } from '../ui/PuzzleShell';
+import { KingPic, TurnChip, turnIn } from '../ui/TurnChip';
 import { PuzzleSolver } from '../ui/PuzzleSolver';
 
 const GUIDED = 3;
@@ -64,9 +65,9 @@ function Lesson({ theme, short, onDone, onSkip }: { theme: string; short: boolea
   return (
     <PuzzleShell
       title={themeLabel(theme)} sub="Lesson" onBack={out}
-      head={step === 0 ? <strong>{short ? 'A quick reminder' : 'How it works'}</strong>
+      head={step === 0 ? <><KingPic color={color} /><strong>{short ? 'A quick reminder' : 'How it works'}</strong></>
         : now?.kind === 'you' ? <Verdict tone="good" san={now.san} color={color} title="Example" />
-          : now?.kind === 'clue' ? <strong>The clue</strong> : <ToMove color={color} text="Example" />}
+          : now?.kind === 'clue' ? <><KingPic color={color} /><strong>The clue</strong></> : <TurnChip color={turnIn(walk.fens[at]!)} />}
       say={step === 0 ? (
         short
           ? <><p><strong>Remember:</strong> {info.remember}</p><p>{info.spot}</p></>

@@ -1,7 +1,7 @@
 /**
- * The one game layout: header, move strip, what they say, their bar, board, your bar, bottom bar.
- * Without `talk` the message area is under the board instead.
- * Every row but the message area has a fixed height, so the board never moves or resizes.
+ * The one game layout: header, what they say, their bar, board, your bar, move nav, bottom bar.
+ * Without `talk` the message area is under your bar instead.
+ * Every row but the message area and the free room has a fixed height, so the board never moves or resizes.
  */
 import type { PieceSymbol } from 'chess.js';
 import type { ComponentChildren } from 'preact';
@@ -12,18 +12,21 @@ import type { Color } from '../core/types';
 import { Avatar } from './Avatar';
 import { Button } from './common';
 import { Icon, type IconName } from './icons';
-import { MoveStrip } from './MoveStrip';
 import { pieceUrl } from './piece';
 import '../styles/game.css';
 
-export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom, message, bar, over, compact, talk }: {
-  title: string; sub?: string; onBack: () => void; right?: ComponentChildren; strip: ComponentChildren;
+export function GameFrame({ title, sub, onBack, right, nav, top, board, bottom, message, bar, over, compact, talk, past, present }: {
+  title: string; sub?: string; onBack: () => void; right?: ComponentChildren; nav: ComponentChildren;
   top?: ComponentChildren; board: ComponentChildren; bottom?: ComponentChildren; message: ComponentChildren;
   bar: ComponentChildren; over?: ComponentChildren;
-  /** One row above the board and none below: the review. */
+  /** No player bars: the review. */
   compact?: boolean;
   /** Someone is talking to you: their words go above the board, by their face. */
   talk?: boolean;
+  /** An earlier position is on the board: what was last said stays, dimmed. */
+  past?: boolean;
+  /** Set while looking back: a touch on the board goes to the present position. */
+  present?: () => void;
 }) {
   const msg = useRef<HTMLElement>(null);
   // Long sentences on a short screen step down a size rather than hide behind a scroll.
@@ -32,7 +35,9 @@ export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom
     el.classList.remove('tight');
     if (el.scrollHeight > el.clientHeight + 1) el.classList.add('tight');
   });
-  const says = <section key="msg" class="gf-msg" ref={msg} aria-live="polite">{message}</section>;
+  const says = <section key="msg" class={`gf-msg${past ? ' past' : ''}`} ref={msg} aria-live="polite">{message}</section>;
+  // The free room is shared above and below, so the board sits a little above the middle.
+  const room = <div key="room" class="gf-room" />;
   return (
     <main class={`gf${compact ? ' gf-compact' : ''}${talk ? ' gf-talk' : ''}`}>
       <header class="gf-head">
@@ -40,12 +45,17 @@ export function GameFrame({ title, sub, onBack, right, strip, top, board, bottom
         <div class="gf-title"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
         <div class="gf-right">{right}</div>
       </header>
-      <div class="gf-strip">{strip}</div>
       {talk && says}
+      {!talk && room}
       {top}
-      <div class="gf-board">{board}<DragRing /></div>
+      {/* The finger's lifting, not a click: chessground keeps the click from happening. */}
+      <div class="gf-board" onPointerUp={present}>{board}<DragRing /></div>
       {bottom}
       {!talk && says}
+      {talk && !compact && room}
+      {nav}
+      {/* In the review the moves stay directly under the board. */}
+      {compact && room}
       <footer class="gf-bar">{bar}</footer>
       {over}
     </main>
@@ -61,19 +71,6 @@ export function useOpening(fens: string[]) {
     return () => { live = false; };
   }, [fens[0], fens[fens.length - 1]]);
   return name;
-}
-
-/** The strip's contents: the moves, or the opening's name while there are none. */
-export function Strip({ startFen, sans, at, onPick, opening, chip }: {
-  startFen: string; sans: string[]; at: number; onPick: (ply: number) => void; opening: string; chip?: string;
-}) {
-  return (
-    <>
-      {sans.length ? <MoveStrip startFen={startFen} sans={sans} at={at} onPick={onPick} />
-        : <span class="strip-name">{opening || 'No moves yet'}</span>}
-      {chip && <span class="strip-eval">{chip}</span>}
-    </>
-  );
 }
 
 /** A large ring on the square under a dragged piece, since the finger hides it. */

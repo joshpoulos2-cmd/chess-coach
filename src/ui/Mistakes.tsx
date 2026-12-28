@@ -63,7 +63,7 @@ export function Mistakes({ game, review, onBack }: { game: Game; review: GameRev
 
   return (
     <BoardScreen
-      title="Your mistakes" sub={`${n + 1} of ${list.length}`} onBack={onBack}
+      title="Your mistakes" sub={`${n + 1} of ${list.length}`} onBack={onBack} turn={state.k === 'try' ? game.userColor : undefined}
       board={<Board fen={tried ? after.fen() : fen} orientation={game.userColor}
         lastMove={tried ? [tried.from, tried.to] : null}
         arrows={state.k === 'shown' ? [{ from: move.best.slice(0, 2), to: move.best.slice(2, 4) }] : []}

@@ -4,9 +4,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { mayUpdate } from '../core/updates';
 import { go, store, useStore } from '../app';
 import { autoImport } from '../core/autoImport';
-import { backupDue } from '../core/home';
 import { today } from '../core/record';
-import { snapshots, takeSnapshot } from '../core/snapshots';
+import { askToKeep, copier, latestCopy, snapshots, type Copy } from '../core/snapshots';
 import { configureFeedback, listenForUnlock } from '../core/sound';
 import { About } from '../screens/About';
 import { BoardLab } from '../screens/BoardLab';
@@ -59,6 +58,7 @@ import { You } from '../screens/You';
 import { CoachTip } from './CoachTip';
 import { readFriend } from '../core/friendStore';
 import { Button, Sheet } from './common';
+import { Recover } from './Recover';
 import { applyTextSize } from './textSize';
 import { Icon, type IconName } from './icons';
 
@@ -194,23 +194,40 @@ export function App() {
   const p = store.data.profile;
   useTheme();
   useHeadingFocus(route.join('/'));
+  // With the progress gone, or unreadable, the newest copy is offered before anything else. null: there is none.
+  const [copy, setCopy] = useState<Copy | null>();
+  const gone = store.unread || !p.onboarded;
+  useEffect(() => {
+    if (gone) latestCopy(snapshots()).then(setCopy, () => setCopy(null));
+  }, [gone]);
   useTrainingTime((route[0] === 'cards' && route.length > 1) || ['puzzles', 'review', 'lesson', 'endgame', 'model', 'opening', 'unit', 'drill', 'step', 'game', 'analysis', 'studies', 'pattern', 'patterns', 'practice'].includes(route[0] ?? '') && route.length > (route[0] === 'puzzles' ? 1 : 0));
 
-  // Once a day keep a copy to go back to; when online, look for new games.
+  // Copies to go back to are made without asking; when online, look for new games.
   useEffect(() => {
     if (!p.onboarded) return;
+    void askToKeep();
+    const copies = copier(store, snapshots());
+    const away = () => {
+      if (!store.elsewhere && !store.unread) copies.away().catch(() => {});
+    };
     const check = async () => {
-      if (document.visibilityState !== 'visible' || store.error) return;
+      if (document.visibilityState === 'hidden') return away();
+      if (store.error) return;
       // Coming back after another copy was in use, what is in memory here is old.
       await store.check();
       if (store.elsewhere) return;
-      takeSnapshot(snapshots(), store.data).catch(() => {});
+      copies.opened().catch(() => {});
       autoImport(store).catch(() => {});
     };
     check();
     document.addEventListener('visibilitychange', check);
     addEventListener('online', check);
-    return () => { document.removeEventListener('visibilitychange', check); removeEventListener('online', check); };
+    addEventListener('pagehide', away);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      removeEventListener('online', check);
+      removeEventListener('pagehide', away);
+    };
   }, [p.onboarded]);
 
   useEffect(() => {
@@ -281,11 +298,12 @@ export function App() {
     </Sheet>
   );
   // Nothing could be read: do not greet them as someone new.
-  if (store.unread) return <>{banner}</>;
+  if (store.unread) return <>{banner}{copy && <Recover copy={copy} />}</>;
 
   // A friend who followed an invitation plays first. Setting up can wait until they look around.
   const guest = route[0] === 'friend' || (route[0] === 'analysis' && !!route[1]?.startsWith('friend-'));
   if (!p.onboarded && !guest) {
+    if (copy !== null) return <>{banner}{copy && <Recover copy={copy} onFresh={() => setCopy(null)} />}</>;
     if (needsInstall() && !p.installDismissed)
       return <>{banner}<InstallHint onClose={() => void store.commit((tx) => { tx.profile.installDismissed = true; })} /></>;
     // Someone who was invited and wandered off mid-game needs the way back.
@@ -304,7 +322,6 @@ export function App() {
           {TABS.map(([id, label, icon]) => (
             <button type="button" key={id} class={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(`/${id}`)}>
               <Icon name={icon} size={24} />{label}
-              {id === 'more' && backupDue(store.data) && <i class="tab-dot" role="img" aria-label="Backup due" />}
             </button>
           ))}
         </nav>

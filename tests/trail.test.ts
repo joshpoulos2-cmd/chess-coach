@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrive, listsLessons, listsPuzzles, stepsBack, type Trail } from '../src/core/trail';
+import { arrive, listsLessons, listsPuzzles, stepsBack, way, type Trail } from '../src/core/trail';
 
 const empty: Trail = { at: -1, routes: [] };
 /** `>route` replaces the entry on show, as `go(route, true)` does. */
@@ -43,4 +43,15 @@ describe('the arrow of a lesson', () => {
     expect(arrow(walk('/puzzles', '/puzzles/train', '>/puzzles/theme/pin/first'), listsPuzzles)).toBe('/puzzles');
     expect(arrow(walk('/today', '/puzzles/train/pin'), listsPuzzles)).toBeNull();
   });
+});
+
+it('says which side the next screen comes in from', () => {
+  const at = (...routes: string[]) => routes.reduce<Trail>((t, r) => arrive(t, r, undefined, false), { at: -1, routes: [] });
+  expect(way({ at: -1, routes: [] }, at('/'))).toBe('fade');
+  expect(way(at('/learn'), at('/learn', '/learn/openings'))).toBe('forward');
+  const deep = at('/learn', '/learn/openings');
+  expect(way(deep, arrive(deep, '/learn', 0, false))).toBe('back');
+  expect(way(at('/'), at('/', '/puzzles'))).toBe('fade');
+  expect(way(at('/puzzles'), at('/puzzles', '/learn'))).toBe('fade');
+  expect(way(deep, arrive(deep, '/learn/games', undefined, true))).toBe('fade');
 });

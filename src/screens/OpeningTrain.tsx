@@ -10,6 +10,7 @@ import { recordLine, recordPosition } from '../core/record';
 import { play } from '../core/sound';
 import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
+import { turnIn } from '../ui/TurnChip';
 import { usePlanStep } from '../ui/PlanNext';
 import '../styles/habits.css';
 
@@ -184,17 +185,17 @@ function Trainer({ opening, line, focus, onRestart }: Props) {
   } else if (missed) {
     panel = <Feedback tone="bad" title={timedOut ? `Time ran out. Play ${main!.san}` : `Play ${main!.san}`}>{main!.comment || 'That is the move in your line.'}</Feedback>;
   } else if (learning) {
-    panel = <Feedback title={mine ? `Play ${main!.san}` : 'Opponent replies'}>{mine ? main!.comment || note : note}</Feedback>;
+    panel = <Feedback title={mine ? `Play ${main!.san}` : undefined}>{mine ? main!.comment || note : note}</Feedback>;
   } else {
-    panel = <Feedback title={mine ? 'Your move' : 'Opponent replies'}>{note || 'Play your opening from memory.'}</Feedback>;
+    panel = <Feedback>{note || 'Play your opening from memory.'}</Feedback>;
   }
 
   return (
     <BoardScreen
       title={opening.name} sub={learning ? `Learn: ${opening.lines[line]!.name}` : weakTree ? 'Practise weak lines' : 'Practise'}
       right={running ? <span class={`timer${left <= 3 ? ' timer-low' : ''}`} role="timer">{left} s</span> : undefined}
-      onBack={() => back(`/opening/${opening.id}`)}
-      board={<Board key={rev} fen={fen} orientation={opening.side} lastMove={last ? [last.from, last.to] : null}
+      onBack={() => back(`/opening/${opening.id}`)} turn={done ? undefined : turnIn(fen)}
+      board={<Board sync={rev} fen={fen} orientation={opening.side} lastMove={last ? [last.from, last.to] : null}
         movable={!done && mine ? opening.side : false} onMove={onMove} arrows={arrows} />}
       panel={panel}
       actions={done && offer ? <>

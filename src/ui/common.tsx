@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import type { Color } from '../core/types';
 import { Icon, type IconName } from './icons';
+import { TurnChip } from './TurnChip';
 
 interface ButtonProps {
   children?: ComponentChildren; onClick?: () => void; variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -126,8 +128,8 @@ export function Page(
 
 /** Header, board, fixed feedback area and actions. The board never moves between states. */
 export function BoardScreen(
-  { title, sub, onBack, right, above, board, below, panel, actions }:
-  { title: string; sub?: ComponentChildren; onBack: () => void; right?: ComponentChildren; above?: ComponentChildren; board: ComponentChildren; below?: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren },
+  { title, sub, onBack, right, above, board, below, turn, panel, nav, actions }:
+  { title: string; sub?: ComponentChildren; onBack: () => void; right?: ComponentChildren; above?: ComponentChildren; board: ComponentChildren; below?: ComponentChildren; /** Set while a move is asked for: whose it is, under the board. */ turn?: Color; panel: ComponentChildren; /** A row for stepping through moves, above the actions. */ nav?: ComponentChildren; actions: ComponentChildren },
 ) {
   return (
     <main class="bs">
@@ -139,20 +141,21 @@ export function BoardScreen(
       {above}
       <div class="bs-board">{board}</div>
       {below}
-      <section class="bs-panel" aria-live="polite">{panel}</section>
+      <section class="bs-panel" aria-live="polite">{turn && <TurnChip color={turn} />}{panel}</section>
+      {nav}
       <footer class="bs-actions">{actions}</footer>
     </main>
   );
 }
 
-export function Feedback({ tone = 'info', title, children }: { tone?: 'info' | 'good' | 'bad' | 'warn'; title: string; children?: ComponentChildren }) {
+export function Feedback({ tone = 'info', title, children }: { tone?: 'info' | 'good' | 'bad' | 'warn'; title?: string; children?: ComponentChildren }) {
   return (
     <div class={`feedback ${tone}`} key={title}>
-      <strong>
+      {title && <strong>
         {tone === 'good' && <Icon name="check" size={18} />}
         {tone === 'bad' && <Icon name="close" size={18} />}
         {title}
-      </strong>
+      </strong>}
       {children && <p>{children}</p>}
     </div>
   );

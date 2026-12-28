@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { takebacksOf } from '../core/aids';
 import { replay, START_FEN } from '../core/chess';
-import { controlLabel, formatClock } from '../core/clock';
+import { controlLabel } from '../core/clock';
 import { loadEco, openingName } from '../core/eco';
+import { gameCategory, ratingNow } from '../core/howPlayed';
 import type { End } from '../core/friend';
 import {
   addScore, answer, ask, BOARD_MODES, checkFlag, clearTable, keepTable, move, nameOf, NEW_TOGETHER, newTable, playerAt, readTable,
@@ -16,7 +17,8 @@ import { moveSound, play } from '../core/sound';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
 import { Button, Page, Sheet } from '../ui/common';
-import { BarButton, GameBar, GameFrame, Status, Strip, useOpening } from '../ui/GameFrame';
+import { BarButton, GameBar, GameFrame, Status, useOpening } from '../ui/GameFrame';
+import { MoveNav } from '../ui/MoveNav';
 import { GameOptions } from '../ui/GameOptions';
 import { GameOver } from '../ui/GameOver';
 import { Icon } from '../ui/icons';
@@ -182,7 +184,7 @@ const howItEnded = (end: End) => (end.reason !== 'flag' ? HOW[end.reason]!
 /** Saves the finished game, then names its opening. */
 async function save(t: State) {
   const record = tableRecord(t);
-  await store.commit((tx) => keepTable(tx, record));
+  await store.commit((tx) => keepTable(tx, record.mine ? { ...record, ...ratingNow(tx.profile, gameCategory(record)) } : record));
   const name = openingName(await loadEco(), replay(START_FEN, t.moves).fens);
   const game = store.data.games[t.id];
   if (name && game && !game.opening) await store.commit((tx) => tx.game({ ...game, opening: name }));
@@ -228,7 +230,7 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
   useEffect(() => { if (low) play('tick'); }, [low, turn]);
 
   const material = captures(START_FEN, t.moves.slice(0, at));
-  const openingHere = useOpening(fens.slice(0, at + 1));
+  const openingHere = useOpening(fens);
   const row = (side: Color, far: boolean) => (
     <div class={`tg-row${far && flat ? ' tg-far' : ''}`}>
       <GameBar who={`p:${nameOf(t, side)}`} name={nameOf(t, side)} rating={playerAt(t, side).name ? (side === 'white' ? 'White' : 'Black') : undefined}
@@ -275,32 +277,21 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
   const done = () => { dropReview(); clearTable(); go('/play/together', true); };
 
   const options = <BarButton icon="menu" label="Options" onClick={() => setSheet('options')} />;
-  const steps = <>
-    <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
-    <BarButton icon="next" label="Forward" name="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
-  </>;
   const bar = end ? <>
     <BarButton icon="search" label="Review" accent disabled={!ply} onClick={review} />
     <BarButton icon="refresh" label="Rematch" onClick={again} />
     <BarButton icon="plus" label="New game" onClick={done} />
-    {steps}
   </> : <>
     {options}
     {takebacksOf(profile.settings).friends
       && <BarButton icon="undo" label="Undo" disabled={!ply || !!t.asking || t.paused} onClick={() => set((s) => ask(s, 'undo'))} />}
     {timed(t) && <BarButton icon="clock" label={t.paused ? 'Resume' : 'Pause'} onClick={() => { setView(null); set((s) => setPaused(s, !s.paused)); }} />}
-    {steps}
   </>;
 
   const canMove = !end && !t.paused && !busy && t.asking !== 'undo' && at === ply;
   const held = useConfirm(fens[ply]!, canMove, (u) => set((s) => move(s, u)));
   const last = at ? t.moves[at - 1]! : null;
-  const lead = captures(START_FEN, t.moves).lead.white;
   const face = (c: Color) => ({ who: `p:${nameOf(t, c)}`, name: nameOf(t, c) });
-  const timeFacts: [string, string][] = (['white', 'black'] as const).flatMap((c) => {
-    const left = remainingMs(t, c);
-    return left === null ? [] : [[`${c === 'white' ? 'White' : 'Black'} time left`, formatClock(left)] as [string, string]];
-  });
   const handicap = playerAt(t, 'white').time !== playerAt(t, 'black').time;
   const times = `${controlLabel(playerAt(t, 'white').time)} and ${controlLabel(playerAt(t, 'black').time)}`;
 
@@ -310,7 +301,8 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
         title={`${nameOf(t, 'white')} v ${nameOf(t, 'black')}`} sub={handicap ? `Unrated, ${times}` : 'Unrated game'} onBack={() => back('/play')}
         right={<Button variant="ghost" icon={sound ? 'speaker' : 'mute'} label={sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}
-        strip={<Strip startFen={START_FEN} sans={sans} at={at} onPick={look} opening={openingHere} />}
+        nav={<MoveNav startFen={START_FEN} sans={sans} at={at} live={ply} onPick={look} empty={openingHere} />}
+        past={at < ply} present={at < ply ? () => setView(null) : undefined}
         top={row(top, true)}
         board={<>
           <div class={`tg-turn${spinning ? ' spin' : ''}`}>
@@ -334,9 +326,6 @@ function Play({ t, set }: { t: State; set: (change: (t: State) => State) => void
             title={end.result === '1/2-1/2' ? 'Draw' : `${nameOf(t, end.result === '1-0' ? 'white' : 'black')} wins`}
             over={{
               result: end.result, me: 'white', how: howItEnded(end), rating: null,
-              facts: [['Moves', String(Math.ceil(ply / 2))], ...(timeFacts.length === 2 ? timeFacts
-                : [['Material', lead > 0 ? `White +${lead}` : lead < 0 ? `Black +${-lead}` : 'Level'] as [string, string],
-                  ['Pieces taken', String(captures(START_FEN, t.moves).taken.white.length + captures(START_FEN, t.moves).taken.black.length)] as [string, string]])],
               note: scoreLine(profile.together?.scores, t),
             }}
             me={face('white')} them={face('black')} onReview={review} onRematch={again} onNew={done}

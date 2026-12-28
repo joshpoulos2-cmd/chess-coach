@@ -134,8 +134,8 @@ function Judge({ item, title, sub, onScore, onNext, nextLabel }: ItemProps<SafeI
 
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave}
-      board={<Board key={rev} fen={shown} orientation={color} lastMove={last} arrows={arrows}
+      title={title} sub={sub} onBack={leave} turn={phase === 'ask' ? color : phase === 'punish' ? them : undefined}
+      board={<Board sync={rev} fen={shown} orientation={color} lastMove={last} arrows={arrows}
         movable={phase === 'punish' && !checking ? them : false} onMove={(u) => void punish(u)} />}
       panel={phase === 'ask'
         ? <Feedback title={`Is ${san} safe?`}>{color === 'white' ? 'White' : 'Black'} is thinking of this move.<span class="source">{item.from}</span></Feedback>
@@ -185,13 +185,13 @@ function Choose({ item, title, sub, onScore, onNext, nextLabel }: ItemProps<Safe
   const reply = cand[2]?.split(' ')[0];
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave}
+      title={title} sub={sub} onBack={leave} turn={chosen === null ? color : undefined}
       board={chosen === null
         ? <Board fen={item.fen} orientation={color} arrows={item.cands.map((c, i) => arrowOf(c[0], COLORS[i]))} />
         : <Board fen={afterMove(item.fen, cand[0])} orientation={color} lastMove={moveOf(cand[0])}
           arrows={reply ? [{ from: parseUci(reply).from, to: parseUci(reply).to, color: 'red' }] : []} />}
       panel={chosen === null
-        ? <Feedback title="Which move is safe?">{color === 'white' ? 'White' : 'Black'} to move. Only one of these holds.<span class="source">{item.from}</span></Feedback>
+        ? <Feedback title="Which move is safe?">Only one of these holds.<span class="source">{item.from}</span></Feedback>
         : <>
           <Feedback tone={chosen === safe ? 'good' : 'bad'} title={chosen === safe ? `Yes, ${sans[safe]} is safe` : `${sans[safe]} was the safe one`}>
             {sans[look]}: {verdict(item.fen, cand)}

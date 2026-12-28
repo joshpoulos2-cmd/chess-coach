@@ -10,7 +10,7 @@ export type TrackBite =
   | { k: 'line'; fen: string; ask: string; moves: TrackMove[] }
   | { k: 'move'; fen: string; ask: string; best: string[]; hint?: string; why: string }
   | { k: 'choice'; fen: string; ask: string; options: string[]; answer: number; why: string; side?: 'w' | 'b' }
-  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string; side?: 'w' | 'b' }
+  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string; side?: 'w' | 'b'; /** Choosing between the two sides is the question. */ sides?: boolean }
   | { k: 'play'; fen: string; goal: 'win' | 'draw'; maxMoves: number; ask: string };
 export interface TrackUnit { id: string; title: string; can: string; lesson?: string; bites: TrackBite[] }
 export interface Section { id: string; title: string; level: number; units: TrackUnit[] }

@@ -58,14 +58,14 @@ export function PositionDrill(p: Props) {
 
   return (
     <BoardScreen
-      title={p.title} sub={p.sub} onBack={p.onBack}
-      board={<Board key={rev} fen={fen} lastMove={last} orientation={color} movable={state === 'done' ? false : color} onMove={onMove}
+      title={p.title} sub={p.sub} onBack={p.onBack} turn={state === 'done' ? undefined : color}
+      board={<Board sync={rev} fen={fen} lastMove={last} orientation={color} movable={state === 'done' ? false : color} onMove={onMove}
         arrows={state === 'miss' ? [{ from: answer.from, to: answer.to }] : hinted && state === 'ask' ? [{ from: answer.from, color: 'blue' }] : []} />}
       panel={<>
         <Spoken text={state === 'ask' ? p.prompt : p.explain} />
         {state === 'done' ? <Feedback tone="good" title={missed.current ? 'Now you have it' : 'Correct'}>{p.explain}</Feedback> :
         state === 'miss' ? <Feedback tone="bad" title={`Play ${sanOf(p.fen, p.best)}`}>{p.explain}</Feedback> :
-        <Feedback title={`${color === 'white' ? 'White' : 'Black'} to move`}>{p.prompt}</Feedback>}
+        <Feedback>{p.prompt}</Feedback>}
       </>}
       actions={state === 'done'
         ? <>{p.extra}<Button variant="primary" onClick={p.onNext}>Next</Button></>

@@ -1,6 +1,8 @@
 // Strategy track: structures, weaknesses and judgement. Data only.
 /** Seen from White's side, whoever is to move. */
 const fromWhite = (b) => ({ ...b, side: 'w' });
+/** Which side's piece it is, is the question: a tap on the other side's counts as wrong. */
+const bySide = (b) => ({ ...b, sides: true });
 const S=(fen,text,more={})=>({k:'show',fen,text,...more});
 // moves: [move, why] is the learner, a string or {r,say} is the reply
 const L=(fen,ask,...moves)=>({k:'line',fen,ask,moves:moves.map(m=>Array.isArray(m)?{u:m[0],why:m[1]}:typeof m=='string'?{r:m}:m)});
@@ -13,7 +15,7 @@ const count=()=>{
  const active='r5k1/pp1R1ppp/n7/3N4/8/8/PP3PPP/6K1 w - - 0 1';
  return unit('count','Four things to check','judge who is better from material, king safety, activity and pawns',[
   S(storm,'Judge a position by four things: material, king safety, how active the pieces are, and the pawns. Here material is level, but one king has less cover.',{marks:['g1','g8']}),
-  T(storm,'Material is level. Tap the king that is less safe.',['g1'],'White has no g-pawn, so nothing shields that king on the g-file. Black still has all three pawns at home.'),
+  bySide(T(storm,'Material is level. Tap the king that is less safe.',['g1'],'White has no g-pawn, so nothing shields that king on the g-file. Black still has all three pawns at home.')),
   C('2r3k1/pp3ppp/4pn2/8/8/1NN1P3/PP3PPP/3R2K1 w - - 0 1','Count the material. Who is ahead?',['Level','White, by a knight','Black, by a pawn'],1,'Each side has a rook and six pawns, but White has two knights against one.'),
   L(active,'Material is level, but your pieces are far more active. Make it count.',
    ['d7b7','Your rook is on the seventh rank and takes a pawn that nothing protects.'],'a6c5',
@@ -21,7 +23,7 @@ const count=()=>{
    ['d5e7','Your knight joins in with check.'],'g8f8',
    ['c7c8','A check that offers to swap rooks while you are a pawn up.'],'a8c8',
    ['e7c8','You are a clean pawn up, and the knight on c8 already attacks a7.']),
-  T('6k1/pp3ppp/n7/3N4/8/8/PP3PPP/6K1 w - - 0 1','Tap the knight that is doing less work.',['a6'],'On the edge it reaches four squares. The knight in the middle reaches eight.'),
+  bySide(T('6k1/pp3ppp/n7/3N4/8/8/PP3PPP/6K1 w - - 0 1','Tap the knight that is doing less work.',['a6'],'On the edge it reaches four squares. The knight in the middle reaches eight.')),
   L('2r3k1/pp3ppp/4p3/8/8/4P3/PP3PPP/3R2K1 w - - 0 1','Nothing is weak yet. Make your pieces the better ones.',
    ['g2g3','Give your king air first, so the rook can leave the back rank safely.'],'a7a5',
    ['d1d7','A rook on the seventh rank attacks pawns from the side and keeps the enemy busy.'],'c8b8',
@@ -121,7 +123,7 @@ const passed=()=>{
  const d5='2r3k1/5ppp/8/3P4/8/8/5PPP/3R2K1 b - - 0 1';
  return unit('passed','Passed pawns','make a passed pawn, support it and block your opponent’s',[
   S(b5,'A passed pawn has no enemy pawn ahead of it, on its own file or the ones beside it. A rook belongs behind it, gaining room with each step.',{marks:['b5'],arrows:['b1b5']}),
-  fromWhite(T(d5,'Tap the passed pawn.',['d5'],'No black pawn stands on the c, d or e file, so only pieces can stop it.')),
+  fromWhite(T(d5,'Tap the white passed pawn.',['d5'],'No black pawn stands on the c, d or e file, so only pieces can stop it.')),
   L(b5,'Your rook is behind the pawn. Bring up the king to help.',
    ['g1f1','Start the king on its way to the pawn.'],'g8f8',
    ['f1e2','Another step. There is no need to rush the pawn.'],'f8e7',
@@ -294,7 +296,7 @@ const hanging=()=>{
  const b='2rq1rk1/pb1nbppp/1p2p3/8/2PP4/P2B1N2/1B2QPPP/3R1RK1 b - - 0 1';
  return unit('hanging','Hanging pawns','push hanging pawns when you have them, and pressure them when you do not',[
   S(w,'c4 and d4 stand side by side with no pawns on the b or e files. They control many squares, but no pawn is protecting them.',{marks:['c4','d4']}),
-  T(w,'Tap the two hanging pawns.',['c4','d4'],'They are a pair with no friendly pawn on either side.'),
+  T(w,'Tap the two white hanging pawns.',['c4','d4'],'They are a pair with no friendly pawn on either side.'),
   L(w,'Put the rooks behind them, then pick your moment.',
    ['a1d1','A rook comes to the d-file, ready behind the pawns.'],'f8e8',
    ['f1e1','The other rook joins in before you push a pawn.'],'a8c8',

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Step } from '#lessons';
 import { store } from '../app';
 import { tryMove, uciOf } from '../core/chess';
+import type { Color } from '../core/types';
 import { pause, pausedAt, unpause } from '../core/paused';
 import { getEngine } from '../core/engine';
 import { play } from '../core/sound';
@@ -12,6 +13,7 @@ import { Throwaway, type Shown } from './Throwaway';
 import { BoardScreen, Button, Feedback } from './common';
 import { SpeakButton, Spoken } from './Speak';
 import { Terms } from './Terms';
+import { turnIn } from './TurnChip';
 
 interface Props {
   /** Where the moves so far are kept, so that leaving does not lose them. */
@@ -35,7 +37,7 @@ interface Props {
   /** Replaces the lesson's buttons once an attempt ends. */
   finished?: (ok: boolean, retry: () => void) => ComponentChildren;
   /** Puts the board, feedback and buttons in another screen's frame. */
-  layout?: (parts: { board: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren; /** It has ended. */ over: boolean }) => preact.JSX.Element;
+  layout?: (parts: { board: ComponentChildren; panel: ComponentChildren; actions: ComponentChildren; /** It has ended. */ over: boolean; /** To move on the board shown. */ turn: Color }) => preact.JSX.Element;
 }
 const HOLD_MOVES = 30;
 
@@ -166,6 +168,7 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more
         </Feedback>}
       </>,
     over: !!result,
+    turn: turnIn(shown?.fen ?? view.fen),
     actions: <>
         {first}
         {result && finished ? finished(result.ok, retry)
@@ -178,5 +181,6 @@ export function PlayStep({ step, title, sub, onBack, onNext, maxMoves, tip, more
           </>}
       </>,
   };
-  return layout ? layout(parts) : <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />} {...parts} />;
+  return layout ? layout(parts)
+    : <BoardScreen title={title} sub={sub} onBack={onBack} right={<SpeakButton />} {...parts} turn={result ? undefined : parts.turn} />;
 }

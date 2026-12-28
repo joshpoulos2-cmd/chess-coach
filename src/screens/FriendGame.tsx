@@ -2,7 +2,7 @@ import { useAwake } from '../ui/useAwake';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { back, go, store, useStore } from '../app';
 import { replay, START_FEN } from '../core/chess';
-import { category, controlLabel, formatClock } from '../core/clock';
+import { category, controlLabel } from '../core/clock';
 import { loadEco, openingName } from '../core/eco';
 import { colorAt, FriendSession, gameId, myColor, other, PHRASES, type End, type SessionData } from '../core/friend';
 import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
@@ -13,7 +13,8 @@ import { moveSound, play } from '../core/sound';
 import type { Color } from '../core/types';
 import { Board } from '../ui/Board';
 import { Button, Feedback, Page, Sheet } from '../ui/common';
-import { BarButton, Bubble, GameBar, GameFrame, Status, Strip, useOpening } from '../ui/GameFrame';
+import { BarButton, Bubble, GameBar, GameFrame, Status, useOpening } from '../ui/GameFrame';
+import { MoveNav } from '../ui/MoveNav';
 import { GameOptions } from '../ui/GameOptions';
 import { GameOver } from '../ui/GameOver';
 import { captures } from '../ui/PlayerRow';
@@ -179,7 +180,8 @@ function Table({ session, problem, retry }: Props) {
     heard.current = { n: game.n, ply, ended: !!end };
     if (was.n !== game.n) { setCard(true); dropReview(); return setView(null); }
     if (ply > was.ply) play(moveSound(sans[ply - 1]!));
-    if (ply !== was.ply) setView(null);
+    // Their move leaves you where you are looking; yours, or one taken back, does not.
+    if (ply < was.ply || (ply > was.ply && colorAt(ply - 1) === me)) setView(null);
     if (end && !was.ended) {
       setSheet(null);
       play(end.result === (me === 'white' ? '1-0' : '0-1') ? 'success' : end.result === '*' || end.result === '1/2-1/2' ? 'end' : 'fail');
@@ -205,7 +207,7 @@ function Table({ session, problem, retry }: Props) {
   const answer = (yes: boolean) => (offered === 'draw' ? session.answerDraw(yes) : session.answerTakeback(yes));
   const score = end ? headToHead(Object.values(games)).find((r) => r.name === name) : undefined;
   const rematchNote = session.rematchOffered() ? `${name} wants a rematch.` : session.rematchPending() ? 'Rematch asked.' : '';
-  const openingHere = useOpening(fens.slice(0, at + 1));
+  const openingHere = useOpening(fens);
   const title = !end ? '' : end.result === '*' ? 'Game stopped' : end.result === '1/2-1/2' ? 'Draw'
     : end.result === (me === 'white' ? '1-0' : '0-1') ? 'You won' : 'You lost';
 
@@ -252,15 +254,10 @@ function Table({ session, problem, retry }: Props) {
 
   const options = <BarButton icon="menu" label="Options" onClick={() => setSheet('options')} />;
   const chat = <BarButton icon="chat" label="Chat" disabled={!up} onClick={() => setSheet('say')} />;
-  const steps = <>
-    <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
-    <BarButton icon="next" label="Forward" name="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
-  </>;
   const bar = end ? <>
     <BarButton icon="search" label="Review" accent disabled={!ply} onClick={review} />
     <BarButton icon="refresh" label={session.rematchOffered() ? 'Accept' : 'Rematch'} disabled={rematchOff} onClick={rematch} />
     {chat}
-    {steps}
   </> : d.conflict ? <>
     {options}
     <BarButton icon="close" label="Stop game" onClick={() => session.saveUnfinished()} />
@@ -269,13 +266,11 @@ function Table({ session, problem, retry }: Props) {
     {options}
     <BarButton icon="close" label="Save unfinished" onClick={() => session.saveUnfinished()} />
     {ply >= 2 && <BarButton icon="flag" label="Claim the win" accent onClick={() => session.claim()} />}
-    {steps}
   </> : <>
     {options}
     {chat}
     {d.setup!.takebacks && <BarButton icon="undo" label="Takeback" name="Ask to take back"
       disabled={!up || !session.canAskTakeback()} onClick={() => session.askTakeback()} />}
-    {steps}
   </>;
 
   const canMove = !end && !d.conflict && at === ply;
@@ -291,16 +286,16 @@ function Table({ session, problem, retry }: Props) {
       ms={game.clock ? session.left(side) : undefined} active={session.running() && turn === side} />
   );
   const last = at ? game.moves[at - 1]! : null;
-  const lead = captures(START_FEN, game.moves).lead[me];
   return (
     <>
       <GameFrame talk
         title={name} sub="Unrated game" onBack={() => back('/friend')}
         right={<Button variant="ghost" icon={sound ? 'speaker' : 'mute'} label={sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !sound; })} />}
-        strip={<Strip startFen={START_FEN} sans={sans} at={at} onPick={look} opening={openingHere} />}
+        nav={<MoveNav startFen={START_FEN} sans={sans} at={at} live={ply} onPick={look} empty={openingHere} />}
+        past={at < ply} present={at < ply ? () => setView(null) : undefined}
         top={row(top)}
-        board={<Board game key={`${game.n}-${refused}`} fen={held.preview ?? fens[at]!} orientation={orientation}
+        board={<Board game scene={game.n} sync={refused} fen={held.preview ?? fens[at]!} orientation={orientation}
           lastMove={held.uci ? [held.uci.slice(0, 2), held.uci.slice(2, 4)] : last ? [last.slice(0, 2), last.slice(2, 4)] : null}
           movable={canMove && !held.uci ? me : false} premove={at === ply && !held.uci} onMove={held.onMove} />}
         bottom={row(other(top))}
@@ -310,8 +305,6 @@ function Table({ session, problem, retry }: Props) {
           <GameOver game={games[gameId(d)]} onClose={() => setCard(false)}
             over={{
               result: end.result, me, how: howItEnded(end, me, name), rating: null,
-              facts: [['Moves', String(Math.ceil(ply / 2))], ['Material', lead > 0 ? `+${lead}` : lead < 0 ? `${lead}` : 'Level'],
-                game.clock ? ['Time left', formatClock(session.left(me))] : ['Pieces taken', String(captures(START_FEN, game.moves).taken[me].length)]],
               note: rematchNote || (score ? `You and ${name}: ${scoreText(score)}.` : undefined),
             }}
             me={{ who: 'you', name: 'You' }} them={{ who: name, name }}

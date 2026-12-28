@@ -185,7 +185,8 @@ function Play({ source, side, onDone, onAgain }: { source: Source; side: Color; 
   return (
     <BoardScreen
       title={source.title} sub={`Guessing for ${turn}`} onBack={onDone} right={pos === null ? undefined : `${tally.points} pts`}
-      board={<Board key={rev} fen={tried ?? fens[shown]!} orientation={side}
+      turn={pos !== null && !over && !judged && !checking ? side : undefined}
+      board={<Board sync={rev} fen={tried ?? fens[shown]!} orientation={side}
         lastMove={tried || !last ? null : [last.slice(0, 2), last.slice(2, 4)]}
         arrows={judged?.yours ? [{ ...judged.yours, color: 'blue' }] : []}
         movable={pos !== null && !over && !judged && !checking ? side : false} onMove={(u) => void guess(u)} />}
@@ -197,7 +198,7 @@ function Play({ source, side, onDone, onAgain }: { source: Source; side: Color; 
           : <Feedback title="Nothing to guess">This game is too short for this side.</Feedback>)
           : checking ? <Feedback title="Checking">Comparing your move with the game and the engine.</Feedback>
             : judged ? <Feedback tone={judged.points >= 2 ? 'good' : judged.points ? 'info' : 'bad'} title={judged.title}>{judged.text}</Feedback>
-              : <Feedback tone={failed ? 'warn' : 'info'} title={failed ? 'Could not check that move' : `Your move for ${turn}`}>
+              : <Feedback tone={failed ? 'warn' : 'info'} title={failed ? 'Could not check that move' : undefined}>
                 {failed ? 'Play it again.' : at ? `The last move was ${moveName(at - 1)}. What comes next?` : 'What is the first move?'}
               </Feedback>}
       actions={over ? <>

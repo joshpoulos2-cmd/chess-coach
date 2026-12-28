@@ -40,7 +40,6 @@
 .line-moves button.on { background: var(--raised-2); font-weight: 700; }
 
 /* Time use and deep review */
-.movestrip button.on .mv-time { color: inherit; }
 .mv-time { margin-left: 4px; font-size: calc(12px * var(--ts-s, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .timebars { flex: none; margin: 0; }
 .timebars svg { display: block; width: 100%; height: 30px; border-radius: 8px; background: var(--raised); touch-action: manipulation; }
@@ -53,7 +52,7 @@
 .timesum h2 { font-size: calc(16px * var(--ts, 1)); }
 .timesum p { font-size: calc(14px * var(--ts, 1)); line-height: 1.4; }
 .deep-run p { font-size: calc(13px * var(--ts, 1)); font-variant-numeric: tabular-nums; }
-.feedback .chip.good, .gf-msg .chips > .chip.good { border: 0; min-height: 32px; }
+.feedback .chip.good { border: 0; min-height: 32px; }
 
 .editor-wrap { position: relative; width: min(100%, 52dvh); margin: 0 auto; flex: none; }
 .editor-wrap .editor { width: 100%; }

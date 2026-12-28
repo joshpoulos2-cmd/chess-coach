@@ -321,7 +321,7 @@ const hangPush=()=>{
  const trade='r2qrbk1/pb1n1ppp/5n2/2pp4/N7/1P1BPN2/PB2QPPP/3R1RK1 b - - 1 14';
  return unit('hang-push','Hanging pawns: time the push','judge when the d-pawn advance in a hanging pair is ready',[
   S(build,'Black’s c5 and d5 pawns hang side by side. They are targets while they stand still, but with a rook on e8 and two bishops behind them, d4 is ready.',{marks:['c5','d5'],arrows:['d5d4']}),
-  T(build,'Tap the two hanging pawns.',['c5','d5'],'No black pawn stands on the b-file or the e-file, so these two can only be helped by pieces.'),
+  T(build,'Tap the two black hanging pawns.',['c5','d5'],'No black pawn stands on the b-file or the e-file, so these two can only be helped by pieces.'),
   L(build,'You are Black. Push, then follow up at the king.',
    ['d5d4','The pawn gains space and opens the b7 bishop’s diagonal.'],'c3b1',
    ['f6h5','The knight heads for the kingside, where White has few defenders.'],'e2f1',

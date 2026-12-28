@@ -8,7 +8,7 @@ import { canSpeak } from '../core/speech';
 import { setReadAloud } from '../ui/Speak';
 import { SOURCE_NAME } from '../core/autoImport';
 import { puzzleText } from '../core/rating';
-import { BEFORE, keepBeforeRestore, listSnapshots, snapshots } from '../core/snapshots';
+import { BEFORE, dayOf, keepBeforeRestore, LATER, listSnapshots, snapshots } from '../core/snapshots';
 import type { Account, AppData, ImportSource, Settings as S } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { pieceUrl } from '../ui/piece';
@@ -108,7 +108,7 @@ export function Backup() {
     setMessage('');
     try {
       if (!(await saveCopy())) return;
-      setMessage('Backup saved. Keep the file in Files or iCloud Drive.');
+      setMessage('File saved. Keep it in Files or iCloud Drive.');
     } catch (e) { setMessage((e as Error).message); }
   };
 
@@ -139,13 +139,14 @@ export function Backup() {
   const last = data.profile.lastBackup;
   return (
     <Page title="Backup" back={() => back('/you')}>
-      <p class="muted">Your progress is stored only on this device. A backup file protects it if the app is deleted.</p>
-      <p class="muted small">A game with a friend that is under way is not in the backup and stays on this phone. Finished games are in it.</p>
+      <p>Your progress saves itself on this phone.</p>
       <section class="panel">
-        <b>{summarise(data, Date.now())}</b>
-        <p class="muted small">{last ? `Last backup ${new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : 'No backup yet.'}</p>
-        <Button variant="primary" icon="share" onClick={() => void exportFile()}>Export backup</Button>
+        <h2>A copy outside the phone</h2>
+        <p class="muted small">Only needed for a new phone, or if you delete the app.</p>
+        <p class="muted small">{summarise(data, Date.now())}{last ? `. Last file saved ${new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''}</p>
+        <Button variant="primary" icon="share" onClick={() => void exportFile()}>Save a file</Button>
         <Button icon="import" onClick={() => input.current?.click()}>Restore from a file</Button>
+        <p class="muted small">A game with a friend that is under way is not in the file and stays on this phone. Finished games are in it.</p>
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => void choose(e.currentTarget.files?.[0])} />
       </section>
       {message && <div class="banner" role="status"><p>{message}</p></div>}
@@ -154,12 +155,13 @@ export function Backup() {
           <h3>Undo to an earlier day</h3>
           <List>
             {days.map((d) => (
-              <Row key={d.day} title={new Date(`${d.day.replaceAll(BEFORE, '')}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (d.day.endsWith(BEFORE) ? ', before you restored' : '')}
-                sub={`Puzzle Elo ${puzzleText(d.data.profile)}, ${d.data.log.length} results`}
+              <Row key={d.day} title={new Date(`${dayOf(d.day)}T12:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+                + (d.day.endsWith(BEFORE) ? ', before you restored' : d.day.endsWith(LATER) ? ', when you left' : '')}
+                sub={`Puzzle Elo ${puzzleText(d.data.profile)}, ${d.data.log.length} ${d.data.log.length === 1 ? 'result' : 'results'}`}
                 onClick={() => setPending(d)} />
             ))}
           </List>
-          <p class="muted small">Copies of how things stood when you first opened the app that day, the last five. They live on this device, so they are not a backup.</p>
+          <p class="muted small">The app makes these copies itself and keeps the last five days of them, on this phone.</p>
         </section>
       )}
       <Button variant="ghost" onClick={() => go('/you')}>Done</Button>

@@ -10,7 +10,6 @@
 
 .story { display: flex; flex-direction: column; gap: 6px; flex: none; }
 .story h2 { font-size: calc(17px * var(--ts, 1)); }
-.story > p { font-size: calc(15px * var(--ts, 1)); }
 .moment { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; }
 .moment b { font-size: calc(15px * var(--ts, 1)); }
 .moment em { font-style: normal; font-size: calc(13px * var(--ts, 1)); font-weight: 650; color: var(--warn); }

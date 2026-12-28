@@ -94,7 +94,7 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
   return (
     <BoardScreen
       title={title} sub={sub} onBack={leave}
-      above={<p class="line">{moveText(item.fen, line.sans)}</p>}
+      above={<p class="line">{moveText(item.fen, line.sans)}</p>} turn={located && !result ? side : undefined}
       board={result
         ? <Board fen={line.end} orientation={side} arrows={[{ from: answer.from, to: answer.to }]} />
         : <Board fen={item.fen} orientation={side}><SquarePicker orientation={side} marks={marks} onPick={tap} /></Board>}
@@ -107,7 +107,7 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
           One that moved in the line above. The board is frozen before those moves.
         </Feedback>
       ) : (
-        <Feedback tone={located.ok ? 'good' : 'bad'} title={`${side === 'white' ? 'White' : 'Black'} to move. Find the best move`}>
+        <Feedback tone={located.ok ? 'good' : 'bad'} title="Find the best move">
           {located.ok ? 'Right square. ' : `It ended on ${homes.join(' or ')}. `}
           Tap the piece's square, then where it goes. {from ? `From ${from}.` : ''}
         </Feedback>

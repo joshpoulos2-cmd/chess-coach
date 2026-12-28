@@ -78,9 +78,9 @@ export function ClockTrainer() {
     };
     return (
       <BoardScreen
-        title="Use your clock" sub={`${done.length + 1} of ${rows.length} · Level ${times.current.level}`} onBack={leave} right={mmss(left)}
-        board={<Board key={done.length} fen={fen} orientation={sideOf(fen)} movable={sideOf(fen)} onMove={move} />}
-        panel={<Feedback title={`${sideOf(fen) === 'white' ? 'White' : 'Black'} to move`}>
+        title="Use your clock" sub={`${done.length + 1} of ${rows.length} · Level ${times.current.level}`} onBack={leave} right={mmss(left)} turn={sideOf(fen)}
+        board={<Board sync={done.length} fen={fen} orientation={sideOf(fen)} movable={sideOf(fen)} onMove={move} />}
+        panel={<Feedback>
           Is this a moment to think, or to get on with it? {rows.length - done.length} {rows.length - done.length === 1 ? 'position' : 'positions'} and {mmss(left)} left.
           <span class="source">{from}</span>
         </Feedback>}

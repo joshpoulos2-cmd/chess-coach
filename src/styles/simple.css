@@ -30,10 +30,6 @@
 .home-card.done i { background: var(--accent); color: var(--on-accent); }
 .home-daily { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--raised); text-align: left; font-size: calc(15px * var(--ts, 1)); }
 .home-daily span { flex: 1; min-width: 0; text-align: right; color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
-.copy-card { gap: 8px; padding: 10px 14px; }
-.copy-card > div { display: flex; gap: 10px; }
-.copy-card .btn { min-height: 44px; }
-.copy-card .btn-primary { flex: 1; }
 .home-go { flex: none; padding: 8px 16px 14px; }
 .home-go .pz-btn { width: 100%; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 12px; }
 
@@ -89,9 +85,7 @@
 .more-chart > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 650; font-size: calc(15px * var(--ts, 1)); }
 .more-chart > span small { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: calc(13px * var(--ts, 1)); }
 .more-chart svg.chart { max-height: 130px; width: 100%; }
-.row-dot, .tab-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #e0473a; flex: none; }
 .tabbar button { position: relative; }
-.tab-dot { position: absolute; top: 8px; left: calc(50% + 9px); }
 .info-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px -8px; border: 0; background: none; color: var(--muted); vertical-align: middle; }
 
 @media (max-height: 700px) {

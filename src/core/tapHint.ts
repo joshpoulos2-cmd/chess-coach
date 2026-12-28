@@ -8,7 +8,7 @@ const COLOUR = { w: 'white', b: 'black' } as const;
  * Level 1 says what kind of square to look for, level 2 the file. `tapped` is empty when Hint was pressed
  * before any tap; `found` are the right squares already tapped, where a question wants several.
  */
-export function tapHint(bite: { fen: string; squares: string[] }, tapped: string, level: 1 | 2, found: string[] = []): string {
+export function tapHint(bite: { fen: string; squares: string[]; sides?: boolean }, tapped: string, level: 1 | 2, found: string[] = []): string {
   const left = bite.squares.filter((s) => !found.includes(s));
   if (level === 2) return `${left.length > 1 ? 'One of them' : 'It'} is on the ${left[0]![0]}-file.`;
   const chess = new Chess(bite.fen, { skipValidation: true });
@@ -16,7 +16,8 @@ export function tapHint(bite: { fen: string; squares: string[] }, tapped: string
   const right = left.map(at);
   const pieces = right.every((p) => !!p);
   const empty = right.every((p) => !p);
-  const colour = pieces && right.every((p) => p!.color === right[0]!.color) ? right[0]!.color : null;
+  // Where choosing the side is the question, its colour is the answer.
+  const colour = pieces && !bite.sides && right.every((p) => p!.color === right[0]!.color) ? right[0]!.color : null;
   if (!tapped) {
     if (empty) return 'Look for an empty square.';
     if (colour) return `Look for a ${COLOUR[colour]} piece.`;

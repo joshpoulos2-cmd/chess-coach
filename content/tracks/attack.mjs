@@ -74,7 +74,7 @@ const castled=[
 ]},
 {id:'attack-h7',title:'Queen and bishop against h7',can:'line up queen and bishop on h7 and remove the piece that guards it',bites:[
  S('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Queen and bishop on one diagonal point at h7. Only the king and the f6 knight guard it, and your other bishop attacks the knight.',['e4h7','g5f6']),
- T('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Tap the only piece, apart from the king, that guards h7.',['f6'],'Take away the f6 knight and h7 has only the king to protect it.'),
+ T('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Tap the only black piece, apart from the king, that guards h7.',['f6'],'Take away the f6 knight and h7 has only the king to protect it.'),
  L('r4rk1/pp2bppp/4pn2/q5B1/4Q3/3B4/PPP2PPP/R4RK1'+W,'Remove the guard of h7.',[
   ['Bxf6','This removes the knight and threatens mate on h7.'],['Qh5','Recapturing on f6 would allow Qxh7 mate, so Black gives up material.'],
   ['Bxe7','You have now won Black\'s knight and dark-squared bishop.']]),

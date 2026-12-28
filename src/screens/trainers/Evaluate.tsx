@@ -36,7 +36,6 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
   const choices = CHOICES[level - 1]!;
   const band = evalBand(cp);
   const right = choices.findIndex((c) => c.bands.includes(band));
-  const turn = fen.split(' ')[1] === 'w' ? 'White' : 'Black';
   const points = level === 1 ? 1 : 2;
 
   const choose = (i: number) => {
@@ -48,10 +47,10 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
 
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave} right={`${turn[0]} to move`}
+      title={title} sub={sub} onBack={leave} turn={fen.split(' ')[1] === 'w' ? 'white' : 'black'}
       board={<Board fen={fen} orientation="white" arrows={chosen === null ? [] : [{ from: best.slice(0, 2), to: best.slice(2, 4) }]} />}
       panel={chosen === null ? <>
-        <p class="ask">{turn} to move. Who is better, and by how much?</p>
+        <p class="ask">Who is better, and by how much?</p>
         <div class={`choices n${choices.length}`}>{choices.map((c, i) => <Button key={c.label} onClick={() => choose(i)}>{c.label}</Button>)}</div>
       </> : (
         <Feedback tone={chosen === right ? 'good' : 'bad'} title={`${NAMES[band + 3]} (${evalText({ cp, mate: null })})`}>

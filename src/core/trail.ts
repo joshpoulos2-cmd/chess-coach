@@ -15,6 +15,14 @@ export function arrive(t: Trail, route: string, known: number | undefined, repla
   return { at, routes };
 }
 
+/** Which side the screen now on show comes in from. The first one, and one tab after another, only fade. */
+export function way(before: Trail, after: Trail): 'forward' | 'back' | 'fade' {
+  const tab = (r: string) => /^\/(home|puzzles|learn|play|more)?$/.test(r);
+  const from = before.routes[before.at], to = after.routes[after.at];
+  if (typeof from !== 'string' || typeof to !== 'string' || (tab(from) && tab(to))) return 'fade';
+  return after.at > before.at ? 'forward' : after.at < before.at ? 'back' : 'fade';
+}
+
 export type Lists = (route: string) => boolean;
 export const listsLessons: Lists = (r) => /^\/(learn(\/|$)|track\/|path\/|roadmap$|search$)/.test(r);
 export const listsPuzzles: Lists = (r) => r === '/puzzles';

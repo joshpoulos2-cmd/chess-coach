@@ -18,7 +18,7 @@ import {
   afterResult, coachElo, demoLine, hints, takeaway, toldBefore, why, TALK, type Draw, type Lesson, type Talk,
 } from '../core/coach';
 import {
-  botThink, clockCategory, flagResult, formatClock, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
+  botThink, clockCategory, flagResult, isFree, newClock, pause, press, remaining, resume, spent, type Timer,
 } from '../core/clock';
 import { addTime } from '../core/times';
 import { getEngine, type Analysis } from '../core/engine';
@@ -26,7 +26,8 @@ import { isBook, loadEco, openingName } from '../core/eco';
 import { afterReply, explain } from '../core/explain';
 import { cached } from '../core/live';
 import { gameRating, ratingOf, uncertainty } from '../core/rating';
-import { abandonGame, lossOnAbandon, movesMade, newId, recordGame } from '../core/record';
+import { abandonGame, lossOnAbandon, movesMade, newId, recordGame, triesOf } from '../core/record';
+import { ratingNow } from '../core/howPlayed';
 import { terminalEval, winDrop } from '../core/review';
 import { moveSound, play } from '../core/sound';
 import { gameBurst } from '../core/cheer';
@@ -40,7 +41,8 @@ import { useBanter } from '../ui/Banter';
 import { Board, type Arrow } from '../ui/Board';
 import { Button, Sheet } from '../ui/common';
 import { EvalBar, evalText } from '../ui/EvalBar';
-import { BarButton, Bubble, GameBar, GameFrame, Status, Strip, useOpening } from '../ui/GameFrame';
+import { BarButton, Bubble, GameBar, GameFrame, Status, useOpening } from '../ui/GameFrame';
+import { MoveNav } from '../ui/MoveNav';
 import { GameOptions } from '../ui/GameOptions';
 import { GameOver, type Over } from '../ui/GameOver';
 import { dropReview } from '../ui/reviewJob';
@@ -212,8 +214,10 @@ function Table({ game }: { game: CurrentGame }) {
     if (clock) frozen.current = { white: left('white'), black: left('black') };
     abort.current.abort();
     const score = result === '1/2-1/2' ? 0.5 : (result === '1-0') === (g.userColor === 'white') ? 1 : 0;
-    const before = ratingOf(store.data.profile, cat).elo;
+    const mineNow = ratingNow(store.data.profile, cat);
+    const before = mineNow.myElo;
     const record: GameRecord = {
+      ...triesOf(g), ...mineNow,
       id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves,
       white: g.userColor === 'white' ? 'You' : opponentName(g),
       black: g.userColor === 'black' ? 'You' : opponentName(g),
@@ -229,9 +233,6 @@ function Table({ game }: { game: CurrentGame }) {
     const lines = linesOf(findBot(g.bot), store.data.profile.settings.swear !== false);
     const chat = store.data.profile.settings.botChat !== false;
     const said = !chat ? undefined : score === 0 ? lines?.win : score === 1 ? lines?.lose : undefined;
-    const mine = g.userColor;
-    const lead = captures(g.startFen, g.moves).lead[mine];
-    const taken = captures(g.startFen, g.moves).taken[mine].length;
     const learned = g.lesson ? takeaway((g.causes ?? []) as Lesson[], movesMade(g)) : null;
     if (g.lesson && movesMade(g) >= 2) void store.commit((tx) => { tx.profile.coachRun = afterResult(tx.profile.coachRun, score); });
     const note = countedNote(store.data.profile, buildCourse(store.data.profile, loadedTracks()).stops, counted.map(Number), g.bot, score)
@@ -242,15 +243,10 @@ function Table({ game }: { game: CurrentGame }) {
     setConfirm(false);
     setView(null);
     setEnding({
-      gameId: g.id, said: learned?.text ?? said, result, me: mine, how: text,
+      gameId: g.id, said: learned?.text ?? said, result, me: g.userColor, how: text,
       ...(learned ? { lesson: { text: learned.text, button: learned.button, go: learned.path ? () => go(learned.path!) : undefined } } : {}),
       ...(note ? { note } : {}),
       rating: g.rated ? { label: `${CATEGORY_NAME[cat]} rating`, now, delta, sure: uncertainty(ratingOf(store.data.profile, cat)) } : null,
-      facts: [
-        ['Moves', String(Math.ceil(g.moves.length / 2))],
-        ['Material', lead > 0 ? `+${lead}` : lead < 0 ? `${lead}` : 'Level'],
-        frozen.current ? ['Time left', formatClock(frozen.current[mine])] : ['Pieces taken', String(taken)],
-      ],
     });
     const burst = gameBurst(counted.length, g.rated, score);
     // A big burst brings its own sound.
@@ -447,7 +443,9 @@ function Table({ game }: { game: CurrentGame }) {
   const showLine = (from: number, line: string[]) => {
     const start = fens[from]!;
     const steps = demoLine(start, line);
-    if (steps.length) setDemo({ from: start, steps, i: 0 });
+    if (!steps.length) return;
+    if (from === ply) gaveAway(start);
+    setDemo({ from: start, steps, i: 0 });
   };
 
   /** The next of the three hints: the idea, then the piece, then the move. */
@@ -464,6 +462,13 @@ function Table({ game }: { game: CurrentGame }) {
       setHinting(false);
     }
   };
+
+  /** The app has just shown the whole move for a position nothing has been played from. */
+  const gaveAway = (shown: string) => void store.commit((tx) => {
+    const c = tx.data.current;
+    if (c?.id !== game.id || c.helped?.includes(shown) || c.tries?.some((t) => t.fen === shown)) return;
+    tx.current({ ...c, helped: [...(c.helped ?? []), shown] });
+  });
 
   const takeback = () => {
     setDemo(null);
@@ -482,6 +487,9 @@ function Table({ game }: { game: CurrentGame }) {
     const firstTurn = game.startFen.split(' ')[1];
     const turnAt = (n: number) => (n % 2 === 0 ? firstTurn : firstTurn === 'w' ? 'b' : 'w');
     do moves.pop(); while (moves.length > (game.from ?? 0) && turnAt(moves.length) !== me);
+    // How your move was first played still counts towards how you played.
+    const undone = game.moves[moves.length];
+    const tries = undone && turnAt(moves.length) === me ? [...(game.tries ?? []), { fen: fens[moves.length]!, uci: undone }] : game.tries;
     grading.current.abort();
     grading.current = new AbortController();
     toGrade.current = null;
@@ -492,7 +500,7 @@ function Table({ game }: { game: CurrentGame }) {
     setHint(null);
     forget(BEAT);
     timer.current = { used: 0, since: null, ply: -1 };
-    void save({ moves, rated: false, ...(clock ? { clock: { ...clock, used: 0, ply: moves.length } } : {}) });
+    void save({ moves, rated: false, ...(tries ? { tries } : {}), ...(clock ? { clock: { ...clock, used: 0, ply: moves.length } } : {}) });
   };
 
   const askHint = async () => {
@@ -563,6 +571,8 @@ function Table({ game }: { game: CurrentGame }) {
   };
 
   const look = (n: number) => { setView(n >= ply ? null : Math.max(0, n)); };
+  /** What the opponent is threatening now, kept while an earlier position is looked at. */
+  const threatened = useRef<{ fen: string; to: string; mate: boolean } | null>(null);
   /** The better move on the board it applied to. */
   const reveal = (from: number, best: string) => {
     setHint({ from: best.slice(0, 2), to: best.slice(2, 4), color: 'blue', ply: from });
@@ -600,17 +610,21 @@ function Table({ game }: { game: CurrentGame }) {
   const bot = findBot(game.bot);
   const oppName = bot?.name ?? (lesson ? 'Coach' : 'Practice bot');
   const oppFace = game.bot ?? 'coach';
-  const openingHere = useOpening(fens.slice(0, at + 1));
-  const note = lesson && myTurn && !checking && !ending && at === ply ? coach.note : null;
+  const openingHere = useOpening(fens);
+  const note = lesson && myTurn && !checking && !ending ? coach.note : null;
   const urgent = note && (note.kind === 'check' || note.kind === 'threat' || note.kind === 'tactic');
-  const hinted = step && step.ply === ply && at === ply && myTurn && !checking && !warning ? step : null;
+  const hinted = step && step.ply === ply && myTurn && !checking && !warning ? step : null;
+  // The last hint names the move, and suggestion arrows draw it.
+  const told = (!!hinted && hinted.level >= hinted.all.length) || (aids.suggest && !!live.a && myTurn && at === ply && !ending);
+  useEffect(() => { if (told) gaveAway(fen); }, [told, fen]);
   /** What is said about your move, once it has been answered, names no capture that can no longer happen. */
   const nowSays = (g: { ply: number; text: string }) => (ply >= g.ply + 2 ? afterReply(g.text, fen) : g.text);
   const lastWasSlip = lesson && graded && (isError(graded.cls) || graded.cls === 'inaccuracy') && graded.ply === ply - 2;
   const slip = coaching && graded && (isError(graded.cls) || graded.cls === 'inaccuracy') && !ending ? graded : null;
   const showing = hint && hint.to && at === hint.ply ? hint : null;
-  const threat = coaching && aids.threats && myTurn && !checking && at === ply ? live.threat : null;
-  const threatened = threat && new Chess(fen).get(threat.to as Square);
+  if (at === ply) threatened.current = live.threat ? { fen, to: live.threat.to, mate: live.threat.mate } : null;
+  const threat = coaching && aids.threats && myTurn && !checking && threatened.current?.fen === fen ? threatened.current : null;
+  const attacked = threat && new Chess(fen).get(threat.to as Square);
   const turnText = checking ? 'Checking your move' : myTurn ? (chess.inCheck() ? 'You are in check' : 'Your move') : 'Thinking';
   const result = <Button onClick={() => setCard(true)}>Result</Button>;
   const endTitle = !ending ? '' : ending.result === '1/2-1/2' ? 'Draw' : (ending.result === '1-0') === (me === 'w') ? 'You won' : 'You lost';
@@ -642,7 +656,6 @@ function Table({ game }: { game: CurrentGame }) {
     if (demo) return <Bubble who="coach" title="A better line">{say(`Watch: ${demo.steps.map((x) => x.san).join(' ')}.`)}</Bubble>;
     if (warning) return gradeBubble(warning.cls, warning.san, say((!takebacks && warning.full) || warning.text));
     if (checking) return <div class="late"><Bubble who="coach" title="Looking at your move" /></div>;
-    if (view !== null && view < ply) return <Status title="Looking back" text="Tap the latest move to carry on." />;
     if (notice) return <Status title={notice} text={turnText} />;
     if (hinted) {
       const h = hinted.all[hinted.level - 1];
@@ -672,12 +685,11 @@ function Table({ game }: { game: CurrentGame }) {
     if (warning) return gradeBubble(warning.cls, warning.san, showing ? `The arrow shows the better move from before ${warning.san}.`
       : (!takebacks && warning.full) || warning.text);
     if (showing && graded) return gradeBubble(graded.cls, sans[graded.ply]!, `The arrow shows the better move from before ${sans[graded.ply]}.`);
-    if (view !== null && view < ply) return <Status title="Looking back" text="Tap the latest move to carry on." />;
     if (notice) return <Status title={notice} text={turnText} />;
     if (slip && !checking) return gradeBubble(slip.cls, sans[slip.ply]!, nowSays(slip));
     if (threat) {
       return <Bubble who="coach" tone="warn" title="Careful">{threat.mate ? 'They are threatening checkmate.'
-        : threatened ? `Your ${NAME[threatened.type]} on ${threat.to} is under threat.` : `Look at what they can do on ${threat.to}.`}</Bubble>;
+        : attacked ? `Your ${NAME[attacked.type]} on ${threat.to} is under threat.` : `Look at what they can do on ${threat.to}.`}</Bubble>;
     }
     if (graded && !checking && !banter?.fresh) return gradeBubble(graded.cls, sans[graded.ply]!, nowSays(graded));
     if (banter?.chat && banter.stale) return <Status title={turnText} text={openingHere} />;
@@ -696,15 +708,10 @@ function Table({ game }: { game: CurrentGame }) {
 
   const canTakeBack = played && myTurn && !checking;
   const options = <BarButton icon="menu" label="Options" onClick={() => setSheet(true)} />;
-  const steps = <>
-    <BarButton icon="back" label="Back" name="Previous move" disabled={at === 0} onClick={() => look(at - 1)} />
-    <BarButton icon="next" label="Forward" name="Next move" disabled={at === ply} onClick={() => look(at + 1)} />
-  </>;
   const bar = ending ? <>
     <BarButton icon="search" label="Review" accent onClick={() => go(`/analysis/${ending.gameId}`, true)} />
     <BarButton icon="refresh" label="Rematch" onClick={rematch} />
     <BarButton icon="plus" label={plan.complete ? 'Continue' : 'New game'} onClick={plan.complete ? plan.next : () => go('/play', true)} />
-    {steps}
   </> : warning ? <>
     {options}
     <BarButton icon="eye" label={lesson ? 'Show me' : 'Show'} disabled={!!demo}
@@ -718,13 +725,11 @@ function Table({ game }: { game: CurrentGame }) {
     {options}
     <BarButton icon="eye" label="Show" disabled={!slip.best} onClick={() => show(slip.ply, slip.best)} />
     {takebacks && <BarButton icon="undo" label="Retry" accent disabled={checking || slip.ply < (game.from ?? 0)} onClick={askUndo} />}
-    {steps}
   </> : lesson && lastWasSlip && graded?.line && !hinted ? <>
     {options}
     <BarButton icon="hint" label="Hint" disabled={!myTurn || checking || hinting} onClick={() => void nextHint()} />
     <BarButton icon="eye" label="Show me" disabled={!!demo || checking} onClick={() => showLine(graded.ply, graded.line!)} />
     {takebacks && <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={askUndo} />}
-    {steps}
   </> : <>
     {options}
     <BarButton icon="hint" label="Hint" disabled={!myTurn || checking || hinting || (!!hinted && hinted.level >= hinted.all.length)}
@@ -732,7 +737,6 @@ function Table({ game }: { game: CurrentGame }) {
     {lesson && hinted && hinted.level >= hinted.all.length && <BarButton icon="eye" label="Show me" disabled={!!demo}
       onClick={() => void coach.look(fen).then((a) => showLine(ply, a.lines[0]?.pv ?? [a.best]), () => {})} />}
     {takebacks && <BarButton icon="undo" label="Undo" disabled={!canTakeBack} onClick={askUndo} />}
-    {steps}
   </>;
 
   const canMove = !ending && !warning && !checking && !demo && at === ply && (myTurn || !!clock);
@@ -762,8 +766,9 @@ function Table({ game }: { game: CurrentGame }) {
         title={oppName} sub={mode} onBack={() => back('/play')}
         right={<Button variant="ghost" icon={settings.sound ? 'speaker' : 'mute'} label={settings.sound ? 'Turn sound off' : 'Turn sound on'}
           onClick={() => void store.commit((tx) => { tx.profile.settings.sound = !settings.sound; })} />}
-        strip={<Strip startFen={game.startFen} sans={sans} at={at} onPick={look} opening={openingHere}
+        nav={<MoveNav startFen={game.startFen} sans={sans} at={at} live={ply} onPick={look} empty={openingHere}
           chip={aids.bar && evalShown && !warning ? evalText(evalShown) : undefined} />}
+        past={at < ply && !showing} present={at < ply ? () => setView(null) : undefined}
         top={row(top)}
         board={<>
           {aids.bar && <div class="gf-eval"><EvalBar value={evalShown} orientation={orientation} on quiet={!!warning} /></div>}

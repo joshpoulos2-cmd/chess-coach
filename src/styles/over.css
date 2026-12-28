@@ -1,0 +1,28 @@
+/* The figures on the card when a game ends. Each keeps its size while it is worked out, so nothing moves. */
+.over-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.over-fig { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 54px; padding: 5px 2px; border: 0; border-radius: 10px; background: var(--raised-2); text-align: center; }
+button.over-fig:active:not(:disabled) { background: var(--line); }
+.over-fig b { display: flex; align-items: baseline; justify-content: center; gap: 4px; font-size: calc(21px * var(--ts-s, 1)); font-weight: 800; line-height: calc(26px * var(--ts-s, 1)); white-space: nowrap; }
+.over-fig b.in { animation: fade 0.6s; }
+.over-fig b.none { font-size: calc(16px * var(--ts-s, 1)); color: var(--muted); font-weight: 700; }
+.over-fig span { font-size: calc(12px * var(--ts-s, 1)); color: var(--muted); line-height: 1.25; }
+.over-fig em { font-style: normal; font-size: calc(13px * var(--ts-s, 1)); font-weight: 750; color: var(--muted); }
+.over-fig em.up { color: var(--accent); }
+.over-fig em.down { color: var(--bad); }
+.shimmer { width: 52px; height: calc(20px * var(--ts-s, 1)); margin-block: calc(3px * var(--ts-s, 1)); border-radius: 6px; background: linear-gradient(100deg, var(--line) 30%, var(--raised) 50%, var(--line) 70%) 0 0 / 300% 100%; animation: shimmer 1.3s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.over-why { position: absolute; inset: 0; border: 0; border-radius: 10px; background: none; }
+.over-fig small { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 2; width: 210px; padding: 8px 10px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: calc(12px * var(--ts, 1)); line-height: 1.35; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); animation: rise 0.18s ease-out; }
+.over-counts { display: flex; justify-content: center; gap: 16px; height: 22px; list-style: none; opacity: 0; }
+.over-counts.in { opacity: 1; transition: opacity 0.6s; }
+.over-counts li { display: flex; align-items: center; gap: 4px; font-size: calc(15px * var(--ts-s, 1)); font-weight: 750; }
+@media (max-height: 700px) {
+  .over-card { gap: 7px; padding-top: 10px; }
+  .over-card h2 + p { margin-top: -6px; }
+  .over-face .avatar { width: 44px; height: 44px; }
+  .over-faces > strong { line-height: calc(44px * var(--ts, 1)); }
+}
+@media (max-width: 359px) {
+  .over-card { padding-inline: 12px; }
+  .over-fig b { font-size: calc(19px * var(--ts-s, 1)); }
+}

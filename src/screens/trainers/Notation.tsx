@@ -98,7 +98,7 @@ function MoveQuestion({ item, title, sub, onScore, onNext, nextLabel }: ItemProp
   const seen = item.kind === 'name' || given !== null;
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave}
+      title={title} sub={sub} onBack={leave} turn={item.kind === 'play' && !given ? color : undefined}
       board={<Board fen={seen ? after.fen() : item.fen} orientation={item.orientation} lastMove={seen ? [move.from, move.to] : null}
         arrows={seen ? [{ from: move.from, to: move.to, color: 'blue' }] : []}
         movable={item.kind === 'play' && !given ? color : false} onMove={onMove} />}
@@ -107,7 +107,7 @@ function MoveQuestion({ item, title, sub, onScore, onNext, nextLabel }: ItemProp
           {item.san} means: {spoken(item.san)}.
         </Feedback>
         : item.kind === 'play'
-          ? <Feedback title={`Play ${item.san}`}>For {color === 'white' ? 'White' : 'Black'}.</Feedback>
+          ? <Feedback title={`Play ${item.san}`} />
           : <>
             <p class="ask">{color === 'white' ? 'White' : 'Black'} just played. How is it written?</p>
             <div class="choices">{item.options.map((s) => <Button key={s} onClick={() => give(s)}>{s}</Button>)}</div>

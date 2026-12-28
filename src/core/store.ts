@@ -307,6 +307,7 @@ export class Store {
       studies: (all) => { data.studies = all; touchedStudies = true; },
       uncard: (id) => { delete data.cards[id]; ops.push({ s: 'uncard', key: id }); },
     });
+    data.profile.savedAt = Date.now();
     ops.push({ s: 'kv', key: 'schema', value: SCHEMA }, { s: 'kv', key: 'profile', value: data.profile });
     if (touchedCurrent) ops.push({ s: 'kv', key: 'current', value: data.current });
     if (touchedStudies) ops.push({ s: 'kv', key: 'studies', value: data.studies });
@@ -348,7 +349,7 @@ export class Store {
   private enqueue(job: () => Promise<void>) {
     if (!this.writable) return this.queue;
     this.queue = this.queue.then(job).catch((e: Error) => {
-      this.error = `Progress is not being saved on this device. Export a backup. ${e.message}`;
+      this.error = `Progress is not being saved on this device. Save a file from the Backup page. ${e.message}`;
       this.emit();
     });
     return this.queue;

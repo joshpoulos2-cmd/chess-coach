@@ -10,6 +10,7 @@ import { Count } from './Count';
 import { cheering, runMilestone } from '../core/cheer';
 import { Icon, type IconName } from './icons';
 import { pieceUrl } from './piece';
+import { KingPic } from './TurnChip';
 import '../styles/puzzles.css';
 
 export const prefs = (p: Profile) => p.puzzlePrefs ?? { difficulty: 0 as const, side: 'any' as const };
@@ -25,23 +26,13 @@ export function Figurine({ san, color }: { san: string; color: Color }) {
   );
 }
 
-/** The line above the board: a round badge, the move and a word about it. */
-export function Verdict({ tone, san, color, title }: { tone: 'good' | 'bad' | 'info'; san?: string; color: Color; title: string }) {
+/** The line above the board: the move and a word about it, after your king until the puzzle is over, then a round badge. */
+export function Verdict({ tone, san, color, title, over }: { tone: 'good' | 'bad' | 'info'; san?: string; color: Color; title: string; over?: boolean }) {
   return (
     <div class={`verdict ${tone}`}>
-      <i><Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'close' : 'hint'} size={16} /></i>
+      {over ? <i><Icon name={tone === 'good' ? 'check' : tone === 'bad' ? 'close' : 'hint'} size={16} /></i> : <KingPic color={color} />}
       {san && <Figurine san={san} color={color} />}
       <strong>{title}</strong>
-    </div>
-  );
-}
-
-/** The line above the board while it is your turn: a square in your colour and whose move it is. */
-export function ToMove({ color, text }: { color: Color; text?: string }) {
-  return (
-    <div class="to-move">
-      <i class={color} aria-hidden="true" />
-      <strong>{color === 'white' ? 'White' : 'Black'} to move</strong>{text && <span>{text}</span>}
     </div>
   );
 }

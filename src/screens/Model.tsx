@@ -12,6 +12,7 @@ import { recordModel, recordQuestion } from '../core/record';
 import { play } from '../core/sound';
 import { Board, type Arrow } from '../ui/Board';
 import { BoardScreen, Button, Feedback } from '../ui/common';
+import { MoveNav } from '../ui/MoveNav';
 import { usePlanStep } from '../ui/PlanNext';
 
 const MAX_MISSES = 3;
@@ -34,7 +35,6 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
   const [rev, setRev] = useState(0);
   const abort = useRef(new AbortController());
   const saved = useRef(false);
-  const strip = useRef<HTMLDivElement>(null);
   const plan = usePlanStep('model');
   useEffect(() => () => abort.current.abort(), []);
 
@@ -60,12 +60,6 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
     if (at && at.pos === pos && at.far === far && at.found === found) return;
     void pause(store, keepAs, { fen: START_FEN, moves: line.slice(0, far).map((m) => m.uci), n: pos, found });
   }, [pos, far, found]);
-
-  useEffect(() => {
-    const el = strip.current;
-    const on = el?.querySelector<HTMLElement>('.on');
-    if (el && on) el.scrollLeft = on.offsetLeft - el.offsetLeft - el.clientWidth / 2;
-  }, [pos]);
 
   const show = (n: number) => {
     setPos(n);
@@ -156,7 +150,6 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
   };
 
   const arrows: Arrow[] = question && hinted && coming ? [{ from: coming.from, color: 'blue' }] : [];
-  const moveName = (i: number) => `${i % 2 === 0 ? `${i / 2 + 1}. ` : ''}${line[i]!.san}`;
   const score = asked ? `You found ${found} of ${asked}` : 'Game finished';
 
   let body;
@@ -175,7 +168,7 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
     const retry = note && (misses > 0 || note.tone === 'warn') ? note : null;
     const before = retry ? question : note ? `${note.title}. ${note.text}` : last?.comment;
     body = <>
-      <Feedback tone={retry?.tone ?? 'info'} title={retry?.title ?? `Find ${turn === 'white' ? "White's" : "Black's"} move`}>
+      <Feedback tone={retry?.tone ?? 'info'} title={retry?.title}>
         {retry?.text ?? question}
       </Feedback>
       {before && <p class="muted small">{before}</p>}
@@ -190,29 +183,21 @@ function Viewer({ game, onRestart }: { game: ModelGame; onRestart: () => void })
 
   return (
     <BoardScreen
-      title={game.title} sub={`${game.white} vs ${game.black}, ${game.place ? `${game.place} ` : ''}${game.year}`} onBack={() => back('/learn/games')}
-      board={<Board key={rev} fen={fen} orientation={game.side}
+      title={game.title} sub={`${game.white} vs ${game.black}, ${game.place ? `${game.place} ` : ''}${game.year}`} onBack={() => back('/learn/games')} turn={question && !checking ? turn : undefined}
+      board={<Board sync={rev} fen={fen} orientation={game.side}
         lastMove={tried ? [tried.from, tried.to] : last ? [last.from, last.to] : null}
         movable={question && !checking ? turn : false} onMove={(u) => void onMove(u)} arrows={arrows} />}
       panel={<>
-        {far > 0 && !(end && far === line.length) && (
-          <div class="strip" ref={strip}>
-            {line.slice(0, far).map((_, i) => (
-              <button type="button" key={i} class={i === pos - 1 ? 'on' : ''} disabled={checking} onClick={() => show(i + 1)}>{moveName(i)}</button>
-            ))}
-          </div>
-        )}
         {body}
       </>}
+      nav={<MoveNav startFen={START_FEN} sans={line.slice(0, far).map((m) => m.san)} at={pos} disabled={checking} onPick={show} />}
       actions={end ? <>
-        <Button icon="back" label="Previous move" onClick={() => show(pos - 1)} />
         <Button icon="search" label="Analyse" onClick={() => go(analyseLink(START_FEN, line.map((m) => m.uci)))} />
         <Button icon="refresh" onClick={onRestart}>Again</Button>
         {plan.complete
           ? <Button variant="primary" onClick={plan.next}>Continue plan</Button>
           : <Button variant="primary" onClick={() => back('/learn/games')}>Done</Button>}
       </> : <>
-        <Button icon="back" label="Previous move" disabled={!pos || checking} onClick={() => show(pos - 1)} />
         {question ? <>
           {hinted
             ? <Button onClick={reveal} disabled={checking}>Show move</Button>

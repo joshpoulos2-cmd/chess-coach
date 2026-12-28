@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { loseOwnership } from './core/owner';
-import { arrive, listsLessons, stepsBack, type Lists, type Trail } from './core/trail';
+import { arrive, listsLessons, stepsBack, way, type Lists, type Trail } from './core/trail';
 import { idbBackend, Store } from './core/store';
 
 export const store = new Store(idbBackend());
@@ -31,11 +31,17 @@ export const go = (path: string, replace = false) => {
 // the arrow goes to the list of lessons.
 let trail: Trail = { at: -1, routes: [] };
 let replacing = false;
+let settled = 0;
 const here = () => location.hash.slice(1) || '/';
 function note() {
   const known = (history.state as { n?: number } | null)?.n;
+  const before = trail;
   trail = arrive(trail, here(), known, replacing);
   replacing = false;
+  // Only for the screen about to open: one that changes inside itself afterwards does not slide in again.
+  document.documentElement.dataset.way = way(before, trail);
+  clearTimeout(settled);
+  settled = window.setTimeout(() => { delete document.documentElement.dataset.way; }, 300);
   if (known === undefined) history.replaceState({ ...history.state, n: trail.at }, '');
   try { sessionStorage.setItem('trail', JSON.stringify(trail.routes)); } catch { /* Shut: the list lasts as long as the page. */ }
 }

@@ -49,7 +49,7 @@ function convert(raw: TrackBite, id: string): Bite {
       return { id, k: 'choice', fen: raw.fen, ask: raw.ask, options: raw.options, answer: raw.answer, why: raw.why };
     case 'tap':
       if (!raw.squares.length) throw new Error(`Nothing to tap in ${raw.fen}`);
-      return { id, k: 'tap', fen: raw.fen, ask: raw.ask, squares: raw.squares, why: raw.why };
+      return { id, k: 'tap', fen: raw.fen, ask: raw.ask, squares: raw.squares, why: raw.why, sides: raw.sides };
     case 'play':
       return { id, k: 'play', fen: raw.fen, ask: raw.ask, goal: raw.goal, maxMoves: raw.maxMoves };
   }

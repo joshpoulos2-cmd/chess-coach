@@ -1,4 +1,4 @@
-.page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(14px + env(safe-area-inset-top)) 16px 28px; display: flex; flex-direction: column; gap: 16px; animation: fade 0.18s; }
+.page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(14px + env(safe-area-inset-top)) 16px 28px; display: flex; flex-direction: column; gap: 16px; }
 .page > * { flex-shrink: 0; }
 .page-sub { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 .page-head { display: flex; align-items: center; gap: 6px; min-height: 48px; }
@@ -12,7 +12,7 @@
 .tabbar button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: calc(12px * var(--ts-s, 1)); font-weight: 600; transition: color 0.15s; }
 .tabbar button.on { color: var(--accent); }
 
-.bs { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); animation: fade 0.18s; }
+.bs { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
 .bs-head { display: flex; align-items: center; gap: 4px; padding: 0 4px; height: 56px; flex: none; }
 .bs-title { flex: 1; min-width: 0; text-align: center; }
 .bs-title h1 { font-size: calc(17px * var(--ts-s, 1)); line-height: 1.25; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -22,6 +22,7 @@
 .bs-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 4px; display: flex; flex-direction: column; gap: 8px; }
 .bs-actions { flex: none; display: flex; gap: 10px; padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); min-height: 70px; }
 .bs-actions > * { flex: 1; }
+.bs:has(> .movenav) .bs-board { width: min(100%, calc(100dvh - 340px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 .bs-actions > .btn-icon { flex: 0 0 50px; }
 /* The way back is only as wide as it needs, and takes a second line before the others are squeezed. */
 .bs-actions > .step-back { flex: 0 1 auto; white-space: normal; padding: 0 10px; line-height: 1.15; }
@@ -117,7 +118,7 @@
 .sets-row img { width: 44px; height: 44px; display: block; }
 .setting { display: flex; flex-direction: column; gap: 7px; }
 
-.welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); animation: fade 0.2s; }
+.welcome { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
 .welcome > * { flex-shrink: 0; }
 .welcome .grow { flex: 1; }
 .welcome img.mark { width: 76px; height: 76px; border-radius: 18px; }
@@ -134,10 +135,6 @@
 .level-head svg { color: var(--muted); transition: transform 0.15s; }
 .level-head[aria-expanded='true'] svg { transform: rotate(90deg); }
 
-.strip { display: flex; gap: 2px; overflow-x: auto; flex: none; scrollbar-width: none; }
-.strip::-webkit-scrollbar { display: none; }
-.strip button { flex: none; min-height: 44px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-size: calc(15px * var(--ts, 1)); white-space: nowrap; }
-.strip button.on { background: var(--raised-2); color: var(--text); font-weight: 700; }
 .takeaways { padding-left: 20px; margin-top: 6px; color: var(--muted); font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
 
 .times { display: flex; flex-direction: column; gap: 10px; }
@@ -200,18 +197,8 @@
 .aid .segmented { flex: 0 0 132px; }
 
 /* The move buttons are 44px to touch; the padding is not painted, so they look as small as before. */
-.movestrip { display: flex; gap: 2px; overflow-x: auto; flex: none; white-space: nowrap; scrollbar-width: none; font-size: calc(15px * var(--ts, 1)); position: relative; z-index: 2; margin-block: -7px; }
-.movestrip span { color: var(--muted); align-self: center; padding-left: 6px; }
-.movestrip button .dot { display: inline-block; margin-right: 4px; vertical-align: 1px; }
-.movestrip button { border: 0; background: none; padding: 7px 7px; min-height: 44px; min-width: 44px; border-radius: 14px; background-clip: content-box; }
-.movestrip button.on { background-color: var(--raised-2); font-weight: 700; }
 .class-icon { flex: none; }
 
-.counts { width: 100%; border-collapse: collapse; font-size: calc(14px * var(--ts, 1)); }
-.counts th, .counts td { padding: 3px 4px; text-align: center; font-variant-numeric: tabular-nums; }
-.counts th:first-child { text-align: left; font-weight: 500; }
-.counts th:first-child span { display: inline-flex; align-items: center; gap: 7px; }
-.counts thead th { color: var(--muted); font-size: calc(13px * var(--ts, 1)); }
 
 .editor { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 52dvh); margin: 0 auto; flex: none; }
 .editor button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; }
@@ -229,8 +216,6 @@
 .bs:has(.player-row) .bs-actions { min-height: 60px; padding-top: 5px; padding-bottom: calc(7px + env(safe-area-inset-bottom)); gap: 7px; }
 .bs:has(.player-row) .feedback strong { font-size: calc(16px * var(--ts-s, 1)); }
 .bs:has(.player-row) .feedback p { margin-top: 1px; font-size: calc(14px * var(--ts-s, 1)); line-height: 1.3; }
-.bs:has(.player-row) .movestrip { margin-block: -9px; }
-.bs:has(.player-row) .movestrip button { padding-block: 9px; }
 .bs:has(.player-row) .graph { height: 34px; }
 
 
@@ -266,9 +251,9 @@
 .bite-bar i { display: block; height: 100%; border-radius: 9px; background: var(--accent); transition: width 0.3s ease-out; }
 /* Bigger words need a taller strip for their two lines, and the board gives up the same room. */
 .bite { --bite-more: calc((var(--ts-s, 1) - 1) * 90px); }
-.bite-head { flex: none; height: calc(58px + var(--bite-more)); padding: 0 14px; display: flex; flex-direction: column; justify-content: center; }
+.bite-head { flex: none; height: calc(58px + var(--bite-more)); padding: 0 14px; display: flex; flex-direction: column; }
 .bite-head h1 { font-size: calc(18px * var(--ts-s, 1)); line-height: 1.25; }
-.bite-head p { color: var(--muted); font-size: calc(14px * var(--ts-s, 1)); line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bite-head p { margin-block: auto; color: var(--muted); font-size: calc(14px * var(--ts-s, 1)); line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* Smaller than in a game, so three answers fit under it on a small phone. */
 .bite .bs-board { width: min(100%, calc(100dvh - 292px - var(--bite-more) - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
 .bite .bs-head { height: 44px; }

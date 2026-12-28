@@ -58,12 +58,12 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
 
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave} right={result ? undefined : `0:${String(left).padStart(2, '0')}`}
-      board={<Board key={rev} fen={fen} orientation={color} movable={result ? false : color} onMove={onMove}
+      title={title} sub={sub} onBack={leave} turn={result ? undefined : color} right={result ? undefined : `0:${String(left).padStart(2, '0')}`}
+      board={<Board sync={rev} fen={fen} orientation={color} movable={result ? false : color} onMove={onMove}
         arrows={result && !result.ok ? [{ from: answer.from, to: answer.to }] : []} />}
       panel={result
         ? <Feedback tone={result.ok ? 'good' : 'bad'} title={result.title}>{item.why}</Feedback>
-        : <Feedback title={`${color === 'white' ? 'White' : 'Black'} to move`}>Find the best move before the time runs out.<span class="source">{item.from}</span></Feedback>}
+        : <Feedback>Find the best move before the time runs out.<span class="source">{item.from}</span></Feedback>}
       actions={result ? <Button variant="primary" onClick={onNext}>{nextLabel}</Button> : null}
     />
   );

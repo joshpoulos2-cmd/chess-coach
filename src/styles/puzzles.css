@@ -1,5 +1,5 @@
 /* The solving screen. Header 44, line 44, score 50 and buttons 68 are fixed; the text under the score takes what is left. */
-.ps { --puzzle: #f08a3c; --puzzle-edge: #bf6320; --bar: #f7cf46; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); animation: fade 0.18s; }
+.ps { --puzzle: #f08a3c; --puzzle-edge: #bf6320; --bar: #f7cf46; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
 .ps-head { height: 44px; flex: none; display: flex; align-items: center; padding: 0 4px; }
 .ps-head .btn-ghost { min-height: 44px; }
 .ps-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left; }
@@ -12,12 +12,7 @@
 .ps-line { flex: none; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; font-size: calc(17px * var(--ts, 1)); white-space: nowrap; overflow: hidden; transition: background 0.15s; }
 .ps-line.good { background: #3f7a24; color: #fff; }
 .ps-line.bad { background: #a83c30; color: #fff; }
-.to-move { display: flex; align-items: center; gap: 9px; }
-.to-move i { width: 20px; height: 20px; border-radius: 4px; border: 2px solid #8b8d84; }
-.to-move i.white { background: #fff; }
-.to-move i.black { background: #1b1a18; }
-.to-move strong { font-size: calc(18px * var(--ts, 1)); }
-.to-move span { color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
+.ps-line .turn-chip { align-self: center; font-size: min(calc(18px * var(--ts, 1)), 5.4vw); }
 
 .ps-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 14px 10px; font-size: calc(15px * var(--ts, 1)); line-height: 1.4; }
 .ps-text p + p { margin-top: 6px; }
@@ -47,7 +42,7 @@
 .ps-bar { flex: none; min-height: calc(68px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; padding: 0 8px env(safe-area-inset-bottom); }
 .ps-bar > .btn { flex: 1; min-width: 0; height: 48px; white-space: nowrap; padding: 0 4px; gap: 4px; font-size: calc(15px * var(--ts, 1)); }
 .act { flex: none; width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--muted); font-size: calc(12px * var(--ts-s, 1)); font-weight: 600; line-height: 1.15; text-align: center; }
-.act:active:not(:disabled) { color: var(--text); transform: translateY(2px); }
+.act:active:not(:disabled) { color: var(--text); }
 .act:disabled { opacity: 0.4; }
 .ps-bar > .act:first-child:nth-last-child(2), .ps-bar > .act:first-child:nth-last-child(2) ~ .act { flex: 1; }
 .ps-bar > .gap { flex: 1; }

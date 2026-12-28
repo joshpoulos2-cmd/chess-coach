@@ -14,7 +14,7 @@ import { Board } from '../ui/Board';
 import { BoardScreen, Button, Feedback, Page, Segmented, Sheet } from '../ui/common';
 import { EvalBar, evalText } from '../ui/EvalBar';
 import { Explorer } from '../ui/Explorer';
-import { MoveStrip } from '../ui/MoveStrip';
+import { MoveNav } from '../ui/MoveNav';
 import { Overlay } from '../ui/Overlay';
 import { pieceUrl } from '../ui/piece';
 import { captures, PlayerRow } from '../ui/PlayerRow';
@@ -183,15 +183,13 @@ export function BoardLab({ args }: { args: string[] }) {
               <button type="button" class={`chip${tree.inSide ? ' good' : ''}`} onClick={() => setTree({ ...tree, inSide: true, cursor: tree.side!.at + 1 })}>Variation</button>
             </div>
           )}
-          {sans.length > 0 && <MoveStrip startFen={tree.start} sans={sans} at={at} from={tree.inSide ? tree.side!.at : 0} onPick={step} />}
           {grade && sans[at - 1]
             ? <div class="feedback info"><strong><ClassIcon cls={grade} />{sans[at - 1]}: {CLASS_NAME[grade]}</strong></div>
             : <Feedback title={message || (sans.length ? '' : 'Move either side')}>{sans.length ? '' : 'Or load a position from the menu.'}</Feedback>}
         </>}
+        nav={<MoveNav startFen={tree.start} sans={sans} at={at} onPick={step} />}
         actions={<>
           <Button icon="aids" label="Aids" onClick={() => setSheet('aids')} />
-          <Button icon="back" label="Undo" disabled={at === 0} onClick={() => step(at - 1)} />
-          <Button icon="next" label="Redo" disabled={at >= sans.length} onClick={() => step(at + 1)} />
           <Button icon="flip" label="Flip board" onClick={() => setFlipped(!flipped)} />
           <Button icon="menu" label="Board menu" onClick={() => setSheet('menu')} />
         </>}

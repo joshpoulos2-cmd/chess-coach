@@ -1,10 +1,10 @@
 import { Chess } from 'chess.js';
-import { posKey, replay, sanOf, uciOf } from './chess';
+import { posKey, replay, sanOf, tryMove, uciOf } from './chess';
 import { isError, judge, praise, winDrop, winPercent } from './classify';
 import { mateCp, type Analysis, type Engine } from './engine';
 import { heard, why as reasons, type Generic } from './coach';
 import { explain } from './explain';
-import type { Color, Evaluation, GameReview, ReviewedMove } from './types';
+import type { Color, Evaluation, Game, GameReview, ReviewedMove, Tried } from './types';
 
 export { winDrop, winPercent };
 export const moveAccuracy = (drop: number) =>
@@ -73,22 +73,40 @@ export function buildReview(
   return { evals: positions.map(({ cp, mate }) => ({ cp, mate })), moves: out, accuracy: { white: average('w'), black: average('b') } };
 }
 
+/** Moves taken back that are looked at: enough for any real game. */
+const MOST_TRIES = 20;
+
 export async function analyseGame(
   engine: Engine, startFen: string, moves: string[], isBook: (key: string) => boolean,
   onProgress: (done: number, total: number) => void, signal: AbortSignal,
-  { deepMs, background }: { deepMs?: number; background?: boolean } = {},
+  { deepMs, background, tries = [] }: { deepMs?: number; background?: boolean; tries?: Game['tries'] } = {},
 ): Promise<GameReview> {
   const { fens } = replay(startFen, moves);
   const movetime = deepMs ?? reviewMovetime(fens.length);
   const positions: Analysis[] = [];
-  for (const [i, fen] of fens.entries()) {
+  const taken = tries.slice(0, MOST_TRIES), total = fens.length + taken.length;
+  const look = async (fen: string): Promise<Analysis> => {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const end = terminalEval(fen);
-    positions.push(end ? { ...end, best: '', lines: [] } : await engine.analyse(fen, { movetime, multipv: 2, signal, background }));
-    onProgress(i + 1, fens.length);
+    return end ? { ...end, best: '', lines: [] } : engine.analyse(fen, { movetime, multipv: 2, signal, background });
+  };
+  for (const [i, fen] of fens.entries()) {
+    positions.push(await look(fen));
+    onProgress(i + 1, total);
+  }
+  const tried: Tried[] = [];
+  for (const [n, t] of taken.entries()) {
+    const at = fens.indexOf(t.fen);
+    const before = at >= 0 ? positions[at]! : await look(t.fen);
+    const next = new Chess(t.fen);
+    if (tryMove(next, t.uci)) {
+      const drop = t.uci === before.best ? 0 : winDrop(before, await look(next.fen()), t.fen.split(' ')[1] as 'w' | 'b');
+      tried.push({ fen: t.fen, uci: t.uci, cp: before.cp, drop });
+    }
+    onProgress(fens.length + n + 1, total);
   }
   const review = buildReview(startFen, moves.slice(0, fens.length - 1), positions, isBook);
-  return deepMs ? { ...review, deep: true } : review;
+  return { ...review, ...(tried.length ? { tries: tried } : {}), ...(deepMs ? { deep: true } : {}) };
 }
 
 /** Indices of the user's biggest mistakes, worst first. */

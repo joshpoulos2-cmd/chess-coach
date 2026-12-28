@@ -78,7 +78,7 @@ M('3r4/pb1r2pk/1pq1p2p/4Pp2/8/2P1QP1R/PPB2K1P/6R1 w - - 7 30','White to move. Us
 
 U('attack-b-h6','Sacrifices on h6 and g6','tear away the pawns and count the attackers left',
 S(H6,'A piece given on h6 or g6 tears the cover away. It pays only if enough attackers are left. Count them before you give anything.',undefined,['h6','g7']),
-T(H6,'Tap both helpers: the one that can take on h6 and the one that then jumps to f6.','h3 d5','The rook takes and the knight follows with check. The queen is already close by.'),
+T(H6,'Tap both white helpers: the one that can take on h6 and the one that then jumps to f6.','h3 d5','The rook takes and the knight follows with check. The queen is already close by.'),
 L(H6,'Rip the pawn away and bring the knight in.',
  'h3h6|The rook is offered to pull the g7 pawn away.','g7h6',
  'd5f6|The knight gives check. The king is so bare that Black gives up the queen for it.','d8f6',
@@ -237,7 +237,7 @@ L('r6k/ppp4p/3qB1pB/8/8/3P3Q/P1P1n1Pb/5R1K w - - 0 22','The black dark bishop is
 M('r3r1k1/p1n1p2p/qpp1n1pB/4P3/5Q2/6P1/PPP2R1P/5RK1 w - - 2 25','White to move. The bishop on h6 is your anchor.','f4f7',
  'Look for checks that bring the king into the corner where your bishop can reach it.',
  'After Qf7+ Kh8 Bg7+ Nxg7 Qf8+, the two rooks on the f-file finish the mate.'),
-T('2rq1rk1/pp1bppb1/3p1np1/4n2p/3NP2P/1BN1BP2/PPPQ2P1/2KR3R w - - 0 13','Here the dark squares are not yours yet. Tap the piece to trade off.','g7','While the bishop stands on g7, the holes beside the king do not exist. Swap it first.'),
+T('2rq1rk1/pp1bppb1/3p1np1/4n2p/3NP2P/1BN1BP2/PPPQ2P1/2KR3R w - - 0 13','Here the dark squares are not yours yet. Tap the black piece to trade off.','g7','While the bishop stands on g7, the holes beside the king do not exist. Swap it first.'),
 L('r1r3k1/3q1ppp/b3p3/n1p1P1BQ/p2p3P/P1nP2PB/2PN1P2/R3R1K1 w - - 2 23','From a model game. Black\'s dark bishop is gone. Move in.',
  'g5f6|The bishop plants itself in the hole in front of the king.','d7e8',
  'd2e4|The knight joins and will trade off the black knight that annoys you.','g7g6|Black blocks the queen, but this leaves even more dark holes.',
@@ -269,7 +269,7 @@ L('r1bq1rk1/1pp3b1/p2p2n1/3Pp2p/2P1P1nP/P1N2NB1/1P1QB3/2KR3R b - - 2 21','The sa
 
 U('attack-b-all','Bring the last piece','find the piece that is not playing and use it',
 S(IDLE,'Your queen alone cannot mate. Look round the board for a piece that is not yet playing, and find it a road to the king.',undefined,['f1','g7']),
-T(IDLE,'Tap the rook that can swing over to the g-file by way of f3.','f1','The rook on f1 has an open road. It goes up to f3 and then across.'),
+T(IDLE,'Tap the white rook that can swing over to the g-file by way of f3.','f1','The rook on f1 has an open road. It goes up to f3 and then across.'),
 L(IDLE,'Lift the rook and bring it over.',
  'f1f3|The rook climbs to the third rank, ready to cross.','g8f7',
  'f3g3|It arrives on the g-file and hits the black queen.','g4e2',

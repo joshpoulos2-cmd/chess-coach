@@ -68,7 +68,7 @@ L('rnbqkbnr/pppp2pp/5p2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3','Black guard
 M('r1bq1rk1/pp2bppp/2n1p3/3pP2Q/3P4/3B4/PP3PPP/RNB2RK1 b - - 0 10','Queen and bishop aim at h7. Which pawn move holds?','g7g6','Block the bishop and attack the queen in one go.','g6 shuts the bishop out and hits the queen. h6 allows a sacrifice, and f6 allows mate.'),
 M('r1bq1rk1/pp1n1ppp/4p3/2ppP2Q/3P4/3B4/PPP2PPP/R1B2RK1 b - - 0 10','Again h7 is the target. This time choose a different block.','f7f5','Which pawn can cut the line before it reaches h7?','f5 blocks the bishop, and if White takes it in passing your knight recaptures and guards h7.'),
 C('r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 0 7','Why is a push like g4 near your king so costly?',['Pawns never go back, so the squares stay weak','The king is not allowed to move after it','Your rooks can no longer connect'],0,'A piece can return. A pawn cannot, and the squares it used to guard stay unguarded.'),
-T('r1bq1rk1/pp2bppp/2n1p3/3pP2Q/3P4/3B4/PP3PPP/RNB2RK1 b - - 0 10','Tap the pawn that must not go to f6 here.','f7','After f6, Qxh7 is check, the king goes to f7 and Bg6 is mate.')),
+T('r1bq1rk1/pp2bppp/2n1p3/3pP2Q/3P4/3B4/PP3PPP/RNB2RK1 b - - 0 10','Tap the black pawn that must not go to f6 here.','f7','After f6, Qxh7 is check, the king goes to f7 and Bg6 is mate.')),
 
 U('defence-king-knight','The guard on f6 or f3','keep a knight near your king and use it to chase attackers',
 S('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 w - - 0 7','A knight on f6 guards h7 and h5. A knight on f3 does the same job for White on h2 and h4.',['f6h7','f6h5','f3h2','f3h4']),

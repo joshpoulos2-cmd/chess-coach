@@ -4,6 +4,7 @@ import { go, leave, leaveTarget, store } from '../app';
 import { buildCourse } from '../core/course';
 import { loadedTracks } from '../core/tracks';
 import { Button } from './common';
+import { Practise } from './Practise';
 import type { Previous } from './usePrevious';
 import '../styles/intro.css';
 
@@ -38,15 +39,15 @@ export function Onward({ done, plan, onPlay, onAgain, onPractise, previous }: {
           {moved && <p>Next chapter: {next.chapter.title}. {next.chapter.say}</p>}
         </div>
       ))}
-      {next && <Button variant="primary" block onClick={() => go(next.to, true)}>Next: {next.title}</Button>}
+      {next && <div class="next-on"><Button variant="primary" block onClick={() => go(next.to, true)}>Next: {next.title}</Button></div>}
       {plan.complete && <Button block onClick={plan.next}>Continue plan</Button>}
-      <div class="onward-two">
-        <Button icon="refresh" onClick={onAgain}>Do it again</Button>
-        {previous && <Button onClick={() => go(previous.to, true)} label={`Previous lesson: ${previous.title}`}>Previous lesson</Button>}
+      <Practise unitId={done.startsWith('t:') ? done.slice(2) : undefined} onSet={(theme) => go(`/puzzles/train/${theme}`, true)}
+        onMemory={onPractise} onGame={onPlay} />
+      <div class="quiet-links">
+        <Button variant="ghost" onClick={onAgain}>Do it again</Button>
+        {previous && <Button variant="ghost" onClick={() => go(previous.to, true)} label={`Previous lesson: ${previous.title}`}>Previous lesson</Button>}
+        <Button variant="ghost" onClick={() => leave()}>Back to {place ?? 'Learn'}</Button>
       </div>
-      {onPractise && <Button block onClick={onPractise}>Practise for another crown</Button>}
-      {onPlay && <Button block icon="play" onClick={onPlay}>Try it in a game</Button>}
-      <Button block variant="ghost" onClick={() => leave()}>Back to {place ?? 'Learn'}</Button>
     </>
   );
 }

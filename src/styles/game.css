@@ -1,4 +1,4 @@
-/* The game frame. Everything but .gf-msg has a fixed height: 44 + 32 + 48 + board + 48 + 56. */
+/* The game frame. Everything but .gf-msg and .gf-room has a fixed height: 44 + 48 + board + 48 + 44 + 56. */
 .gf { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); overflow: hidden; }
 .gf-head { flex: none; height: 44px; display: flex; align-items: center; padding: 0 4px; }
 .gf-head .btn { min-height: 44px; }
@@ -8,21 +8,23 @@
 .gf-right { min-width: 48px; display: flex; justify-content: flex-end; }
 .head-on .btn { color: var(--accent); background: var(--accent-soft); }
 
-.gf-strip { flex: none; height: 32px; display: flex; align-items: center; background: var(--raised); }
-.gf-strip .movestrip { flex: 1; min-width: 0; height: 44px; margin-block: -6px; align-items: center; padding: 0 6px; font-size: calc(14px * var(--ts, 1)); }
-.gf-strip .movestrip button { flex: none; min-width: 44px; height: 44px; padding: 9px 7px; border-radius: 99px; font-weight: 600; }
-.gf-strip .movestrip button.on { background-color: var(--accent); color: var(--on-accent); font-weight: 750; }
-.gf-strip .movestrip span { padding-left: 6px; font-size: calc(13px * var(--ts, 1)); }
-.strip-name { flex: 1; min-width: 0; padding: 0 14px; font-size: calc(13px * var(--ts, 1)); color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .strip-eval { flex: none; margin-right: 8px; min-width: 46px; padding: 0 6px; border-radius: 5px; background: var(--raised-2); text-align: center; font-size: calc(12px * var(--ts-s, 1)); font-weight: 800; line-height: calc(20px * var(--ts-s, 1)); }
 
-/* 292 = header, strip, two bars, bottom bar and the least room for messages. */
-.gf-board { position: relative; flex: none; width: min(100%, calc(100dvh - 292px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); margin: 0 auto; }
-.gf-compact .gf-board { width: min(100%, calc(100dvh - 244px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+/* 296 = header, two bars, move nav, bottom bar and the least room for messages. */
+.gf-board { position: relative; flex: none; width: min(100%, calc(100dvh - 296px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); margin: 0 auto; }
+/* The review has no player bars, and its graph only where there is height for it. */
+.gf-compact .gf-board { width: min(100%, calc(100dvh - 248px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); }
+@media (min-height: 740px) { .gf-compact .gf-board { width: min(100%, calc(100dvh - 300px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); } }
 
 .gf-msg { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; gap: 5px; }
 .gf-msg.tight { padding-block: 2px; gap: 2px; }
 .gf-msg > * { flex: none; }
+.gf-msg.past > * { opacity: 0.6; }
+.gf-msg > * { transition: opacity 0.18s; }
+.gf-room { flex: 1 1 0; min-height: 0; }
+.gf .gf-msg { flex: 1 1 48px; min-height: 56px; }
+.gf.gf-compact .gf-msg { flex-basis: 140px; min-height: 96px; }
+.gf-compact .gf-room { flex-grow: 2; }
 
 .gf-bar { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--raised); border-top: 1px solid var(--line); }
 .bar-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border: 0; background: none; color: var(--muted); font-size: calc(12px * var(--ts-s, 1)); font-weight: 650; }
@@ -108,17 +110,6 @@
 .over-face b { font-size: calc(13px * var(--ts, 1)); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .over-acc { font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); color: var(--muted); font-weight: 650; opacity: 0; transition: opacity 0.6s; }
 .over-acc.in { opacity: 1; }
-.over-rating { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 8px; line-height: calc(24px * var(--ts, 1)); }
-.over-rating .settling { flex-basis: 100%; text-align: center; font-size: calc(12px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); color: var(--muted); }
-.over-rating span { color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
-.over-rating b { font-size: calc(20px * var(--ts, 1)); }
-.over-rating em { font-style: normal; font-weight: 750; color: var(--muted); }
-.over-rating em.up { color: var(--accent); }
-.over-rating em.down { color: var(--bad); }
-.over-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
-.over-facts div { display: flex; flex-direction: column-reverse; padding: 5px 2px; border-radius: 10px; background: var(--raised-2); }
-.over-facts dt { font-size: calc(12px * var(--ts, 1)); color: var(--muted); line-height: 1.25; }
-.over-facts dd { font-size: calc(17px * var(--ts, 1)); font-weight: 750; line-height: 1.25; }
 .over-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .over-card .btn { min-height: 46px; }
 @keyframes over-rise { from { transform: translateY(40%); opacity: 0; } }
@@ -142,22 +133,6 @@
 .piece-peek { display: flex; justify-content: center; gap: 4px; flex: none; }
 .piece-peek img { width: 40px; height: 40px; }
 
-/* Review */
-.review-graph { flex: none; height: 48px; padding: 4px 0; }
-.review-graph .graph { display: block; width: 100%; height: 40px; }
-.gf-msg > .feedback strong { font-size: calc(15px * var(--ts, 1)); }
-.gf-msg > .feedback p { font-size: calc(14px * var(--ts, 1)); line-height: 1.3; margin-top: 1px; }
-.gf-strip .movestrip .dot { display: inline-block; margin-right: 4px; vertical-align: 1px; }
-.sum-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; }
-.sum-faces > div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; border-radius: 16px; background: var(--raised); min-width: 0; }
-.sum-faces .avatar { width: 44px; height: 44px; }
-.sum-faces span { font-size: calc(14px * var(--ts, 1)); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sum-faces b { font-size: calc(30px * var(--ts, 1)); line-height: 1.1; }
-.sum-faces small { color: var(--muted); }
-.review-summary > * { flex: none; }
-.review-summary .counts { background: var(--raised); border-radius: 14px; }
-.review-summary .counts th:first-child { padding-left: 12px; }
-
 /* Blindfold: the peek button sits at the right of your bar, clear of the board and the clock. */
 .gf .board .peek { left: auto; right: 8px; transform: translateY(100%); margin-bottom: -2px; min-height: 44px; padding: 0 12px; }
 .gf:has(.gbar time) .board .peek { right: 108px; }
@@ -172,9 +147,8 @@
 .coach-setup .opt-row small { font-size: calc(13px * var(--ts, 1)); }
 
 /* What they say sits just above their face, in room that is always there, so the board never moves. */
-.gf-talk .gf-msg { flex: 0 1 128px; padding: 4px 8px 7px; }
+.gf-talk .gf-msg { padding: 4px 8px 7px; }
 .gf-talk .gf-msg > :first-child { margin-top: auto; }
-.gf-talk .gf-bar { margin-top: auto; }
 @media (min-height: 721px) {
   .gf-talk .gf-msg:not(.tight) .bubble-say, .gf-talk .gf-msg:not(.tight) .bubble-say strong, .gf-talk .gf-msg:not(.tight) .taunt .bubble-say p { font-size: calc(15px * var(--ts, 1)); line-height: 1.32; }
   .gf-talk .gf-msg:not(.tight) .bubble-say { padding: 8px 13px; }

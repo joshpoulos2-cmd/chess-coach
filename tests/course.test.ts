@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import plan from '../content/course.mjs';
 import { buildCourse, clearedBy, nextIn } from '../src/core/course';
 import { buildPlan, topUpPlan } from '../src/core/daily';
-import { backupCardDue, backupDue, firstUndone, homeCards, unreviewedLast } from '../src/core/home';
+import { firstUndone, homeCards, unreviewedLast } from '../src/core/home';
 import { pathOpenings, unitsOf } from '../src/core/path';
 import { recordTrackUnit } from '../src/core/trackRecord';
 import { dayKey } from '../src/core/stats';
@@ -264,27 +264,6 @@ describe('Home', () => {
     expect(fixed.steps.map((s) => s.ref)).toContain(step.ref);
     d.profile.plan = fixed;
     expect(topUpPlan(d)).toBeNull();
-  });
-
-  it('flags a backup only when there is progress to lose', () => {
-    const d = data();
-    d.profile.created = 0;
-    expect(backupDue(d)).toBe(false);
-    d.log = Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, t: 1, k: 'play' as const, elo: 800, opp: 800, score: 1 }));
-    expect(backupDue(d)).toBe(true);
-    d.profile.lastBackup = Date.now();
-    expect(backupDue(d)).toBe(false);
-  });
-
-  it('asks for a copy three days after starting, then a week after the last one, and can be put off', () => {
-    const d = data(), day = 86_400_000;
-    d.log = Array.from({ length: 20 }, (_, i) => ({ id: `${i}`, t: 1, k: 'play' as const, elo: 800, opp: 800, score: 1 }));
-    d.profile.created = 0;
-    expect([backupDue(d, 3 * day), backupDue(d, 3 * day + 1)]).toEqual([false, true]);
-    d.profile.lastBackup = 10 * day;
-    expect([backupDue(d, 17 * day), backupDue(d, 17 * day + 1)]).toEqual([false, true]);
-    d.profile.backupLater = 21 * day;
-    expect([backupCardDue(d, 20 * day), backupCardDue(d, 21 * day)]).toEqual([false, true]);
   });
 });
 

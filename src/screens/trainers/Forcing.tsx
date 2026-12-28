@@ -4,7 +4,7 @@ import { store } from '../../app';
 import { collect } from '../../core/positions';
 import { nullMove } from '../../core/live';
 import { play } from '../../core/sound';
-import { forcingMoves, notForcing, SIDE_NAME, type Forcing, type ForcingKind } from '../../core/vision';
+import { forcingMoves, notForcing, type Forcing, type ForcingKind } from '../../core/vision';
 import { Board } from '../../ui/Board';
 import { BoardScreen, Button, Feedback } from '../../ui/common';
 import { leave, Series, type ItemProps } from '../../ui/Round';
@@ -72,8 +72,8 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
   ];
   return (
     <BoardScreen
-      title={title} sub={sub} onBack={leave}
-      board={<Board key={rev} fen={item.ask} orientation={user} arrows={arrows}
+      title={title} sub={sub} onBack={leave} turn={done ? undefined : mover === 'w' ? 'white' : 'black'}
+      board={<Board sync={rev} fen={item.ask} orientation={user} arrows={arrows}
         movable={done ? false : mover === 'w' ? 'white' : 'black'} onMove={onMove} />}
       panel={done ? <>
         <Feedback tone={missed.length ? 'info' : 'good'} title={missed.length ? `Found ${found.length} of ${item.answers.length}` : `All ${item.answers.length} found`}>
@@ -84,7 +84,7 @@ function Item({ item, level, title, sub, onScore, onNext, nextLabel }: ItemProps
         ))}</div>
       </> : note
         ? <Feedback tone={note.ok ? 'good' : 'bad'} title={`${found.length} of ${item.answers.length}`}>{note.text}</Feedback>
-        : <Feedback title={`${SIDE_NAME[mover]}: every ${listed(kinds)}`}>
+        : <Feedback title={`Every ${listed(kinds)}`}>
           {level === 4 && 'What could your opponent do if it were their turn? '}
           {item.answers.length} to find. Play each one on the board.
           {kinds.includes('threat') && ' A threat is a quiet move that would let you mate or win material next turn.'}

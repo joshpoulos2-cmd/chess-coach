@@ -24,7 +24,7 @@ export type Bite = { id: string; side?: 'w' | 'b' } & (
   | { k: 'play'; fen: string; ask: string; goal: 'win' | 'draw'; maxMoves: number }
   | { k: 'two'; first: Ask; second: Ask }
   | { k: 'choice'; fen: string; ask: string; options: string[]; answer: number; why: string }
-  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string }
+  | { k: 'tap'; fen: string; ask: string; squares: string[]; why: string; /** Choosing between the two sides is the question. */ sides?: boolean }
   | { k: 'setup'; fen: string; pieces: { piece: string; to: string }[]; why: string }
   | { k: 'punish'; fen: string; before: { fen: string; uci: string } | null; ask: string; best: string[]; hint: string; why: string }
   | { k: 'speed'; items: Ask[]; seconds: number }

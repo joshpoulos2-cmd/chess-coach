@@ -15,7 +15,7 @@ import { yours } from '../core/yours';
 export async function analyseOnly(game: Game, progress: (f: number) => void, signal: AbortSignal, deepMs?: number) {
   const eco = await loadEco();
   return analyseGame(getEngine(), game.startFen, game.moves, (k) => isBook(eco, k),
-    (done, total) => progress((done / total) * 0.92), signal, { deepMs });
+    (done, total) => progress((done / total) * 0.92), signal, { deepMs, tries: game.tries });
 }
 
 /** Saves the review and turns the biggest mistakes into review cards. */

@@ -194,8 +194,8 @@ export interface Profile {
   /** Puzzle difficulty (rating offset) and which side to play. */
   puzzlePrefs?: { difficulty: -300 | 0 | 200; side: 'any' | 'white' | 'black' };
   lastBackup: number;
-  /** Home's reminder to save a copy stays away until then. */
-  backupLater?: number;
+  /** When progress was last written to the phone. */
+  savedAt?: number;
   installDismissed: boolean;
   /** Roadmap stage placement put the user in (1-5). Set once. */
   roadmapStart?: number;
@@ -286,7 +286,12 @@ export interface GameReview {
   accuracy: { white: number; black: number };
   /** Made by the slower pass. */
   deep?: boolean;
+  /** Moves of the game that were taken back, looked at too. */
+  tries?: Tried[];
 }
+
+/** A move that was taken back: where it was played, how that stood for White, and what it gave away. */
+export interface Tried { fen: string; uci: string; cp: number; drop: number }
 
 export type Result = '1-0' | '0-1' | '1/2-1/2' | '*';
 
@@ -320,6 +325,13 @@ export interface Game {
   clocks?: number[];
   /** Imported games: the other player's rating there. */
   oppElo?: number;
+  /** Your rating here when the game ended, and how unsure it was. */
+  myElo?: number;
+  myRd?: number;
+  /** Moves you took back, in the order you played them. */
+  tries?: { fen: string; uci: string }[];
+  /** Positions in which the app showed you the move. */
+  helped?: string[];
 }
 
 export interface CurrentGame {
@@ -347,6 +359,9 @@ export interface CurrentGame {
   step?: number;
   /** What went wrong so far, for the one lesson at the end. */
   causes?: string[];
+  /** As in a finished game. */
+  tries?: Game['tries'];
+  helped?: string[];
 }
 
 import type { Study } from './study';

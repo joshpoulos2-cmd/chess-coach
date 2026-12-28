@@ -1,0 +1,15 @@
+/* A screen comes in softly, and a page without a board from the side it lies on. A board is only ever faded:
+   chessground remembers where it is on the page, so nothing above one may move. */
+.page, .pz, .bs, .ps, .gf, .welcome, .home-go { animation: screen 0.14s ease-out; }
+:root[data-way='forward'] :is(.page, .pz):not(:has(.board)) { animation: screen 0.14s ease-out, from-right 0.14s ease-out; }
+:root[data-way='back'] :is(.page, .pz):not(:has(.board)) { animation: screen 0.14s ease-out, from-left 0.14s ease-out; }
+@keyframes screen { from { opacity: 0; } }
+@keyframes from-right { from { translate: 14px 0; } }
+@keyframes from-left { from { translate: -14px 0; } }
+@media (prefers-reduced-motion: reduce) { .page, .pz, .bs, .ps, .gf, .welcome, .home-go { animation: none !important; } }
+
+/* A press answers at once: a little darker and smaller, and back a shade more slowly. */
+:where(button) { transition: scale 0.12s, filter 0.12s, background-color 0.15s, color 0.15s; }
+button:not(:disabled):active { scale: 0.97; filter: brightness(0.9); transition: scale 0.08s, filter 0.08s; }
+/* Squares of a board stay square. */
+:is(.taps, .picker, .coord-board) button:not(:disabled):active { scale: none; filter: none; }

@@ -1,3 +1,4 @@
+import { ratingNow } from './howPlayed';
 import type { Opening } from '#openings';
 import type { Bite } from './bites';
 import { opponentName } from './bots';
@@ -211,6 +212,9 @@ export const worthAsking = (g: CurrentGame) => movesMade(g) >= 2;
 export const lossOnAbandon = (g: CurrentGame) => g.rated && movesMade(g) >= 2;
 
 /** Drops the game in progress, counting it as a loss if it was rated and under way. */
+/** What a game under way remembers about moves taken back and positions given away. */
+export const triesOf = (g: CurrentGame) => ({ ...(g.tries ? { tries: g.tries } : {}), ...(g.helped ? { helped: g.helped } : {}) });
+
 export function abandonGame(store: Store) {
   return store.commit((tx) => {
     const g = tx.data.current;
@@ -219,6 +223,7 @@ export function abandonGame(store: Store) {
     const coach = opponentName(g);
     const moves = replay(g.startFen, g.moves).sans.length;
     fileGame(tx, {
+      ...triesOf(g), ...ratingNow(tx.profile, clockCategory(g.clock)),
       id: g.id, t: Date.now(), source: 'bot', userColor: g.userColor, startFen: g.startFen, moves: g.moves.slice(0, moves),
       white: g.userColor === 'white' ? 'You' : coach, black: g.userColor === 'black' ? 'You' : coach,
       result: g.userColor === 'white' ? '0-1' : '1-0', botElo: g.botElo, rated: true, ...(g.bot ? { bot: g.bot } : {}),

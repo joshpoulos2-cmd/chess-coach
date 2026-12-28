@@ -150,7 +150,7 @@ function Solve({ m, n, of, onNext }: { m: Mistake; n: number; of: number; onNext
 
   return (
     <BoardScreen
-      title="My mistakes" sub={`${n} of ${of}. You had ${m.color}.`} onBack={() => back('/mymistakes')}
+      title="My mistakes" sub={`${n} of ${of}. You had ${m.color}.`} onBack={() => back('/mymistakes')} turn={state.k === 'try' && view === 'answer' ? m.color : undefined}
       board={<Board fen={shownFen} orientation={m.color}
         lastMove={view === 'game' ? [m.played.slice(0, 2), m.played.slice(2, 4)] : view === 'answer' && tried ? [tried.from, tried.to] : null}
         arrows={view === 'game' ? arrow(lines?.reply[0], 'red') : view === 'best' ? arrow(m.best, 'green') : []}

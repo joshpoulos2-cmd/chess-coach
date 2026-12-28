@@ -2,7 +2,6 @@
 import { useState } from 'preact/hooks';
 import { go, useStore } from '../app';
 import { newGames } from '../core/autoImport';
-import { backupDue } from '../core/home';
 import { ratingOf } from '../core/rating';
 import { List, Page, Row } from '../ui/common';
 import { CoachTip } from '../ui/CoachTip';
@@ -14,7 +13,12 @@ import { WeeklyReport } from '../ui/WeeklyReport';
 import '../styles/simple.css';
 import '../styles/lean.css';
 
-const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+/** The time, and the day where it was not today. */
+const savedWhen = (t: number) => {
+  const at = new Date(t);
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+};
 
 // Kept while the app is open, so coming back finds a fold as you left it.
 let kept = { tools: false, app: false };
@@ -26,18 +30,16 @@ export function You() {
   const points = log.filter((e) => e.k === 'puzzle' && e.t >= since && e.mode !== 'review' && e.mode !== 'rush');
   const incoming = newGames(games);
   const count = Object.keys(games).length;
-  const due = backupDue(data);
   const [open, setOpen] = useState(kept);
-  const fold = (key: keyof typeof kept, title: string, icon: IconName, sub: string, dot = false) => (
+  const fold = (key: keyof typeof kept, title: string, icon: IconName, sub: string) => (
     <button type="button" class="row" aria-expanded={open[key]} onClick={() => setOpen((kept = { ...open, [key]: !open[key] }))}>
       <span class="row-lead"><Icon name={icon} /></span>
       <span class="row-main"><span class="row-title">{title}</span><span class="row-sub">{sub}</span></span>
-      {dot && !open[key] && <span class="row-dot" role="img" aria-label="Due" />}
       <span class="fold-mark"><Icon name="next" size={18} /></span>
     </button>
   );
-  const row = (title: string, icon: IconName, to: string, sub?: string, dot = false) => (
-    <Row title={title} sub={sub} lead={<Icon name={icon} />} trail={dot ? <span class="row-dot" role="img" aria-label="Due" /> : undefined} onClick={() => go(to)} />
+  const row = (title: string, icon: IconName, to: string, sub?: string) => (
+    <Row title={title} sub={sub} lead={<Icon name={icon} />} onClick={() => go(to)} />
   );
 
   return (
@@ -90,9 +92,9 @@ export function You() {
               {row('Board editor', 'plus', '/board/edit', 'Set up any position')}
               {row('Analysis board', 'search', '/board', 'Try moves with the engine')}
             </>}
-            {fold('app', 'Backup and about', 'share', p.lastBackup ? `Last saved ${day(p.lastBackup)}` : 'Not saved yet', due)}
+            {fold('app', 'Backup and about', 'share', p.savedAt ? `Saved automatically, ${savedWhen(p.savedAt)}` : 'Saved automatically')}
             {open.app && <>
-              {row('Backup', 'share', '/backup', undefined, due)}
+              {row('Backup', 'share', '/backup')}
               {row('About', 'info', '/about')}
             </>}
           </List>

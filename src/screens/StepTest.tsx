@@ -44,10 +44,10 @@ function Screen({ frame, board, said, ask, side }: {
   frame: Frame; board: preact.ComponentChildren; said: Said | null; ask: string; side: 'w' | 'b';
 }) {
   return (
-    <BoardScreen title={frame.title} sub={`The ${frame.to} test`} onBack={frame.onBack}
+    <BoardScreen title={frame.title} sub={`The ${frame.to} test`} onBack={frame.onBack} turn={said ? undefined : side === 'w' ? 'white' : 'black'}
       above={<div class="test-bar"><Progress value={frame.progress} /></div>} board={board}
       panel={said ? <Feedback tone={said.right ? 'good' : 'bad'} title={said.title}>{said.text}</Feedback>
-        : <Feedback title={`${side === 'w' ? 'White' : 'Black'} to move`}>{ask}</Feedback>}
+        : <Feedback>{ask}</Feedback>}
       actions={said ? <Button variant="primary" onClick={frame.onNext}>Next</Button> : null} />
   );
 }
@@ -99,7 +99,7 @@ function LessonQuestion({ frame, ask, onAnswer }: { frame: Frame; ask: Ask; onAn
   const side = ask.side === 'w' ? 'white' : 'black';
   return (
     <Screen frame={frame} side={ask.side} said={said} ask={checking ? 'Checking that move.' : ask.ask}
-      board={<Board key={rev} fen={view.fen} orientation={side} lastMove={view.last} arrows={said && !said.right ? [arrow(ask.main)] : []}
+      board={<Board sync={rev} fen={view.fen} orientation={side} lastMove={view.last} arrows={said && !said.right ? [arrow(ask.main)] : []}
         movable={said || checking ? false : ask.fen.split(' ')[1] === 'w' ? 'white' : 'black'} onMove={(u) => void onMove(u)} />} />
   );
 }
@@ -167,7 +167,7 @@ function PuzzleQuestion({ frame, puzzle, onAnswer }: { frame: Frame; puzzle: Puz
   const color = run.current.color;
   return (
     <Screen frame={frame} side={color === 'white' ? 'w' : 'b'} said={said} ask="Find the best move."
-      board={<Board key={rev} fen={view.fen} orientation={color} lastMove={view.last} arrows={arrows}
+      board={<Board sync={rev} fen={view.fen} orientation={color} lastMove={view.last} arrows={arrows}
         movable={yours && !said ? color : false} onMove={onMove} />} />
   );
 }

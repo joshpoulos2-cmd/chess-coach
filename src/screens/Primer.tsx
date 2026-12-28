@@ -55,13 +55,13 @@ export function Primer({ onDone, onBack }: { onDone: () => void; onBack: () => v
   };
   const piece = new Chess(step.fen).get(step.show.slice(0, 2) as Square);
   return (
-    <BoardScreen title={step.title} sub={`${i + 1} of ${PRIMER.length}`} onBack={i ? () => { setI(i - 1); setAfter(null); setMiss(0); } : onBack}
+    <BoardScreen turn={after || !piece ? undefined : 'white'} title={step.title} sub={`${i + 1} of ${PRIMER.length}`} onBack={i ? () => { setI(i - 1); setAfter(null); setMiss(0); } : onBack}
       right={<Button variant="ghost" onClick={done}>Skip</Button>}
-      board={<Board key={`${i}-${miss}`} fen={after?.fen ?? step.fen} lastMove={after?.last} orientation="white"
+      board={<Board scene={i} sync={miss} fen={after?.fen ?? step.fen} lastMove={after?.last} orientation="white"
         movable={after || !piece ? false : 'white'} onMove={onMove}
         arrows={after ? [] : [{ from: step.show.slice(0, 2), to: step.show.slice(2, 4) }]} />}
       panel={after ? <Feedback tone="good" title="Yes">{step.done}</Feedback>
-        : <Feedback tone={miss ? 'warn' : 'info'} title={miss ? 'Follow the arrow' : step.title}>{step.text}</Feedback>}
+        : <Feedback tone={miss ? 'warn' : 'info'} title={miss ? 'Follow the arrow' : undefined}>{step.text}</Feedback>}
       actions={after ? <Button variant="primary" onClick={next}>{i + 1 >= PRIMER.length ? 'Continue' : 'Next'}</Button> : null} />
   );
 }

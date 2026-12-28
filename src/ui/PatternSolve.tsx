@@ -9,6 +9,7 @@ import type { Color } from '../core/types';
 import { Board } from './Board';
 import { BoardScreen, Button, Feedback } from './common';
 import { Spoken } from './Speak';
+import { turnIn } from './TurnChip';
 
 interface Props {
   pattern: Pattern; title: string; sub?: string; onBack: () => void;
@@ -61,13 +62,13 @@ export function PatternSolve({ pattern, title, sub, onBack, onResult, onNext, ne
   const goal = n === 1 ? 'Give mate in one move.' : `Force mate in ${n} moves.`;
 
   return (
-    <BoardScreen title={title} sub={sub} onBack={onBack}
-      board={<Board key={misses} fen={at.fen} lastMove={at.last} orientation={color} movable={myTurn ? color : false} onMove={onMove} arrows={arrows} />}
+    <BoardScreen title={title} sub={sub} onBack={onBack} turn={solved ? undefined : turnIn(at.fen)}
+      board={<Board sync={misses} fen={at.fen} lastMove={at.last} orientation={color} movable={myTurn ? color : false} onMove={onMove} arrows={arrows} />}
       panel={solved
         ? <><Feedback tone="good" title={pattern.name}>{pattern.why}</Feedback><Spoken text={`${pattern.name}. ${pattern.why}`} /></>
         : misses >= 2 && answer ? <Feedback tone="bad" title={`Play ${sanOf(at.fen, pattern.line[at.ply]!)}`}>{pattern.idea}</Feedback>
         : misses > 0 ? <Feedback tone="bad" title="Not that one">{goal}</Feedback>
-        : <Feedback title={`${color === 'white' ? 'White' : 'Black'} to move`}>{at.ply ? 'Now finish it.' : goal}</Feedback>}
+        : <Feedback>{at.ply ? 'Now finish it.' : goal}</Feedback>}
       actions={solved
         ? <Button variant="primary" onClick={onNext}>{nextLabel}</Button>
         : <Button icon="hint" onClick={() => setHint(true)} disabled={hint || misses >= 2}>Hint</Button>} />

@@ -18,7 +18,8 @@ import type { Mark } from '../core/why';
 import { Overlay } from './Overlay';
 import { Board, type Arrow } from './Board';
 import { Button } from './common';
-import { Act, PuzzleShell, ScoreCard, Verdict, ToMove } from './PuzzleShell';
+import { Act, PuzzleShell, ScoreCard, Verdict } from './PuzzleShell';
+import { TurnChip } from './TurnChip';
 
 export interface PuzzleResult { wrong: boolean; hint: boolean; ms: number; moves: number }
 
@@ -391,14 +392,14 @@ export function PuzzleSolver(p: Props) {
   );
 
   const head =
-    status === 'showing' ? <Verdict tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />
+    status === 'showing' ? <Verdict over tone="info" color={side} san={step?.kind === 'you' ? step.san : undefined} title={cursor === last ? 'That is the solution' : 'Solution'} />
       : solved ? (
-        <Verdict tone="good" color={side} san={playedSan}
+        <Verdict over tone="good" color={side} san={playedSan}
           title={p.done && solvedMs === null ? 'The answer' : !missed ? 'Solved' : run.current.usedHelp && !run.current.failed ? 'Solved with help' : 'Got there'} />
       ) : hint.step ? <Verdict tone="info" color={side} title={['', 'Look for this', 'The piece', 'The move'][hint.step]!} />
         : status === 'wrong' && miss ? <Verdict tone={miss.also ? 'info' : 'bad'} color={side} san={miss.san} title={miss.also ? 'Also good' : 'Not that one'} />
           : status === 'good' ? <Verdict tone="good" color={side} san={run.current.chess.history().at(-2)} title="Good move, keep going" />
-            : <ToMove color={side} />;
+            : <TurnChip color={side} />;
   const tone = solved || (status === 'good' && !hint.step) ? 'good' : status === 'wrong' && miss && !miss.also && !hint.step ? 'bad' : undefined;
 
   const say =

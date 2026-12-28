@@ -11,6 +11,7 @@ import { terminalEval, winDrop } from '../../core/review';
 import { play } from '../../core/sound';
 import { HOLDOUT_MOVES, holdoutVerdict, recordRound, type HoldoutMode } from '../../core/trainers';
 import { Board, type Arrow } from '../../ui/Board';
+import { turnIn } from '../../ui/TurnChip';
 import { BoardScreen, Button, Feedback, Loading } from '../../ui/common';
 import { evalText } from '../../ui/EvalBar';
 import { leave, Record, useTrainer } from '../../ui/Round';
@@ -140,7 +141,7 @@ export function HoldoutTrainer({ mode }: { mode: HoldoutMode }) {
   const running = phase === 'move' || phase === 'thinking';
   return (
     <BoardScreen
-      title={def.title} onBack={leave}
+      title={def.title} onBack={leave} turn={running ? turnIn(view.fen) : undefined}
       sub={pos && phase !== 'intro' ? `Move ${Math.min(HOLDOUT_MOVES, run.current.moves + (running ? 1 : 0))} of ${HOLDOUT_MOVES} · Level ${run.current.level}` : undefined}
       right={pos && phase !== 'intro' ? (Math.abs(value) >= 9000 ? 'Mate' : evalText({ cp: value, mate: null })) : undefined}
       board={<Board fen={view.fen} lastMove={view.last} orientation={color} arrows={note?.arrows}
@@ -150,7 +151,7 @@ export function HoldoutTrainer({ mode }: { mode: HoldoutMode }) {
           : phase === 'loading' ? <Loading text="Finding a position" />
             : phase === 'thinking' ? <Feedback title="Thinking">Checking your move.</Feedback>
               : note ? <><Feedback tone={note.tone} title={note.title}>{note.text}</Feedback>{phase === 'over' && <Record id={mode} holdout />}</>
-                : <Feedback title={`You are ${color === 'white' ? 'White' : 'Black'}, ${mode === 'convert' ? 'ahead' : 'behind'} by the engine's count`}>
+                : <Feedback title={`You are ${mode === 'convert' ? 'ahead' : 'behind'} by the engine's count`}>
                   The number at the top is its value for you.{run.current.recorded && ' This go is practice and is not scored.'}<span class="source">{pos!.from}</span>
                 </Feedback>
       }

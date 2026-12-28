@@ -7,6 +7,7 @@ import './styles/library.css';
 import './styles/trainers.css';
 import './styles/fixes.css';
 import './styles/text.css';
+import './styles/motion.css';
 import { App } from './ui/App';
 import { celebrate } from './ui/Celebrate';
 import { watchPlan } from './core/cheer';
@@ -17,10 +18,11 @@ import { preloadLook } from './ui/piece';
 import { reviewing } from './ui/reviewing';
 import { applyTextSize } from './ui/textSize';
 
+// Without a listener for touches, iOS shows no pressed state at all.
+addEventListener('touchstart', () => {}, { passive: true });
 if (import.meta.env.DEV) Object.assign(window, { __coach: { store, engine: getEngine } });
 
 void store.init().then(() => {
-  void navigator.storage?.persist?.().catch(() => false);
   // The look is set before the first render, so no board flashes in another one.
   const { board, pieces } = store.data.profile.settings;
   Object.assign(document.documentElement.dataset, { board, pieces });

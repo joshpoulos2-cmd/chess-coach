@@ -3,6 +3,7 @@ import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import { getKeyAtDomPos, whitePov } from 'chessground/board';
 import { premove as premoveSquares } from 'chessground/premove';
+import { read as readFen } from 'chessground/fen';
 import type { Key, MouchEvent as Press } from 'chessground/types';
 import { eventPosition } from 'chessground/util';
 import type { ComponentChildren } from 'preact';
@@ -10,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { store, useStore } from '../app';
 import { castleTarget, dests } from '../core/chess';
 import { describeBoard } from '../core/describe';
+import { near } from '../core/near';
 import { saidMove } from '../core/moveEntry';
 import type { Color } from '../core/types';
 import { announce } from './announce';
@@ -29,6 +31,10 @@ interface Props {
   game?: boolean;
   lastMove?: [string, string] | null;
   arrows?: Arrow[];
+  /** Changed by one to lay the position out again after a move that is not kept: the piece slides back. */
+  sync?: number;
+  /** Which question this is: another one is laid out afresh, even where a single move would lead to it. */
+  scene?: string | number;
   /** Allow queueing a move on the opponent's turn. */
   premove?: boolean;
   /** Drawn over the squares: arrows, rings, badges. */
@@ -39,7 +45,14 @@ interface Props {
 let shown = '';
 let spoken = '';
 
-export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false, game = false, children }: Props) {
+/** How long a piece takes to slide to its square. */
+const SLIDE = 200;
+/** How long the board says whose move it is after the other side's piece is touched. */
+const NUDGE = 1600;
+
+const moving = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function Board({ fen, orientation, movable = false, onMove, lastMove, arrows, premove = false, game = false, sync = 0, scene, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   // Puzzles and lessons always ask: the answer may be a knight.
@@ -48,11 +61,17 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   latest.current = { fen, onMove, autoQueen };
   const [promo, setPromo] = useState<{ from: string; to: string; color: 'w' | 'b' } | null>(null);
   const [resync, setResync] = useState(0);
+  /** Says whose move it is, once a piece of the other side has been touched. */
+  const [nudge, setNudge] = useState(0);
+  const turnHere = fen.split(' ')[1] === 'b' ? 'black' : 'white';
   const coords = useStore().data.profile.settings.coords;
   /** A promotion already chosen in the move lists, so the board does not ask again. */
   const chosen = useRef<PieceSymbol | null>(null);
   /** The queued move was dragged: tapped, king then rook only chooses the rook. */
   const dragged = useRef(false);
+  /** A position is on the board, so the next one may slide from it. */
+  const laid = useRef(false);
+  const staged = useRef(scene);
 
   /** Lets the king be put on the rook, where it may castle that way. */
   const allowRook = (from: Key, to: Key) => {
@@ -62,12 +81,13 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   };
 
   useLayoutEffect(() => {
+    laid.current = false;
     api.current = Chessground(el.current!, {
       coordinates: store.data.profile.settings.coords,
       addPieceZIndex: false,
       trustAllEvents: import.meta.env.DEV, // scripted UI tests
       blockTouchScroll: true,
-      animation: { enabled: !matchMedia('(prefers-reduced-motion: reduce)').matches, duration: 150 },
+      animation: { enabled: false, duration: SLIDE },
       movable: {
         free: false,
         events: {
@@ -117,6 +137,23 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   useLayoutEffect(() => {
     const chess = new Chess(fen, { skipValidation: true });
     const turn = chess.turn() === 'w' ? 'white' : 'black';
+    // A move slides. Another position altogether is simply there, instead of every piece flying across.
+    const state = api.current?.state;
+    if (state) {
+      const other = staged.current !== scene;
+      staged.current = scene;
+      if (other) api.current!.selectSquare(null);
+      const slides = laid.current && (other ? api.current!.getFen() === fen.split(' ')[0] : near(state.pieces, readFen(fen)));
+      state.animation.enabled = slides && moving();
+      if (!slides) {
+        const wrap = el.current!;
+        wrap.classList.remove('arrive');
+        void wrap.offsetWidth; // starts the fade again
+        wrap.classList.add('arrive');
+        setTimeout(() => wrap.classList.remove('arrive'), SLIDE);
+      }
+      laid.current = true;
+    }
     api.current?.set({
       premovable: { enabled: premove },
       fen,
@@ -126,6 +163,8 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       lastMove: (lastMove ?? undefined) as Key[] | undefined,
       movable: { color: movable || undefined, dests: movable === turn || movable === 'both' ? (dests(chess) as Map<Key, Key[]>) : new Map() },
     });
+    // Your own next move slides whatever came before.
+    if (state) state.animation.enabled = moving();
     // A queued move plays the moment it is your turn; an illegal one is dropped.
     if (!premove || !movable) api.current?.cancelPremove();
     else if (movable === turn) {
@@ -133,7 +172,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
       if (queued && dragged.current) allowRook(queued[0], queued[1]);
       api.current?.playPremove();
     }
-  }, [fen, orientation, movable, premove, lastMove?.join(), resync, coords]);
+  }, [fen, orientation, movable, premove, lastMove?.join(), resync, sync, scene, coords]);
 
   useLayoutEffect(() => {
     api.current?.setAutoShapes((arrows ?? []).map((a) => ({
@@ -141,7 +180,24 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     })));
   }, [JSON.stringify(arrows), orientation, coords]);
 
-  useEffect(() => { setPromo(null); chosen.current = null; }, [fen]);
+  useEffect(() => { setPromo(null); chosen.current = null; }, [fen, scene]);
+
+  useEffect(() => {
+    if (!nudge) return;
+    const t = setTimeout(() => setNudge(0), NUDGE);
+    return () => clearTimeout(t);
+  }, [nudge]);
+  useEffect(() => setNudge(0), [fen, scene]);
+  /** In a lesson or a puzzle, a touch on the wrong side's piece is a question, and this answers it. */
+  const touched = (e: PointerEvent) => {
+    const s = api.current?.state;
+    if (!s || game || !movable || movable === 'both' || movable !== turnHere) return;
+    const at = getKeyAtDomPos([e.clientX, e.clientY], whitePov(s), s.dom.bounds());
+    const piece = at && s.pieces.get(at);
+    if (!piece || piece.color === movable || s.selected) return;
+    setNudge((n) => n + 1);
+    announce(`${movable === 'white' ? 'White' : 'Black'} to move.`);
+  };
 
   // Say each move that reaches the board, with check and mate, and whose move it is if the screen does not.
   useEffect(() => {
@@ -168,8 +224,7 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
     });
   }, [fen, lastMove?.join()]);
 
-  const turn = fen.split(' ')[1] === 'b' ? 'black' : 'white';
-  const side = movable === 'both' ? turn : movable && (movable === turn || premove) ? movable : null;
+  const side = movable === 'both' ? turnHere : movable && (movable === turnHere || premove) ? movable : null;
   /** The same two presses a finger makes, so premoves and promotion follow the same rules. */
   const play = (from: string, to: string, promotion?: PieceSymbol) => {
     chosen.current = promotion ?? null;
@@ -179,18 +234,26 @@ export function Board({ fen, orientation, movable = false, onMove, lastMove, arr
   };
 
   return (
-    <div class="board">
+    <div class="board" onPointerDownCapture={touched}>
       <div class="cg-wrap" ref={el} aria-hidden="true" />
       <p class="sr-only">{describeBoard(fen, lastMove, arrows)}</p>
       {onMove && <MoveEntry fen={fen} color={side && (side === 'white' ? 'w' : 'b')} onPlay={play}
         reach={(from) => (api.current ? premoveSquares(api.current.state.pieces, from as Key, api.current.state.premovable.castle) : [])} />}
       {children}
+      {nudge > 0 && movable && movable !== 'both' && <Turn key={nudge} color={movable} />}
       {promo && <Promotion {...promo} orientation={orientation}
         onCancel={() => { setPromo(null); setResync((n) => n + 1); }}
         onPick={(p) => { setPromo(null); onMove?.(promo.from + promo.to + p); }} />}
     </div>
   );
 }
+
+/** Over the board for a moment: the king of the side to move and whose move it is. */
+const Turn = ({ color }: { color: Color }) => (
+  <p class="turn-nudge" aria-hidden="true">
+    <img src={pieceUrl(color === 'white' ? 'wK' : 'bK')} alt="" />{color === 'white' ? 'White' : 'Black'} to move
+  </p>
+);
 
 const PROMOTIONS: [PieceSymbol, string][] = [['q', 'Queen'], ['n', 'Knight'], ['r', 'Rook'], ['b', 'Bishop']];
 

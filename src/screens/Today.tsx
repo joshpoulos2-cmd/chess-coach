@@ -5,7 +5,7 @@ import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
 import { replay, START_FEN } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
-import { backupCardDue, firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
+import { firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
 import { readFriend } from '../core/friendStore';
 import { dueCards } from '../core/srs';
 import { dayKey, streak } from '../core/stats';
@@ -14,8 +14,7 @@ import { doneText } from '../ui/Begun';
 import { bossOf, stepsOf, stopTitle } from '../core/ladder';
 import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
-import { CopyCard } from '../ui/CopyCard';
-import { restedYesterday, RestNote } from '../ui/Habits';
+import { RestNote } from '../ui/Habits';
 import { BotsNote, ResetCard } from '../ui/ResetCard';
 import { MiniBoard } from '../ui/MiniBoard';
 import { useStrength } from '../ui/setup';
@@ -70,7 +69,8 @@ export function Today() {
       case 'lesson': {
         const check = next?.kind === 'test' || next?.kind === 'game';
         const title = next ? stopTitle(p, next) : '';
-        const where = climbed && !check && !next!.begun ? `Step ${climbed.n}, ${climbed.done} of ${climbed.of} done` : undefined;
+        // Its room is kept while the lessons are on their way, so that nothing below moves down.
+        const where = climbed && !check && !next!.begun ? `Step ${climbed.n}, ${climbed.done} of ${climbed.of} done` : tracks ? undefined : '\u00a0';
         const short = boss ? `Play ${boss.name}` : next && next.title.length <= 24 ? `Start: ${next.title}` : null;
         return {
           title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
@@ -135,8 +135,6 @@ export function Today() {
         <RestNote />
         <ResetCard />
         <BotsNote />
-        {/* One notice at a time: this one waits for the others. */}
-        {!restedYesterday(p.days) && !p.offerReset && !p.botsNote && backupCardDue(s.data) && <CopyCard />}
         <div class="home-cards">
           {home.cards.map((c) => {
             const x = show(c);

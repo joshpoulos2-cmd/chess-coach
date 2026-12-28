@@ -1,0 +1,18 @@
+/* One row under the thumb: an arrow, the moves, an arrow. */
+.movenav { flex: none; height: 44px; display: flex; align-items: center; background: var(--raised); }
+.mn-arrow { flex: none; width: 48px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text); touch-action: none; }
+.mn-arrow:active:not(:disabled) { background: var(--raised-2); }
+.mn-arrow:disabled { opacity: 0.3; cursor: default; }
+.mn-strip { position: relative; flex: 1; min-width: 0; display: flex; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.mn-strip::-webkit-scrollbar { display: none; }
+.mn-item { flex: none; display: flex; align-items: center; }
+.mn-num { padding-left: 6px; color: var(--muted); font-size: calc(13px * var(--ts-s, 1)); }
+.mn-strip button { flex: none; min-width: 44px; height: 44px; display: grid; place-items: center; padding: 0 2px; border: 0; background: none; font-size: calc(14px * var(--ts-s, 1)); font-weight: 650; }
+.mn-strip button > span { display: flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 8px; border-radius: 8px; }
+.mn-strip button.on > span { background: var(--accent); color: var(--on-accent); font-weight: 750; }
+.mn-strip button.on .mv-time { color: inherit; }
+.mn-strip .dot { margin-right: 4px; }
+.mn-empty { flex: 1; min-width: 0; line-height: 44px; padding: 0 8px; font-size: calc(13px * var(--ts, 1)); color: var(--muted); overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.movenav > .strip-eval { margin: 0 2px 0 4px; }
+.mn-now { flex: none; height: 44px; display: grid; place-items: center; padding: 0 3px; border: 0; background: none; animation: fade 0.18s; }
+.mn-now span { display: grid; place-items: center; height: 30px; padding: 0 13px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: calc(13px * var(--ts-s, 1)); font-weight: 750; }
