@@ -60,10 +60,10 @@ import { readFriend } from '../core/friendStore';
 import { Button, Sheet } from './common';
 import { Recover } from './Recover';
 import { applyTextSize } from './textSize';
-import { Icon, type IconName } from './icons';
+import { PlaceArt } from './Place';
 
-const TABS: [string, string, IconName][] = [
-  ['home', 'Home', 'home'], ['puzzles', 'Puzzles', 'puzzle'], ['learn', 'Learn', 'learn'], ['play', 'Play', 'play'], ['more', 'More', 'menu'],
+const TABS: ['home' | 'puzzles' | 'learn' | 'play' | 'more', string][] = [
+  ['home', 'Home'], ['puzzles', 'Puzzles'], ['learn', 'Learn'], ['play', 'Play'], ['more', 'More'],
 ];
 /** Addresses from before the tabs were renamed. */
 const OLD: Record<string, string> = { today: 'home', you: 'more' };
@@ -319,9 +319,9 @@ export function App() {
       {p.onboarded && route.length <= 1 && (tab === 'home' || tab === 'puzzles' || tab === 'play') && <CoachTip tab={tab} />}
       {isTab && (
         <nav class="tabbar">
-          {TABS.map(([id, label, icon]) => (
+          {TABS.map(([id, label]) => (
             <button type="button" key={id} class={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(`/${id}`)}>
-              <Icon name={icon} size={24} />{label}
+              <PlaceArt name={id} size={25} />{label}
             </button>
           ))}
         </nav>

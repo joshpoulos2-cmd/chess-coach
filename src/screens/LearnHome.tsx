@@ -11,6 +11,7 @@ import { Button, List, Loading, Row, Sheet } from '../ui/common';
 import { Crowns } from '../ui/Crowns';
 import { Icon } from '../ui/icons';
 import { Decor, Tile, Trail, trailX, type TrailItem } from '../ui/PuzzleTrail';
+import { Place, type PlaceName } from '../ui/Place';
 import { ListIcon } from '../ui/themeIcons';
 import { StepSheet } from '../ui/StepSheet';
 import { Practise } from '../ui/Practise';
@@ -21,7 +22,8 @@ import '../styles/puzzletab.css';
 import '../styles/simple.css';
 import '../styles/ladder.css';
 
-const STOP_H = 70, CHAPTER_H = 104, PART_H = 158;
+/** Room for a tile with its name below it, and for the headings. */
+const STOP_H = 116, CHAPTER_H = 92, PART_H = 146;
 
 const tileState = (s: Stop, next: Stop | null) => (s === next || s.begun ? 'now' : s.crowns ? 'done' : 'later');
 const isCheck = (s: Stop) => s.kind === 'test' || s.kind === 'game';
@@ -102,16 +104,16 @@ function StopSheet({ stop, next, ahead, onClose }: { stop: Stop; next: Stop | nu
 }
 
 function ListSheet({ next, onClose }: { next: Stop | null; onClose: () => void }) {
-  const big = (title: string, sub: string, icon: 'arrow' | 'play' | 'flag' | 'learn', to: string) => (
-    <div class="big-row"><Row title={title} sub={sub} lead={<Icon name={icon} />} onClick={() => go(to)} /></div>
+  const big = (title: string, sub: string, icon: PlaceName, to: string) => (
+    <div class="big-row"><Row title={title} sub={sub} lead={<Place name={icon} size={40} />} onClick={() => go(to)} /></div>
   );
   return (
     <Sheet title="Learn" onClose={onClose}>
       <List>
-        {next && big(next.begun ? 'Continue' : isCheck(next) ? 'Next' : 'Next lesson', next.begun ? `${next.title}, ${doneText(next.begun)}` : stopTitle(store.data.profile, next), 'arrow', next.to)}
+        {next && big(next.begun ? 'Continue' : isCheck(next) ? 'Next' : 'Next lesson', next.begun ? `${next.title}, ${doneText(next.begun)}` : stopTitle(store.data.profile, next), next.kind === 'test' ? 'test' : next.kind === 'game' ? 'boss' : 'learn', next.to)}
         {big('Play the coach', 'A game with help when you slip', 'play', '/play/coach')}
-        {big('Learn an opening', 'Plans and lines for White and Black', 'flag', '/learn/openings')}
-        {big('Lesson library', 'Everything else, by kind', 'learn', '/learn/library')}
+        {big('Learn an opening', 'Plans and lines for White and Black', 'openings', '/learn/openings')}
+        {big('Lesson library', 'Everything else, by kind', 'studies', '/learn/library')}
       </List>
     </Sheet>
   );
@@ -176,8 +178,8 @@ export function LearnHome() {
             aria-current={s === next ? 'step' : undefined} onClick={() => setPicked(s)}
             aria-label={`${stopTitle(data.profile, s)}, ${s.begun ? doneText(s.begun) : s.crowns ? 'passed' : s === next ? 'next' : 'ahead'}`}>
             <Tile theme={s.icon} state={state} face={boss?.id} />
-            {s === next && <span class="pzt-next">{s.begun ? 'Continue' : 'Next'}</span>}
             {s.begun && <BegunBar {...s.begun} />}
+            <span class="pzt-name"><span>{stopTitle(data.profile, s)}</span></span>
           </button>
         </>
       ),
@@ -199,7 +201,7 @@ export function LearnHome() {
         {tip ? <Bubble onClose={closeTip}>{TIPS.learn}</Bubble>
           : <Bubble>{said}</Bubble>}
       </header>
-      {course ? <Trail items={items} at={at} label="Course trail" /> : <div class="pzt"><Loading /></div>}
+      {course ? <Trail items={items} at={at} label="Course trail" down /> : <div class="pzt"><Loading /></div>}
       <section class="learn-part" aria-label="Where you are">
         <h2>{next ? stopTitle(data.profile, next) : course ? 'Every lesson passed' : 'One moment'}</h2>
         {!course && <p>{'\u00a0'}</p>}

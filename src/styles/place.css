@@ -1,0 +1,42 @@
+/* A place's picture: white on its own colour, with a thicker lower edge like the buttons and trail tiles. */
+.place { flex: none; display: grid; place-items: center; border-radius: 28%; color: #fff; background: var(--place); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.place svg { translate: 0 -1px; }
+.place.green { --place: #4f8a2c; }
+.place.orange { --place: #d65f14; }
+.place.teal { --place: #14857d; }
+.place.blue { --place: #3a78c0; }
+.place.purple { --place: #8456c4; }
+.place.gold { --place: #a87708; }
+.place.red { --place: #c94a3e; }
+.place.grey { --place: #6b7263; }
+:is(.row-lead, .entry-lead):has(.place) { background: none; border-radius: 0; box-shadow: none; overflow: visible; }
+
+.tabbar svg { --place: var(--bg); }
+
+/* Home: a mark for each part of today's plan. */
+.home-done { display: flex; align-items: center; gap: 10px; }
+.pips { flex: 1; display: flex; gap: 5px; }
+.pips i { flex: 1; height: 7px; border-radius: 4px; background: var(--raised-2); transition: background 0.25s; }
+.pips i.on { background: var(--accent); }
+
+/* Play: the ways to play share the height the rest leaves. */
+.play-home .entries { flex: 1 1 auto; max-height: 384px; }
+.play-home .entry { flex: 1 1 auto; }
+.play-home .extras button { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; line-height: 1.2; }
+
+/* Learn: a heading stands clear of the name of the lesson above it. */
+.pzt-floor.down .pzt-heads { top: -8px; }
+.pzt-floor.down .pzt-heads:has(.pzt-step) { top: -30px; }
+.home-card { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16); }
+.home-card:active { transform: translateY(2px); box-shadow: none; }
+.pzt-floor.down { background: none; }
+.pzt-name { pointer-events: auto; cursor: pointer; position: absolute; left: 50%; top: 100px; translate: -50% 0; width: 160px; font-size: calc(14px * var(--ts-s, 1)); font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; color: var(--text); }
+.pzt-stop.later .pzt-name { color: var(--muted); }
+.pzt-stop.now .pzt-name { width: 220px; }
+.pzt-stop.now .pzt-name > span { display: inline-block; padding: 5px 13px; border-radius: 9px; background: #fff; color: #2b2823; font-weight: 800; box-shadow: 0 3px 0 #c9c4bb, 0 0 16px rgba(255, 210, 63, 0.5); }
+.pzt-stop:has(.begun-bar) .pzt-name { top: 116px; }
+
+/* More: what a fold opens sits a step in from it. */
+.list > .fold > .row { padding-left: 34px; }
+.list > .fold { background: rgba(0, 0, 0, 0.14); }
+:root[data-theme='light'] .list > .fold { background: rgba(0, 0, 0, 0.035); }

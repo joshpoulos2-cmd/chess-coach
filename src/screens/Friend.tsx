@@ -8,7 +8,7 @@ import { headToHead, saveFriendGame, scoreText } from '../core/friendGames';
 import { clearFriend, readFriend, writeFriend } from '../core/friendStore';
 import { ratingOf } from '../core/rating';
 import type { Color } from '../core/types';
-import { Button, List, Page, Row, Segmented } from '../ui/common';
+import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
 import { MiniBoard } from '../ui/MiniBoard';
 import { ColourPick, TimeButton } from '../ui/setup';
 import '../styles/friend.css';
@@ -36,6 +36,7 @@ export function Friend({ code: linked, secret: linkedSecret }: { code?: string; 
   /** From a followed or pasted link, and only good with its own code. */
   const [invite, setInvite] = useState({ code, secret: cleanSecret(linkedSecret?.toUpperCase()) });
   const [wrong, setWrong] = useState(false);
+  const [how, setHow] = useState(false);
   // A game already under way has to be finished first.
   const busy = !!waiting?.game && !waiting.game.end;
   // Arrived by a friend's link: only the name is left to do.
@@ -124,10 +125,8 @@ export function Friend({ code: linked, secret: linkedSecret }: { code?: string; 
             )}
           </>
         )}
-        <p class="muted small">Friend games do not change your Elo. You can review them afterwards.</p>
-        <p class="muted small">{CLOCK_RULE}</p>
-        <p class="muted small">Wi-Fi and mobile data should both work. A school or work network may block it.</p>
-        <details class="small-print"><summary>What the other phone can see</summary><p class="muted small">The two phones connect directly where they can, so each can see the other's internet address. A free public service (PeerJS) helps them find each other. Where they cannot, the game goes through a free public relay (HiveMQ or Mosquitto), which sees internet addresses but only encrypted messages. Only your name, rating and the game are sent.</p></details>
+        <p class="muted small">Friend games do not change your Elo.</p>
+        <Button variant="ghost" onClick={() => setHow(true)}>How it works</Button>
         {scores.length > 0 && (
           <List>{scores.map((r) => <Row key={r.name} title={`You and ${r.name}`} sub={scoreText(r)} />)}</List>
         )}
@@ -142,6 +141,15 @@ export function Friend({ code: linked, secret: linkedSecret }: { code?: string; 
           )}
           <Button variant="primary" block onClick={mode === 'create' ? create : join}>{mode === 'create' ? 'Create game' : 'Join game'}</Button>
         </div>
+      )}
+      {how && (
+        <Sheet title="How it works" onClose={() => setHow(false)}>
+          <p>You can review friend games afterwards.</p>
+          <p>{CLOCK_RULE}</p>
+          <p>Wi-Fi and mobile data should both work. A school or work network may block it.</p>
+          <h3>What the other phone can see</h3>
+          <p>The two phones connect directly where they can, so each can see the other's internet address. A free public service (PeerJS) helps them find each other. Where they cannot, the game goes through a free public relay (HiveMQ or Mosquitto), which sees internet addresses but only encrypted messages. Only your name, rating and the game are sent.</p>
+        </Sheet>
       )}
     </Page>
   );

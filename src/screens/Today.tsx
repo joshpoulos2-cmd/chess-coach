@@ -1,8 +1,9 @@
 // Home: a short list of what to do, and one green button that does the first of it.
+import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { go, store, useStore } from '../app';
 import { eloText, findBot, opponentName, PLAIN_BOT } from '../core/bots';
-import { replay, START_FEN } from '../core/chess';
+import { replay } from '../core/chess';
 import { buildCourse } from '../core/course';
 import { buildPlan, planStale, topUpPlan } from '../core/daily';
 import { firstUndone, homeCards, newestGame, type HomeCard } from '../core/home';
@@ -16,7 +17,9 @@ import { Button } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { RestNote } from '../ui/Habits';
 import { BotsNote, ResetCard } from '../ui/ResetCard';
+import { Avatar } from '../ui/Avatar';
 import { MiniBoard } from '../ui/MiniBoard';
+import { Place } from '../ui/Place';
 import { useStrength } from '../ui/setup';
 import { useTracks } from '../ui/useTracks';
 import '../styles/library.css';
@@ -24,13 +27,12 @@ import '../styles/puzzletab.css';
 import '../styles/simple.css';
 import '../styles/ladder.css';
 
-/** Pictures for cards with no position of their own: a knight fork, and the board before a game. */
-const FORK = 'r3k3/2N5/8/8/8/8/5PPP/6K1 w - - 0 1';
-
 const hello = (hour: number) => (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening');
+/** The picture on a card, in pixels. */
+const PIC = 52;
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 
-interface Shown { title: string; line: string; fen: string; to: string; start: string; /** A line of its own for how far up the step you are. */ where?: string; /** A thin bar along the bottom, 0 to 1. */ share?: number }
+interface Shown { title: string; line: string; /** Its picture: the place it leads to, a face, or your own board. */ pic: ComponentChildren; to: string; start: string; /** A line of its own for how far up the step you are. */ where?: string; /** A thin bar along the bottom, 0 to 1. */ share?: number }
 
 export function Today() {
   const s = useStore();
@@ -64,7 +66,7 @@ export function Today() {
     switch (c.id) {
       case 'resume': {
         const fen = replay(current!.startFen, current!.moves).fens.at(-1)!;
-        return { title: 'Resume your game', line: `Against ${opponentName(current!)}`, fen, to: '/game', start: 'Resume your game' };
+        return { title: 'Resume your game', line: `Against ${opponentName(current!)}`, pic: <MiniBoard fen={fen} />, to: '/game', start: 'Resume your game' };
       }
       case 'lesson': {
         const check = next?.kind === 'test' || next?.kind === 'game';
@@ -73,7 +75,8 @@ export function Today() {
         const where = climbed && !check && !next!.begun ? `Step ${climbed.n}, ${climbed.done} of ${climbed.of} done` : tracks ? undefined : '\u00a0';
         const short = boss ? `Play ${boss.name}` : next && next.title.length <= 24 ? `Start: ${next.title}` : null;
         return {
-          title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', fen: next?.fen || START_FEN, to: next?.to ?? '/learn',
+          title: next?.kind === 'test' ? 'Step test' : next?.kind === 'game' ? 'Step game' : 'Next lesson', to: next?.to ?? '/learn',
+          pic: boss ? <Avatar id={boss.id} /> : <Place name={next?.kind === 'test' ? 'test' : next?.kind === 'game' ? 'boss' : 'learn'} size={PIC} />,
           line: !next ? (tracks ? 'Every lesson passed' : 'One moment')
             : next.begun ? `${title}, ${doneText(next.begun)}` : `${c.done ? 'Next: ' : ''}${title}`,
           where,
@@ -84,32 +87,35 @@ export function Today() {
       case 'puzzles': {
         const n = left > 0 ? left : 8;
         return {
-          title: 'Puzzles', fen: p.pending?.fen ?? FORK,
+          title: 'Puzzles', pic: <Place name="puzzles" size={PIC} />,
           line: c.done ? `Elo ${p.elo.puzzle}, ${c.step!.target} solved today` : `Elo ${p.elo.puzzle}, solve ${n} today`,
           to: c.step?.ref ? `/puzzles/train/${c.step.ref}` : '/puzzles/train', start: `Start: ${plural(n, 'puzzle')}`,
         };
       }
-      case 'play': return { title: 'Play', line: opponent, fen: START_FEN, to: '/play', start: 'Start: play a game' };
+      case 'play': return {
+        title: 'Play', line: opponent,
+        pic: kind === 'coach' ? <Avatar id="coach" /> : kind === 'bot' && bot ? <Avatar id={bot.id} /> : <Place name={kind === 'friend' ? 'friend' : 'play'} size={PIC} />,
+        to: '/play', start: 'Start: play a game',
+      };
       case 'last': {
         const g = newestGame(games)!;
         const rival = g.userColor === 'white' ? g.black : g.white;
         return {
-          title: 'Review your last game', line: c.done ? 'Reviewed' : `Against ${rival}`, fen: replay(g.startFen, g.moves).fens.at(-1)!,
+          title: 'Review your last game', line: c.done ? 'Reviewed' : `Against ${rival}`, pic: <MiniBoard fen={replay(g.startFen, g.moves).fens.at(-1)!} />,
           to: `/analysis/${g.id}`, start: 'Start: review your game',
         };
       }
       case 'reviews': {
         const due = dueCards(cards);
         const n = c.step && left > 0 ? Math.min(left, due.length) : due.length;
-        const first = due[0]?.data;
         return {
           title: c.done ? 'Reviews' : 'Reviews due', line: c.done ? 'Done for today' : `${plural(due.length, 'position')} to go over`,
-          fen: first && 'fen' in first ? first.fen : first?.kind === 'puzzle' ? first.puzzle.fen : START_FEN,
+          pic: <Place name="cards" size={PIC} />,
           to: '/review', start: `Start: ${plural(n || 1, 'review')}`,
         };
       }
       case 'daily': return {
-        title: 'Daily puzzle', line: solved ? 'Solved today' : c.done ? 'Tried today' : 'A new one every day', fen: p.daily?.puzzle.fen ?? FORK,
+        title: 'Daily puzzle', line: solved ? 'Solved today' : c.done ? 'Tried today' : 'A new one every day', pic: <Place name="daily" size={PIC} />,
         to: '/puzzles/daily', start: 'Start: daily puzzle',
       };
     }
@@ -128,7 +134,10 @@ export function Today() {
           <h1>{hello(new Date().getHours())}{p.friendName ? `, ${p.friendName}` : ''}</h1>
           <span class={`flame${days ? '' : ' cold'}`} role="img" aria-label={`${days} day streak`}><Icon name="flame" size={24} />{days}</span>
         </div>
-        <p class="home-done">{home.total ? `${home.done} of ${home.total} done today` : 'Getting today ready'}</p>
+        <p class="home-done">
+          {home.total ? `${home.done} of ${home.total} done today` : 'Getting today ready'}
+          <span class="pips" aria-hidden="true">{Array.from({ length: home.total }, (_, i) => <i key={i} class={i < home.done ? 'on' : ''} />)}</span>
+        </p>
         {friend?.game && !friend.game.end && (
           <Button variant="primary" block onClick={() => go('/friend/play')}>Back to your game with {friend.them!.name}</Button>
         )}
@@ -140,7 +149,7 @@ export function Today() {
             const x = show(c);
             return (
               <button type="button" key={c.id} class={`home-card${c.done ? ' done' : ''}`} onClick={() => go(x.to)}>
-                <MiniBoard fen={x.fen} />
+                <span class="home-pic">{x.pic}</span>
                 <span><b>{x.title}</b><small>{x.line}</small>{x.where && <small>{x.where}</small>}</span>
                 <i aria-label={c.done ? 'Done' : undefined}><Icon name={c.done ? 'check' : 'next'} size={18} /></i>
                 {x.share !== undefined && <span class="climb" aria-hidden="true"><span style={{ width: `${x.share * 100}%` }} /></span>}

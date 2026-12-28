@@ -82,10 +82,13 @@
 .opening-meta { display: flex; flex-wrap: wrap; gap: 5px; }
 
 .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.opening-card { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-height: 124px; padding: 14px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; }
+.openings { display: flex; flex-direction: column; gap: 8px; }
+.opening-card { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 14px 8px 8px; border: 0; border-radius: 16px; background: var(--raised); text-align: left; content-visibility: auto; contain-intrinsic-size: auto 106px; }
 .opening-card:active { background: var(--raised-2); }
-.opening-card b { font-size: calc(16px * var(--ts, 1)); line-height: 1.25; }
-.opening-card .progress { width: 100%; margin-top: auto; height: 5px; }
+.opening-card .mini { flex: none; width: 90px; }
+.opening-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.opening-card b { font-size: calc(17px * var(--ts, 1)); line-height: 1.25; }
+.opening-card .progress { width: 100%; margin-top: 3px; height: 5px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--raised); font-weight: 600; font-size: calc(15px * var(--ts, 1)); }

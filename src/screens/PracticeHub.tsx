@@ -1,7 +1,7 @@
 import { back, go, useStore } from '../app';
-import { trainerDef, TRAINERS } from '../core/trainers';
+import { trainerDef, TRAINERS, type TrainerId } from '../core/trainers';
 import { List, Page, Row } from '../ui/common';
-import { Icon } from '../ui/icons';
+import { Place, type PlaceName } from '../ui/Place';
 import { resultText } from '../ui/Round';
 import { ClockTrainer } from './trainers/Clock';
 import { CountTrainer } from './trainers/Count';
@@ -38,12 +38,17 @@ export function PracticeRoute({ id }: { id: string }) {
   }
 }
 
+const PICTURE: Record<TrainerId, PlaceName> = {
+  safe: 'safe', checks: 'mistakes', count: 'judge', convert: 'win', defend: 'safe', visualise: 'eye', evaluate: 'judge',
+  quick: 'quick', clock: 'clock', memory: 'cards', knight: 'knight', squares: 'squares', naming: 'glossary', read: 'glossary',
+};
+
 function PracticeHub() {
   const stats = useStore().data.profile.trainers ?? {};
   const groups = [...new Set(TRAINERS.map((t) => t.group))];
   return (
     <Page title="Trainers" back={() => back('/puzzles')}>
-      <p class="muted">Most rounds take one to three minutes. Each one gets harder as you do.</p>
+      <p class="muted">Rounds take 1 to 3 minutes and get harder.</p>
       {groups.map((g) => (
         <section class="section" key={g}>
           <h3>{g}</h3>
@@ -52,22 +57,22 @@ function PracticeHub() {
               const s = stats[t.id];
               const holdout = t.id === 'convert' || t.id === 'defend';
               return (
-                <Row key={t.id} title={t.title} sub={s?.best && (!holdout || s.best.score > 0) ? `Best: ${resultText(s.best, holdout)}` : t.sub}
+                <Row key={t.id} title={t.title} lead={<Place name={PICTURE[t.id]} />} sub={s?.best && (!holdout || s.best.score > 0) ? `Best: ${resultText(s.best, holdout)}` : t.sub}
                   trail={s ? `Level ${Math.min(s.level, t.max)}` : 'New'} onClick={() => go(`/practice/${t.id}`)} />
               );
             })}
-            {g === 'Judgement' && <Row title="Guess the move" sub="Play through a whole game, move by move" onClick={() => go('/practice/guess')} />}
-            {g === 'Notation' && <Row title="Coordinates" sub="Find the square in 30 seconds" onClick={() => go('/puzzles/coords')} />}
+            {g === 'Judgement' && <Row title="Guess the move" sub="Play through a whole game, move by move" lead={<Place name="model" />} onClick={() => go('/practice/guess')} />}
+            {g === 'Notation' && <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Place name="coords" />} onClick={() => go('/puzzles/coords')} />}
           </List>
         </section>
       ))}
       <List>
-        <Row title="Custom puzzle sets" sub="Choose theme and number, then beat your time" lead={<Icon name="puzzle" />} onClick={() => go('/puzzles/sets')} />
+        <Row title="Custom puzzle sets" sub="Choose theme and number, then beat your time" lead={<Place name="sets" />} onClick={() => go('/puzzles/sets')} />
       </List>
       <section class="section">
         <h3>In a game</h3>
         <List>
-          <Row title="Blindfold" sub="Start a game, then choose Blindfold in the game menu" lead={<Icon name="eye" />} onClick={() => go('/play')} />
+          <Row title="Blindfold" sub="Start a game, then choose Blindfold in the game menu" lead={<Place name="eye" />} onClick={() => go('/play')} />
         </List>
       </section>
     </Page>

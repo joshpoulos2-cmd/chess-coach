@@ -4,7 +4,7 @@ import { SOURCE_NAME } from '../core/autoImport';
 import { fetchReal, ratedGames, SPEEDS, startFrom } from '../core/realRating';
 import type { ImportSource } from '../core/types';
 import { Button, List, Loading, Row, Segmented } from '../ui/common';
-import { Icon } from '../ui/icons';
+import { Place } from '../ui/Place';
 
 const STALE = 6 * 3_600_000;
 const day = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -75,7 +75,7 @@ export function RealRating() {
       )}
       {!real && !editing && (
         <List>
-          <Row title="Add your chess.com or Lichess username" sub="See your real rating here" lead={<Icon name="import" />}
+          <Row title="Add your chess.com or Lichess username" sub="See your real rating here" lead={<Place name="ratings" />}
             onClick={() => setEditing(true)} />
         </List>
       )}

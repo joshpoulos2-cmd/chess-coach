@@ -6,6 +6,7 @@ import { modelPlace, pausedAt } from '../core/paused';
 import { buildLine } from '../core/pgn';
 import { levelFor, mastery } from '../core/daily';
 import { crownOf, pathOpenings, unitsOf } from '../core/path';
+import { openingFen } from '../core/openingFen';
 import { fits, gapSlots, openingVs, recommend } from '../core/repertoire';
 import { roadmap } from '../core/roadmap';
 import { LessonsHome } from './Courses';
@@ -15,6 +16,7 @@ import { Endgames } from './Endgames';
 import { List, Page, Progress, Ring, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { LEVEL_NAME, levelBadge } from '../ui/level';
+import { MiniBoard } from '../ui/MiniBoard';
 
 export { levelBadge };
 
@@ -76,19 +78,22 @@ function Openings() {
     return (
       <section class="section">
         <h3>{title} ({list.length})</h3>
-        <div class="cards">
+        <div class="openings">
           {list.map((o) => {
             const done = o.lines.reduce((s, _, i) => s + mastery(p, o.id, i), 0) / o.lines.length;
             return (
               <button type="button" class="opening-card" key={o.id} onClick={() => go(`/opening/${o.id}`)}>
-                <b>{o.name}</b>
-                {picks.includes(o.id) && <span class="pick-mark">Recommended for you</span>}
-                <span class="muted small">{p.repertoire.includes(o.id) ? 'In my openings' : o.tag}</span>
-                <span class="opening-meta">
-                  <span class={`chip${o.level <= level ? ' good' : ''}`}>{levelBadge(o.level)}</span>
-                  {side === 'black' && <span class="chip">{VS_LABEL[openingVs(o)]}</span>}
+                <MiniBoard fen={openingFen(o)} />
+                <span class="opening-text">
+                  <b>{o.name}</b>
+                  {picks.includes(o.id) && <span class="pick-mark">Recommended for you</span>}
+                  <span class="muted small">{p.repertoire.includes(o.id) ? 'In my openings' : o.tag}</span>
+                  <span class="opening-meta">
+                    <span class={`chip${o.level <= level ? ' good' : ''}`}>{levelBadge(o.level)}</span>
+                    {side === 'black' && <span class="chip">{VS_LABEL[openingVs(o)]}</span>}
+                  </span>
+                  {done > 0 && <Progress value={done} />}
                 </span>
-                <Progress value={done} />
               </button>
             );
           })}

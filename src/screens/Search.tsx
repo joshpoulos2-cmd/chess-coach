@@ -4,11 +4,11 @@ import { back, go, store } from '../app';
 import { findTerm } from '../core/glossary';
 import { buildIndex, KINDS, search, type Item, type Kind } from '../core/search';
 import { List, Page, Row } from '../ui/common';
-import { Icon, type IconName } from '../ui/icons';
+import { Place, type PlaceName } from '../ui/Place';
 import { TermSheet } from '../ui/Terms';
 import { useTracks } from '../ui/useTracks';
 
-const LEAD: Record<Kind, IconName> = { lesson: 'learn', unit: 'target', opening: 'flag', endgame: 'target', pattern: 'puzzle', game: 'eye', bot: 'play', term: 'info' };
+const LEAD: Record<Kind, PlaceName> = { lesson: 'learn', unit: 'learn', opening: 'openings', endgame: 'endgames', pattern: 'patterns', game: 'model', bot: 'bots', term: 'glossary' };
 const FEW = 4;
 /** Kept so coming back from a result shows the same list. */
 let kept = '';
@@ -44,7 +44,7 @@ export function Search() {
           <section class="section" key={kind}>
             <h3>{KINDS[kind]} ({list.length})</h3>
             <List>
-              {shown.map((h) => <Row key={h.id} title={h.title} sub={<span class="clamp">{h.sub}</span>} lead={<Icon name={LEAD[kind]} />} onClick={() => open(h)} />)}
+              {shown.map((h) => <Row key={h.id} title={h.title} sub={<span class="clamp">{h.sub}</span>} lead={<Place name={LEAD[kind]} />} onClick={() => open(h)} />)}
               {list.length > shown.length && <Row title={`Show all ${list.length}`} onClick={() => setFull(kind)} />}
             </List>
           </section>

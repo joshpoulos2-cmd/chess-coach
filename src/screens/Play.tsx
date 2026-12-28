@@ -13,8 +13,9 @@ import { nameOf, readTable, turnOf } from '../core/local';
 import type { Color } from '../core/types';
 import { Avatar } from '../ui/Avatar';
 import { Button, Sheet } from '../ui/common';
-import { Icon, type IconName } from '../ui/icons';
+import { Icon } from '../ui/icons';
 import { MiniBoard } from '../ui/MiniBoard';
+import { Place, type PlaceName } from '../ui/Place';
 import { coachOn, pickTime, TimeButton, useStartGame, useStrength } from '../ui/setup';
 import '../styles/library.css';
 
@@ -42,8 +43,8 @@ function Entry({ title, sub, lead, onClick }: { title: string; sub: string; lead
   );
 }
 
-const Extra = ({ label, icon, onClick }: { label: string; icon: IconName; onClick: () => void }) => (
-  <button type="button" onClick={onClick}><Icon name={icon} />{label}</button>
+const Extra = ({ label, place, onClick }: { label: string; place: PlaceName; onClick: () => void }) => (
+  <button type="button" onClick={onClick}><Place name={place} size={34} /><span>{label}</span></button>
 );
 
 export function Play() {
@@ -93,18 +94,17 @@ export function Play() {
           <Resume title={`Game against ${opponentName(current)}`} sub={`You have ${current.userColor}. ${moveCount(current.moves.length)} played.`}
             fen={replay(current.startFen, current.moves).fens.at(-1)!} side={current.userColor} onClick={() => go('/game')} />
         )}
-        {!current && !friendGame && !tableGame && <div class="preview"><MiniBoard fen={START_FEN} /></div>}
         <div class="entries">
           <Entry title="Play a bot" sub={bot ? `${bot.name}, ${eloText(bot.elo)}, and many others` : 'Pick who you want to face'}
-            lead={bot ? <Avatar id={bot.id} /> : <Icon name="target" size={26} />} onClick={() => go('/play/bots')} />
+            lead={bot ? <Avatar id={bot.id} /> : <Place name="bots" size={46} />} onClick={() => go('/play/bots')} />
           <Entry title="Play the coach" sub={`Talks you through the game, ${eloText(freeElo)}`}
             lead={<Avatar id="coach" />} onClick={() => go('/play/coach')} />
-          <Entry title="Play a friend" sub="Next to you, far away or online" lead={<Icon name="you" size={26} />} onClick={() => setFriends(true)} />
-          <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Icon name="puzzle" size={26} />} onClick={() => go('/play/odds')} />
+          <Entry title="Play a friend" sub="Next to you, far away or online" lead={<Place name="friend" size={46} />} onClick={() => setFriends(true)} />
+          <Entry title="Odds and practice positions" sub="Openings, endgames, piece odds" lead={<Place name="odds" size={46} />} onClick={() => go('/play/odds')} />
         </div>
         <div class="extras">
-          <Extra label="Analysis board" icon="search" onClick={() => go('/board')} />
-          <Extra label="Review your games" icon="import" onClick={() => go('/import')} />
+          <Extra label="Analysis board" place="analysis" onClick={() => go('/board')} />
+          <Extra label="Review your games" place="review" onClick={() => go('/import')} />
         </div>
       </div>
       <div class="lobby-dock">
@@ -120,8 +120,8 @@ export function Play() {
       {friends && (
         <Sheet title="Play a friend" onClose={() => setFriends(false)}>
           <div class="entries">
-            <Entry title="On two phones" sub="Each on your own, joined by a code" lead={<Icon name="share" size={26} />} onClick={() => go('/friend')} />
-            <Entry title="On one phone" sub="Play someone next to you" lead={<Icon name="you" size={26} />} onClick={() => go('/play/together')} />
+            <Entry title="On two phones" sub="Each on your own, joined by a code" lead={<Place name="twoPhones" size={46} />} onClick={() => go('/friend')} />
+            <Entry title="On one phone" sub="Play someone next to you" lead={<Place name="onePhone" size={46} />} onClick={() => go('/play/together')} />
           </div>
           <p class="muted small">Or play a stranger online, then import the game here to review it.</p>
           <div class="dock-row">

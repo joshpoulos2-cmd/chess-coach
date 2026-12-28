@@ -9,6 +9,7 @@ import { nextAt, roadmap } from '../core/roadmap';
 import { Button, List, Page, Progress, Row } from '../ui/common';
 import { Icon } from '../ui/icons';
 import { LEVEL_NAME, LEVELS, levelBadge } from '../ui/level';
+import { Place } from '../ui/Place';
 
 /** The same words as a unit left part way. */
 const stepLine = (l: Lesson, step: number | undefined) =>
@@ -28,7 +29,7 @@ export function LessonsHome() {
   const mates = patternQueue(data, stage, patterns.length);
   const lessonRow = (l: Lesson) => (
     <Row key={l.id} title={l.title} sub={`${courseName(l)}. ${stepLine(l, reached(p.lessons[l.id]))}`}
-      lead={<Icon name="learn" />} onClick={() => go(`/lesson/${l.id}`)} />
+      lead={<Place name="learn" />} onClick={() => go(`/lesson/${l.id}`)} />
   );
   return (
     <>
@@ -43,8 +44,8 @@ export function LessonsHome() {
         <p class="muted small">Picked for your level: {LEVEL_NAME[stage]}.</p>
         <List>
           {suggest && lessonRow(suggest)}
-          {endgame && <Row title={endgame.title} sub="Endgame to play out" lead={<Icon name="target" />} onClick={() => go(`/endgame/${endgame.id}`)} />}
-          {mates.length > 0 && <Row title="Checkmate patterns" sub="A short set from memory" lead={<Icon name="puzzle" />} onClick={() => go('/patterns/train')} />}
+          {endgame && <Row title={endgame.title} sub="Endgame to play out" lead={<Place name="endgames" />} onClick={() => go(`/endgame/${endgame.id}`)} />}
+          {mates.length > 0 && <Row title="Checkmate patterns" sub="A short set from memory" lead={<Place name="patterns" />} onClick={() => go('/patterns/train')} />}
         </List>
       </section>
       <section class="section">
@@ -64,9 +65,9 @@ export function LessonsHome() {
       <section class="section">
         <h3>Look up</h3>
         <List>
-          <Row title="Checkmate patterns" sub="Every named mate, with a diagram" lead={<Icon name="puzzle" />} onClick={() => go('/patterns')} />
-          <Row title="Glossary" sub="What chess words mean" lead={<Icon name="info" />} onClick={() => go('/glossary')} />
-          <Row title="Search everything" sub="Lessons, openings, endgames, games and more" lead={<Icon name="search" />} onClick={() => go('/search')} />
+          <Row title="Checkmate patterns" sub="Every named mate, with a diagram" lead={<Place name="patterns" />} onClick={() => go('/patterns')} />
+          <Row title="Glossary" sub="What chess words mean" lead={<Place name="glossary" />} onClick={() => go('/glossary')} />
+          <Row title="Search everything" sub="Lessons, openings, endgames, games and more" lead={<Place name="search" />} onClick={() => go('/search')} />
         </List>
       </section>
     </>

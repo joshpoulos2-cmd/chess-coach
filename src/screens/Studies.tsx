@@ -9,7 +9,7 @@ import { parsePgn, PGN_LIMIT, studyPgn } from '../core/studyPgn';
 import { addChapters, deleteStudy, handover, saveStudy } from '../core/studyStore';
 import type { Game } from '../core/types';
 import { Button, List, Page, Row, Segmented, Sheet } from '../ui/common';
-import { Icon } from '../ui/icons';
+import { Place } from '../ui/Place';
 import { PgnShare } from '../ui/PgnShare';
 
 /** Something to say on the next study page, such as moves an import could not read. */
@@ -104,7 +104,7 @@ function StudyList() {
       {studies.length > 0 && (
         <List>
           {studies.map((s) => (
-            <Row key={s.id} title={s.name} lead={<Icon name="learn" />} onClick={() => go(`/studies/${s.id}`)}
+            <Row key={s.id} title={s.name} lead={<Place name="studies" />} onClick={() => go(`/studies/${s.id}`)}
               sub={`${s.chapters.length} ${s.chapters.length === 1 ? 'chapter' : 'chapters'}`} />
           ))}
         </List>

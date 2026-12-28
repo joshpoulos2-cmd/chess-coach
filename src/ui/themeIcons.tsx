@@ -22,6 +22,9 @@ const mate = (n: number) => (
   </>
 );
 const flag = <Line d="M16.500 12V3h5.500l-1.500 2.500L22 8h-5.500" w={1.8} />;
+/** One of the piece drawings above, for use inside another 24 by 24 picture. */
+export const PIECES = { pawn, rook, knight, bishop, queen, king };
+
 const ending = (d: string) => <><Piece d={d} x={-2} y={1.5} s={0.9} />{flag}</>;
 
 const ART: Record<string, ComponentChildren> = {
@@ -88,11 +91,6 @@ export function PuzzleBadge({ size = 28 }: { size?: number }) {
   );
 }
 
-export const StatsIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <rect x="3" y="12" width="4.500" height="9" rx="1" /><rect x="9.750" y="3" width="4.500" height="18" rx="1" /><rect x="16.500" y="8" width="4.500" height="13" rx="1" />
-  </svg>
-);
 export const ListIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     {[4, 10.5, 17].map((y) => <g key={y}><rect x="3" y={y} width="3.500" height="3.500" rx="1" /><rect x="9" y={y} width="12" height="3.500" rx="1" /></g>)}

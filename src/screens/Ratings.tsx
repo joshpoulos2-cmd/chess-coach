@@ -12,6 +12,7 @@ export function Ratings() {
   const [to, setTo] = useState(START_ELO);
   const [asking, setAsking] = useState(false);
   const [done, setDone] = useState(false);
+  const [plusMinus, setPlusMinus] = useState(false);
 
   return (
     <Page title="Your ratings" back={() => back('/you')}>
@@ -22,7 +23,7 @@ export function Ratings() {
           <div><dt>Puzzles</dt><dd>{puzzleText(p)}</dd></div>
           {PLAY.map(([cat, label]) => <div key={cat}><dt>{label}</dt><dd>{describeRating(ratingOf(p, cat))}</dd></div>)}
         </dl>
-        <p class="muted small">A number after ± shows how unsure the app still is. 1000 ± 200 means your level on that scale is very likely between 800 and 1200. The range narrows as you solve and play, and widens after a long break. In puzzles and games a question mark, as in 1000?, says the same.</p>
+        <Button variant="ghost" onClick={() => setPlusMinus(true)}>What does ± mean?</Button>
       </section>
 
       <section class="panel">
@@ -42,6 +43,12 @@ export function Ratings() {
         <p class="small">Each bot is set to go wrong about as often as chess.com players with that rapid rating. So your play rating should land near a chess.com rapid rating, though it is still an estimate.</p>
         <p class="small">The best measure of your level is rated games against people. If you play on chess.com or Lichess, link your name above and compare.</p>
       </section>
+
+      {plusMinus && (
+        <Sheet title="What does ± mean?" onClose={() => setPlusMinus(false)}>
+          <p>A number after ± shows how unsure the app still is. 1000 ± 200 means your level on that scale is very likely between 800 and 1200. The range narrows as you solve and play, and widens after a long break. In puzzles and games a question mark, as in 1000?, says the same.</p>
+        </Sheet>
+      )}
 
       {asking && (
         <Sheet title={`Set every rating to ${to}?`} onClose={() => setAsking(false)}>

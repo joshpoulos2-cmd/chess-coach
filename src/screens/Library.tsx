@@ -9,7 +9,7 @@ import { Backfill } from '../ui/Backfill';
 import { yours } from '../core/yours';
 import { Button, List, Page, Row, Segmented } from '../ui/common';
 import { MyGamesLinks } from '../ui/MyGamesLinks';
-import { Icon } from '../ui/icons';
+import { Place } from '../ui/Place';
 
 export const gameRow = (g: Game) => (
   <Row key={g.id} title={`${g.white} vs ${g.black}`} onClick={() => go(`/analysis/${g.id}`)}
@@ -71,7 +71,7 @@ export function Library() {
           <List>
             {list.slice(0, shown).map(gameRow)}
             {list.length > shown && <Row title="Show more" onClick={() => set({ shown: shown + PAGE })} />}
-            <Row title="Import games" lead={<Icon name="import" />} onClick={() => go('/import')} />
+            <Row title="Import games" lead={<Place name="import" />} onClick={() => go('/import')} />
           </List>
         </>
       ) : !stats ? (

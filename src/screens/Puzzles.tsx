@@ -8,8 +8,9 @@ import { dayKey, themeLabel } from '../core/stats';
 import type { Profile } from '../core/types';
 import { List, Loading, Progress, Row, Sheet } from '../ui/common';
 import { Icon, type IconName } from '../ui/icons';
+import { Place } from '../ui/Place';
 import { PuzzleTrail, roundOf, themeAt, Tile } from '../ui/PuzzleTrail';
-import { ListIcon, PuzzleBadge, StatsIcon, ThemeIcon } from '../ui/themeIcons';
+import { ListIcon, PuzzleBadge, ThemeIcon } from '../ui/themeIcons';
 import { Sure } from '../ui/Sure';
 import { THEMED_NOTE } from '../core/rating';
 import '../styles/puzzletab.css';
@@ -132,16 +133,16 @@ function MoreSheet({ profile: p, onClose }: { profile: Profile; onClose: () => v
         <section class="pzs-group">
           <h3>Your puzzles</h3>
           <List>
-            <Row title="History and failed puzzles" lead={<Icon name="clock" />} onClick={() => go('/puzzles/history')} />
-            <Row title="Custom sets" sub="Pick a pattern, then repeat the set for speed" lead={<Icon name="target" />} onClick={() => go('/puzzles/sets')} />
-            <Row title="Puzzle stats" sub="Your rating and each pattern" lead={<StatsIcon />} onClick={() => go('/puzzles/stats')} />
+            <Row title="History and failed puzzles" lead={<Place name="history" />} onClick={() => go('/puzzles/history')} />
+            <Row title="Custom sets" sub="Pick a pattern, then repeat the set for speed" lead={<Place name="sets" />} onClick={() => go('/puzzles/sets')} />
+            <Row title="Puzzle stats" sub="Your rating and each pattern" lead={<Place name="stats" />} onClick={() => go('/puzzles/stats')} />
           </List>
         </section>
         <section class="pzs-group">
           <h3>Trainers</h3>
           <List>
-            <Row title="Skill trainers" sub="Board vision, calculation and play-outs" lead={<Icon name="bolt" />} onClick={() => go('/practice')} />
-            <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Icon name="target" />} onClick={() => go('/puzzles/coords')} />
+            <Row title="Skill trainers" sub="Board vision, calculation and play-outs" lead={<Place name="trainers" />} onClick={() => go('/practice')} />
+            <Row title="Coordinates" sub="Find the square in 30 seconds" lead={<Place name="coords" />} onClick={() => go('/puzzles/coords')} />
           </List>
         </section>
       </>}

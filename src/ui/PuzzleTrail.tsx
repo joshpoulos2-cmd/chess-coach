@@ -48,15 +48,15 @@ export function Decor({ i, later }: { i: number; later: boolean }) {
   );
 }
 
-/** A winding trail that climbs from the bottom, centred on item `at`. */
-export function Trail({ items, at, label }: { items: TrailItem[]; at: number; label: string }) {
+/** A winding trail, centred on item `at`. It climbs from the bottom, or with `down` runs from the top so that headings come first. */
+export function Trail({ items, at, label, down }: { items: TrailItem[]; at: number; label: string; down?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   /** y of the centre of each item, measured from the top of the trail. */
   const { ys, height } = useMemo(() => {
     const height = items.reduce((sum, x) => sum + x.h, 100);
     let below = 35;
-    return { height, ys: items.map((x) => { const y = height - below - x.h / 2; below += x.h; return y; }) };
-  }, [items.map((x) => x.h).join()]);
+    return { height, ys: items.map((x) => { const y = below + x.h / 2; below += x.h; return down ? y : height - y; }) };
+  }, [items.map((x) => x.h).join(), down]);
   const [view, setView] = useState<[number, number] | null>(null);
 
   // Only the items near the screen are drawn, so a long trail costs no more than a short one.
@@ -71,7 +71,7 @@ export function Trail({ items, at, label }: { items: TrailItem[]; at: number; la
   useLayoutEffect(() => {
     const el = box.current!;
     const centre = () => {
-      el.scrollTop = (ys[at] ?? height) - el.clientHeight * 0.58;
+      el.scrollTop = (ys[at] ?? height) - el.clientHeight * (down ? 0.42 : 0.58);
       look();
     };
     centre();
@@ -89,8 +89,8 @@ export function Trail({ items, at, label }: { items: TrailItem[]; at: number; la
           <stop offset="100%" stop-color="#ffd23f" stop-opacity="0" />
         </radialGradient>
       </svg>
-      <ol class="pzt-floor" style={{ height: `${height}px` }} aria-label={label}>
-        {shown.reverse().map((i) => <li key={items[i]!.key} style={{ top: `${ys[i]}px` }}>{items[i]!.draw()}</li>)}
+      <ol class={`pzt-floor${down ? ' down' : ''}`} style={{ height: `${height}px` }} aria-label={label}>
+        {(down ? shown : shown.reverse()).map((i) => <li key={items[i]!.key} style={{ top: `${ys[i]}px` }}>{items[i]!.draw()}</li>)}
       </ol>
     </div>
   );

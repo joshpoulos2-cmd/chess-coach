@@ -5,7 +5,7 @@ import { practiceFor } from '../core/practiceFor';
 import { dayKey, themeLabel } from '../core/stats';
 import { findUnit, loadedTracks } from '../core/tracks';
 import { List, Row } from './common';
-import { Icon } from './icons';
+import { Place } from './Place';
 import '../styles/intro.css';
 
 export function Practise({ unitId, onSet, onMemory, onGame }: {
@@ -24,9 +24,9 @@ export function Practise({ unitId, onSet, onMemory, onGame }: {
       <h3>Practise this</h3>
       <List>
         {theme && <Row title={`${(keptSet(p, theme) ?? newSet(p, theme, dayKey())).of} puzzles: ${themeLabel(theme).toLowerCase()}`}
-          lead={<Icon name="puzzle" />} onClick={() => onSet(theme)} />}
-        {onMemory && <Row title="From memory, for a crown" lead={<Icon name="refresh" />} onClick={onMemory} />}
-        {onGame && <Row title="Try it in a game" lead={<Icon name="play" />} onClick={onGame} />}
+          lead={<Place name="puzzles" />} onClick={() => onSet(theme)} />}
+        {onMemory && <Row title="From memory, for a crown" lead={<Place name="cards" />} onClick={onMemory} />}
+        {onGame && <Row title="Try it in a game" lead={<Place name="play" />} onClick={onGame} />}
       </List>
     </section>
   );

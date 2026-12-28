@@ -7,7 +7,7 @@ import { loadedTracks } from '../core/tracks';
 import { dayKey, formatTime } from '../core/stats';
 import { dueCards } from '../core/srs';
 import { Button, Row, Sheet } from './common';
-import { Icon } from './icons';
+import { Place } from './Place';
 
 export function WeeklyReport() {
   const { data } = useStore();
@@ -29,7 +29,7 @@ export function WeeklyReport() {
   return (
     <>
       <Row title="Weekly report" sub={unread ? 'New: last week and a plan for this one' : 'Last week and a plan for this one'}
-        lead={<Icon name="today" />} onClick={() => setOpen(true)} />
+        lead={<Place name="report" />} onClick={() => setOpen(true)} />
       {report && (
         <Sheet title="Your week" onClose={() => setOpen(false)}>
           <div class="week">

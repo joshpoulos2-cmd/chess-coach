@@ -4,7 +4,7 @@ import { reminderIcs, validTime } from '../core/reminder';
 import { activeDay, dayKey, streakRun } from '../core/stats';
 import type { Profile } from '../core/types';
 import { Button, Row, Sheet } from './common';
-import { Icon } from './icons';
+import { Place } from './Place';
 import '../styles/habits.css';
 
 /** Says so when a rest day is keeping the streak going. */
@@ -64,9 +64,9 @@ export function HabitRows() {
   const n = Object.keys(cards).length;
   return (
     <>
-      <Row title="My cards" sub="Everything in spaced review" lead={<Icon name="refresh" />} trail={String(n)} onClick={() => go('/cards')} />
-      <Row title="Daily puzzles" sub="Today and past days" lead={<Icon name="today" />} onClick={() => go('/puzzles/daily/calendar')} />
-      <Row title="Daily reminder" sub={p.reminder ? `Last made for ${p.reminder}` : 'A repeating event for your calendar'} lead={<Icon name="clock" />} onClick={() => setOpen(true)} />
+      <Row title="My cards" sub="Everything in spaced review" lead={<Place name="cards" />} trail={String(n)} onClick={() => go('/cards')} />
+      <Row title="Daily puzzles" sub="Today and past days" lead={<Place name="daily" />} onClick={() => go('/puzzles/daily/calendar')} />
+      <Row title="Daily reminder" sub={p.reminder ? `Last made for ${p.reminder}` : 'A repeating event for your calendar'} lead={<Place name="reminder" />} onClick={() => setOpen(true)} />
       {open && <ReminderSheet onClose={() => setOpen(false)} />}
     </>
   );
